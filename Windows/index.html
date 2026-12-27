@@ -15,6 +15,7 @@
   <button class="icon" id="forward" title="下次搜索" aria-label="下次搜索" disabled data-icon="next"></button>
   <button class="icon" id="home" title="搜索首页" aria-label="搜索首页" data-icon="home"></button>
   <div class="fill"></div>
+  <button id="studio" class="gold" data-icon="book">研究工作台</button>
   <button id="settings" data-icon="options">检索与隐私</button>
   <button class="gold" id="connect" data-icon="spark">接入 AI</button>
   <select id="activeAI" aria-label="选择已验证的 AI" hidden></select>
@@ -31,7 +32,8 @@
       <input type="search" id="keyword" aria-label="关键词或 HTTPS 网址" placeholder="输入关键词、用户名或 HTTPS 网址" maxlength="2048" required>
       <button type="button" id="related" data-icon="plus" aria-expanded="false">关联词</button>
       <button type="button" id="expand" class="gold" data-icon="spark" aria-expanded="false">辅助搜索</button>
-      <button id="go" class="primary" type="submit">搜索<span data-icon="enter"></span></button>
+      <button id="go" class="primary" type="submit">开始检索<span data-icon="enter"></span></button>
+      <button type="button" id="projects" data-icon="folder">打开研究项目</button>
     </div>
     <div id="moreWords" class="cols" hidden>
       <input id="word2" placeholder="关联词 2" aria-label="第二个关键词" maxlength="100">
@@ -66,7 +68,8 @@
         <small id="sendNote" hidden>回车后把上方辅助词和关键词一起发送给公开搜索引擎，GitHub 仅接收关键词。</small>
       </section>
       <div id="engines"></div>
-      <p id="homeNote">Sherlock 优先匹配主页　·　回车搜索所选来源</p>
+      <div id="planActions" class="row"><button type="button" id="plan" class="gold" data-icon="options">检索计划</button><span id="taskName">综合检索</span></div>
+      <p id="homeNote">从零散线索中，找到值得相信的出处。</p>
     </div>
   </form>
 </section>
@@ -75,10 +78,10 @@
     <div id="filters"></div>
     <div class="row actions"><button id="profiles">仅主页</button><button id="all">显示全部</button><button id="sourceInfo">来源状态</button></div>
     <div id="hits"></div>
-    <div class="row actions bottom"><button id="collect" data-icon="tray">加入清单</button><button id="analysis" class="primary" data-icon="report">AI 报告</button><button id="previousReport" hidden>查看报告</button></div>
+    <div class="row actions bottom"><button id="collect" data-icon="tray">加入清单</button><button id="analysis" class="primary" data-icon="report">摘要速览</button><button id="previousReport" hidden>查看报告</button></div>
   </aside>
   <section class="reader">
-    <div class="row address"><span data-icon="globe"></span><span id="previewURL">网页预览</span><button id="external" disabled data-icon="open">用浏览器打开</button></div>
+    <div class="row address"><span data-icon="globe"></span><span id="previewURL">网页预览</span><button id="extract" class="gold" disabled>提取所选原文</button><button id="article" disabled>提取本页正文</button><button id="external" disabled data-icon="open" title="用浏览器打开">浏览器</button></div>
     <div id="preview"><div id="previewHint"><span data-icon="reader"></span><h2>从左侧选择一条结果</h2><p>原网页将在这里打开，目标网站可获知你的访问。</p></div></div>
   </section>
 </section>
@@ -122,8 +125,8 @@
 </dialog>
 <dialog id="prefs" aria-label="检索与隐私">
   <h2>检索与隐私</h2>
-  <label><input type="checkbox" id="exact" checked> 查询完整关键词</label>
-  <p>仅勾选的公开来源会收到检索词。访问原网页时，目标网站也会收到请求。搜索历史只保留在当前窗口。</p>
+  <label><input type="checkbox" id="exact"> 查询完整关键词</label>
+  <p>仅勾选的公开来源会收到检索词。访问原网页时，目标网站也会收到请求。临时检索只保留在当前窗口，保存为研究项目后会在本机记录公开结果。</p>
   <form id="config" autocomplete="off">
     <label>OpenAlex 密钥（可选）<input id="alexKey" type="password" placeholder="只用于 api.openalex.org"></label>
     <div id="services"></div>
@@ -132,7 +135,14 @@
   </form>
 </dialog>
 <dialog id="countries"><h2>电话区号</h2><input id="countryFilter" aria-label="筛选区号" placeholder="输入国家、地区或拨号代码"><div id="countryList"></div><button data-close>关闭</button></dialog>
-<dialog id="statusDialog"><h2>检索来源</h2><div id="statuses"></div><button data-close>关闭</button></dialog>
+<dialog id="planDialog"><h2>检索计划</h2>
+  <div class="cols"><label>任务<select id="subject"><option value="general">综合检索</option><option value="organization">查组织</option><option value="repository">找仓库</option><option value="academic">学术作品</option></select></label>
+  <label>优先匹配的组织<input id="scope" maxlength="39" placeholder="可选 · GitHub 组织名"></label></div>
+  <div class="planWords"><input aria-label="计划关键词" id="term1" maxlength="100" placeholder="主关键词"><input aria-label="关联词 2" id="term2" maxlength="100" placeholder="关联词 2"><input aria-label="关联词 3" id="term3" maxlength="100" placeholder="关联词 3"></div>
+  <div id="planSources"></div><p id="planNote">勾选后，Google 将在应用右侧打开官方结果页。已连接的个人服务也会查询原关键词。</p>
+  <div class="dialogFoot"><button data-close>取消</button><button class="primary" id="applyPlan">确认并检索</button></div>
+</dialog>
+<dialog id="statusDialog"><h2>检索来源</h2><div id="statuses"></div><div class="dialogFoot"><button data-close>关闭</button><button id="supplement">补查官网</button><button id="repositorySearch">补查主仓库</button><button id="retry" class="primary">重试失败项</button></div></dialog>
 <dialog id="listDialog">
   <h2>我的清单</h2><p>清单保留在本次运行中，退出前请导出 CSV。清单内容不会用于 AI 分析。</p>
   <input id="filterList" placeholder="按名称、链接或状态筛选" aria-label="筛选清单">
@@ -143,6 +153,12 @@
   <h2>粘贴公开链接</h2><p>每行一条 HTTPS 链接，导入时不访问原网页。</p>
   <textarea rows="7" id="links" placeholder="https://github.com/swiftlang"></textarea>
   <div class="dialogFoot"><button data-close>取消</button><button id="pasteAdd" class="primary">导入清单</button></div>
+</dialog>
+<dialog id="reviewDialog" aria-labelledby="reviewTitle">
+  <h2 id="reviewTitle">预览将发送的摘要</h2>
+  <p id="reviewService"></p><p>以下是提供给模型的全部检索材料。网址由本机补回。继续可能消耗服务额度。</p>
+  <div id="reviewMaterial"></div>
+  <div class="dialogFoot"><button id="cancelReport">取消</button><button id="confirmReport" class="primary">确认并生成速览</button></div>
 </dialog>
 <dialog id="reportDialog"><h2>公开检索报告</h2><p id="provider"></p><article id="reportBody"></article><div id="references"></div><div class="dialogFoot"><button data-close>关闭</button><button id="export" class="primary">导出 Word</button></div></dialog>
 <dialog id="feedbackDialog"><h2>意见反馈</h2><p>只导出你填写的内容和版本号，不会自动发送。请勿包含密钥或个人隐私。</p><textarea id="feedbackText" rows="7" maxlength="5000" placeholder="哪里不方便？写下操作步骤和希望的改进。"></textarea><div class="dialogFoot"><button data-close>关闭</button><button id="exportFeedback" class="primary">导出反馈</button></div></dialog>
@@ -157,7 +173,7 @@
   <h2>使用指南</h2>
   <h3>输入关键词，按回车</h3><p>点「关联词」可再添加两个词，每个词分别搜索。Sherlock 只匹配已返回的公开链接，不能据同名判断身份。</p>
   <h3>把说明用在合适的地方</h3><p>直接搜索时方向只参与本机排序。点击「AI 提炼」并确认后，关键词和辅助说明才交给所选服务。检查并编辑辅助词后再搜索。</p>
-  <h3>选择来源，核对报告</h3><p>点击标题查看原网页。勾选左侧条目再点「AI 报告」，未勾选时使用可见结果。报告只依据公开摘要，请按编号核对原文。</p>
+  <h3>选择来源，核对报告</h3><p>点击标题查看原网页。勾选左侧条目再点「摘要速览」，未勾选时使用可见结果。摘要速览只读取索引。选中网页文字后点「提取所选原文」，在研究工作台逐句核对，人工确认后导出报告。</p>
   <p>Ctrl+L 聚焦搜索　Ctrl+, 接入 AI　Ctrl+S 保存清单　Ctrl+U 检查更新</p>
   <button data-close>关闭</button>
 </dialog>

@@ -22,12 +22,13 @@ const submit=(id,action)=>{$(id).onsubmit=run(async ev=>{ev.preventDefault();awa
 const run=fn=>async(...args)=>{try{await fn(...args)}catch(err){notice(err.message || '操作失败，请重试。')}}
 let timer,pulse,busy=false,started=0,info,brand,chosen='',connections=[],country='CN',countryItems=[]
 let entries=[],local=[],states=[],queries=[],checked=new Set(),filter='',profiles=false,includeExcluded=false,selectedID=''
+let taskType='general',owner='',planNumber=0,progressive=false,reviewID=''
 let collection={rows:[],dirty:false},report=null,initial=true
 const measurement=()=>{
   const r=$('preview').getBoundingClientRect()
   return {x:r.left,y:r.top,width:r.width,height:r.height}
 }
-const modalOpen=()=>!!document.querySelector('dialog[open]')
+const modalOpen=()=>!!document.querySelector('dialog[open]:not(.docked)')
 const resize=()=>{if(selectedID)api.bounds(modalOpen()||$('results').hidden?{}:measurement()).catch(()=>{})}
 function notice(note) {
   clearTimeout(timer)
@@ -65,7 +66,7 @@ async function withProgress(stage,action,caption='正在等待云端服务') {
     await new Promise(r=>setTimeout(r,180))
     return answer
   } finally {
-    clearInterval(pulse);busy=false;$('busy').close()
+    clearInterval(pulse);busy=false;$('busy').close();$('busy').classList.remove('docked')
   }
 }
 click('stop',()=>api.cancel())
@@ -79,7 +80,7 @@ function begin(){
   document.querySelector('main').scrollTop=0
 }
 function hideViewer(){
-  selectedID='';$('external').disabled=true;text('previewURL','网页预览')
+  selectedID='';$('extract').disabled=true;$('article').disabled=true;$('external').disabled=true;text('previewURL','网页预览')
   $('previewHint').querySelector('h2').textContent='从左侧选择一条结果'
   api.hide().catch(()=>{})
 }
@@ -111,18 +112,74 @@ click('refine',async()=>{
   if(!qualifier)return
   $('qualifier').value=qualifier;show('suggestion');show('sendNote');$('qualifier').focus()
 })
-submit('searchForm',async()=>{
-  const options={words:words(),direction:value('direction'),qualifier:value('qualifier'),
+function queryInput(){
+  return {words:words(),task:taskType,scope:owner,direction:value('direction'),qualifier:value('qualifier'),
     exact:$('exact').checked,engines:all('#engines input:checked').map(el=>el.value),
     clues:{phone:value('phone'),country:info.codes[country],place:value('place'),organization:value('organization'),exclude:value('exclude')}}
-  const data=await withProgress('正在搜索',()=>api.search(options),'正在查询所选来源')
-  present(data)
-  if(current()?.automatic && entries.some(row=>!row.excluded&&!row.direct))await analyze(true)
+}
+click('studio',()=>api.studio(''))
+click('projects',()=>api.studio('manage'))
+click('extract',()=>api.studio('selection'))
+click('article',()=>api.studio('body'))
+function planInput(){
+  const base=queryInput()
+  const planned=['term1','term2','term3'].map(value).filter(Boolean)
+  return {...base,task:value('subject'),scope:value('scope'),words:planned,
+    qualifier:planned.join()===words().filter(Boolean).join()?base.qualifier:'',
+    engines:all('#planSources input:checked').map(el=>el.value)}
+}
+async function updatePlan(){
+  const n=++planNumber,inputs=planInput()
+  $('applyPlan').disabled=true
+  try{
+    const list=await api.plan(inputs)
+    if(n!==planNumber)return
+    for(const id of Object.keys(info.names)){
+      const item=list.find(v=>v.engine===id)
+      text('plan-'+id,item?item.words.join('　·　'):'不发送')
+    }
+    text('planNote',(inputs.engines.includes('google')?'Google 在应用右侧打开官方结果页。':'')+'只按上表发送。已连接的个人服务也会查询原关键词。')
+    $('applyPlan').disabled=!list.length
+  }catch(err){if(n===planNumber)text('planNote',err.message)}
+}
+click('plan',async()=>{
+  $('subject').value=taskType;$('scope').value=owner
+  const terms=words()
+  for(const [i,id] of ['term1','term2','term3'].entries())$(id).value=terms[i]||''
+  const list=$('planSources');list.replaceChildren()
+  for(const el of all('#engines input')){
+    const label=make('label'),check=el.cloneNode(true)
+    check.checked=el.checked
+    const output=make('small');output.id='plan-'+el.value
+    label.append(check,make('span',info.names[el.value]),output);list.append(label)
+  }
+  modal('planDialog');await updatePlan()
 })
-function present(data,history=false) {
-  hideViewer();show('results');begin()
+$('planDialog').oninput=updatePlan
+click('applyPlan',()=>{
+  const input=planInput()
+  if(words().filter(Boolean).join()!==input.words.join())resetSuggestion()
+  for(const [i,id] of ['keyword','word2','word3'].entries())$(id).value=input.words[i]||''
+  collapse('moreWords','related',input.words.length>1)
+  for(const el of all('#engines input'))el.checked=input.engines.includes(el.value)
+  taskType=input.task;owner=input.scope;text('taskName',$('subject').selectedOptions[0].textContent)
+  $('planDialog').close();$('searchForm').requestSubmit()
+})
+submit('searchForm',async()=>{
+  const options=queryInput()
+  if(busy)return
+  progressive=false
+  const data=await withProgress('正在搜索',()=>api.search(options),'正在查询所选来源')
+  present(data,false,progressive);progressive=false
+  if(current()?.automatic && entries.some(row=>!row.excluded&&!row.direct&&!row.browserOnly))await analyze(true)
+})
+function present(data,history=false,preserve=false) {
+  if(!preserve){
+    hideViewer();checked.clear();filter='';profiles=false;includeExcluded=false
+  }
+  show('results');begin()
   entries=data.rows;local=data.privateRows;states=data.status;queries=data.words
-  checked.clear();filter='';profiles=false;includeExcluded=false
+  if(preserve)checked=new Set([...checked].filter(id=>entries.some(item=>item.id===id)))
   $('back').disabled=!data.back;$('forward').disabled=!data.forward
   if(history){
     for(const [i,id] of ['keyword','word2','word3'].entries())$(id).value=queries[i]||''
@@ -130,7 +187,8 @@ function present(data,history=false) {
     resetSuggestion()
   }
   drawRows()
-  if(entries[0]?.direct)run(()=>preview(entries[0]))()
+  const auto=entries.find(row=>row.browserOnly||row.direct)
+  if(auto&&!history&&!selectedID)run(()=>preview(auto))()
 }
 function visible(){
   return entries.filter(item=>(!filter||item.words.includes(filter))&&(!profiles||!!item.profile)&&(includeExcluded||!item.excluded))
@@ -159,13 +217,14 @@ function drawRows() {
   for(const row of showing) {
     const line=make('section',null,'hit')
     line.dataset.id=row.id;line.classList.toggle('active',row.id===selectedID)
-    const check=make('input');check.type='checkbox';check.checked=checked.has(row.id)
+    const check=make('input');check.type='checkbox';check.disabled=!!row.browserOnly;check.checked=checked.has(row.id)
     check.setAttribute('aria-label','选取 '+row.title)
     check.onchange=()=>{if(check.checked)checked.add(row.id);else checked.delete(row.id);updateActions()}
     const content=make('div')
     const title=button(row.title,()=>preview(row),'rowTitle')
     const tag=[row.profile?'Sherlock · '+row.profile:row.kind,row.engines.map(e=>info.names[e]).join(' / ')].filter(Boolean).join('　')
     content.append(title,make('small',tag||'公开网页','tag'))
+    if(row.reasons?.length&&!row.browserOnly)content.append(make('small',row.reasons.join(' · '),'rank'))
     if(row.snippet)content.append(make('p',row.snippet))
     content.append(make('small',new URL(row.url).hostname+(row.localMatches?'　匹配 '+row.localMatches+' 条本机线索':'')))
     line.append(check,content);hits.append(line)
@@ -179,7 +238,7 @@ function drawRows() {
 function updateActions() {
   const n=checked.size
   $('collect').disabled=!n
-  $('analysis').disabled=!(n?entries.filter(r=>checked.has(r.id)):visible()).some(r=>!r.direct)
+  $('analysis').disabled=!(n?entries.filter(r=>checked.has(r.id)):visible()).some(r=>!r.direct&&!r.browserOnly)
   $('collect').lastChild.textContent=n?'加入清单 '+n:'加入清单'
   $('analysis').title='分析勾选项，未勾选时分析可见的公开结果'
 }
@@ -188,11 +247,26 @@ click('all',()=>{includeExcluded=!includeExcluded;drawRows()})
 click('sourceInfo',()=>{
   $('statuses').replaceChildren(...states.map(s=>make('p',s.source+' · '+s.word+'　'+s.message,s.ok?'':'gold')))
   if(!states.length)text('statuses','当前直接预览网址，未请求搜索服务。')
+  show('retry',states.some(o=>!o.private&&!o.extra&&!o.ok&&!/验证|限流/.test(o.message)))
+  show('supplement',states.some(o=>['bing','duck','baidu','so'].includes(o.engine)))
+  show('repositorySearch',states.some(o=>o.engine==='github')&&!entries.some(r=>r.kind==='公开仓库'))
   modal('statusDialog')
 })
+async function supplement(mode,repository=false) {
+  $('statusDialog').close()
+  const choices=new Set(checked)
+  const data=await withProgress('补充检索',()=>api.retry({mode,repository}),'保留已选资料')
+  if(!data)return
+  present(data,true)
+  checked=choices;drawRows()
+}
+click('retry',()=>supplement('failed'))
+click('supplement',()=>supplement('extra'))
+click('repositorySearch',()=>supplement('extra',true))
 async function preview(row) {
   selectedID=row.id
   for(const el of all('.hit'))el.classList.toggle('active',el.dataset.id===row.id)
+  $('article').disabled=$('extract').disabled=!!row.direct||!row.engines.length
   $('external').disabled=false;text('previewURL',row.url)
   $('previewHint').querySelector('h2').textContent='正在打开原网页…'
   await api.preview({id:row.id,rect:measurement()})
@@ -407,10 +481,49 @@ click('install',async()=>{
 })
 click('closeUpdate',()=>$('updateDialog').close())
 $('updateDialog').addEventListener('close',()=>api.cancel().catch(()=>{}))
+async function approveMaterial(consent){
+  if(!reviewID)return
+  const id=reviewID;reviewID=''
+  $('reviewDialog').close();$('reviewMaterial').replaceChildren()
+  await api.approveReport({id,consent})
+}
+click('cancelReport',()=>approveMaterial(false))
+click('confirmReport',()=>approveMaterial(true))
+$('reviewDialog').oncancel=ev=>{ev.preventDefault();run(()=>approveMaterial(false))()}
 api.listen(event=>{
-  if(event.type==='search'){
+  if(event.type==='review'){
+    reviewID=event.id
+    text('reviewService',event.label+'　·　'+event.material.length+' 条公开摘要')
+    $('reviewMaterial').replaceChildren(...event.material.map(row=>{
+      const item=make('section')
+      item.append(make('b','['+row.number+'] '+row.title),make('small','　'+row.source),make('p',row.snippet))
+      return item
+    }))
+    modal('reviewDialog')
+  }else if(event.type==='restore'){
+    progressive=false
+    if(event.data)present(event.data,true)
+    else{hideViewer();show('results',false);begin()}
+  }else if(event.type==='search'){
+    if(event.rows?.length&&event.words){
+      if(!progressive){
+        progressive=true
+        hideViewer();checked.clear();filter='';profiles=false;includeExcluded=false
+        if($('results').hidden){show('results');begin()}
+      }
+      entries=event.rows;states=event.status;queries=event.words;local=[];drawRows()
+      if($('busy').open&&!$('busy').classList.contains('docked')){
+        $('busy').close();$('busy').classList.add('docked');$('busy').show()
+      }
+    }
     clearInterval(pulse);progress(Math.round(96*event.done/event.total),event.source+' 已响应　'+event.done+' / '+event.total)
-  } else if(event.type==='download'){
+  } else if(event.type==='revisit'){
+    present(event.data,true);run(()=>preview(entries[0]))()
+  } else if(event.type==='research'){
+    text('studio',event.alerts?'研究工作台 · '+event.alerts+' 条提醒':'研究工作台')
+    text('homeNote',event.name?'当前项目　'+event.name:'从零散线索中，找到值得相信的出处。')
+  } else if(event.type==='projectError')notice('无法读取本机项目，请检查文件。')
+  else if(event.type==='download'){
     $('downloadProgress').value=event.percent
     text('updateStatus',event.percent>=100?'正在校验 SHA-256…':'已下载 '+event.percent+'%')
   } else if(event.type==='loaded' && event.id===selectedID) text('previewURL',event.url)
@@ -431,8 +544,9 @@ async function start(){
   const order=c=>priority.includes(c)?priority.indexOf(c):priority.length
   countryItems=Object.entries(info.codes).map(([k,v])=>[k,display.of(k)||k,v]).sort((a,b)=>order(a[0])-order(b[0])||a[1].localeCompare(b[1],'zh'))
   selectCountry('CN')
-  for(const [id,name] of Object.entries(info.names)){
-    const label=make('label',name),check=make('input');check.type='checkbox';check.value=id;check.checked=['bing','duck','github','alex'].includes(id)
+  for(const id of [...info.defaultSources,'github','google']){
+    const name=info.names[id]
+    const label=make('label',name),check=make('input');check.type='checkbox';check.value=id;check.checked=info.defaultSources.includes(id)
     label.prepend(check);$('engines').append(label)
   }
   for(const [key,title,detail] of services){

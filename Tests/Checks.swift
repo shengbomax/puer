@@ -160,7 +160,7 @@ private actor MockSearch {
     func respond(_ key: SearchRequest) async throws -> SearchPage {
         calls[key, default: 0] += 1
         if key.engine == .duck { throw SearchError.verify }
-        if key.engine == .bing && calls[key] == 1 { throw URLError(.timedOut) }
+        if key.engine == .bing && calls[key, default:0] <= 2 { throw URLError(.timedOut) }
         if key.engine == .github && key.term == "示例" { return SearchPage(hits: [], partial: true) }
         let data = Data(#"{"incomplete_results":false,"items":[{"login":"sample-name","html_url":"https://github.com/sample-name","type":"User"}]}"#.utf8)
         if key.engine == .github { return try key.engine.page(data, term: key.term) }
@@ -190,7 +190,7 @@ func checkSearchState() async {
     let model = SearchModel { try await mock.respond($0) }
     model.input = "sample-name"
     model.alias = "ＳＡＭＰＬＥ-name"
-    precondition(model.engines == SearchEngine.standard && model.requests.count == 4)
+    precondition(model.engines == SearchEngine.standard && model.requests.count == 5 && model.engines == [.bing,.duck,.alex,.baidu,.so])
     model.alias = "示例"
     model.engines = Set(SearchEngine.allCases)
     model.start()
@@ -420,7 +420,7 @@ func checkDirectedSearch() async {
     precondition(callback.control(control,textView:editor,doCommandBy:#selector(NSResponder.insertTab(_:))) && nextField)
     precondition(callback.control(control,textView:editor,doCommandBy:#selector(NSResponder.insertNewline(_:))))
     await settle()
-    precondition(model.submittedTerms==[keyword] && model.submitted.count==4 && model.visible.count==4 && model.focus.empty)
+    precondition(model.submittedTerms==[keyword] && model.submitted.count==5 && model.visible.count==4 && model.focus.empty)
     precondition(model.visible[0].sherlockSite=="GitHub")
     let baseline=model.submitted
     print("OK Return submits keywords without notes and Tab reaches the optional field")
@@ -453,6 +453,7 @@ func checkDirectedSearch() async {
     plan.guideReport=true
     model.exact=true
     model.alias="第二名称"
+    model.engines=[.bing,.duck,.github,.alex]
     let queries=model.requests(for:plan)
     precondition(queries.count==9 && queries.filter{$0.repositories != nil}.count==1)
     for query in queries {

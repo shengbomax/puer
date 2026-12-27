@@ -30,16 +30,18 @@ function importList(text) {
   const link=col(['网址','url','链接','link','profile url','url_user','主页链接','主页'])
   const title=col(['标题','名称','title','name','平台','site'])
   const snippet=col(['摘要','说明','snippet','备注'])
-  const source=col(['来源','source'])
+  const source=col(['来源','source']),oldSource=col(['desk_sources']),oldMark=col(['旧标记'])
   const review=col(['核对状态','状态','review'])
   const items=link>=0 ? rows.slice(1) : (input.match(/https:\/\/[^\s<>"\u3000，。]+/g)||[]).slice(0,5000).map(u=>[u])
   const parsed=[]
   for(const cells of items) {
     const url=publicUrl(clean(cells[link>=0?link:0],4096))
     if(!url)continue
-    const engines=Object.keys(names).filter(k=>cells[source]?.includes(names[k]))
+    const rawSource=cells[oldSource]||cells[source]||''
+    const engines=Object.keys(names).filter(k=>rawSource.includes(names[k])||cells[source]?.includes(names[k]))
     parsed.push({id:randomUUID(),url:url.href,title:clean(cells[title],240)||url.hostname,
-      snippet:clean(cells[snippet],500),words:[],engines,profile:'',kind:'本机清单',
+      snippet:clean(cells[snippet],500),words:[],engines,profile:'',kind:'本机清单',legacyReview:clean(cells[oldMark]||cells[review],160),
+      legacySources:rawSource.split(/\|| \/ /).filter(Boolean).map(v=>clean(v,130)),
       review:reviews.includes(cells[review])?cells[review]:'待核对'})
   }
   return parsed
@@ -51,9 +53,20 @@ class Library {
     let added=0
     for(const row of rows) {
       const key=canonical(row.url)
-      if (!key || row.private || this.seen.has(key) || this.items.size>=5000)continue
+      if(!key||row.private||row.browserOnly)continue
+      const hits=row.observations?.length?row.observations:(row.engines||[]).map(engine=>({engine}))
+      if(this.seen.has(key)){
+        const item=[...this.items.values()].find(x=>canonical(x.url)===key)
+        item.engines=[...new Set([...item.engines,...row.engines])]
+        item.observations.push(...hits)
+        item.legacyReview||=row.legacyReview
+        item.legacySources=[...new Set([...(item.legacySources||[]),...(row.legacySources||[])])]
+        this.dirty=true
+        continue
+      }
+      if(this.items.size>=5000)continue
       const id=randomUUID()
-      const saved={id,title:row.title,url:row.url,snippet:row.snippet,engines:row.engines,
+      const saved={id,title:row.title,url:row.url,snippet:row.snippet,engines:[...row.engines],observations:[...hits],legacyReview:row.legacyReview,legacySources:row.legacySources,
         review:row.review||'待核对',kind:row.kind||'',profile:row.profile||''}
       this.items.set(id,saved);this.seen.add(key);added++
     }

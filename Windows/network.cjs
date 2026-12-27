@@ -2,14 +2,18 @@
 const {clean,publicUrl,result,combine,maskSpans,names,fold} = require('./core.cjs')
 const endpoints = Object.freeze({bing:'https://www.bing.com/search',duck:'https://html.duckduckgo.com/html/',
   github:'https://api.github.com/search/users',alex:'https://api.openalex.org/works',
-  baidu:'https://www.baidu.com/s',so:'https://www.so.com/s'})
+  baidu:'https://www.baidu.com/s',so:'https://www.so.com/s',google:'https://www.google.com/search'})
 function requestFor(engine,word,query,repos) {
   if(!Object.hasOwn(endpoints,engine)) throw Error('未知来源')
   const qualified=word+(query.qualifier?' '+query.qualifier:'')
+  if(engine==='github'&&!repos&&query.task==='repository')repos='repository'
   const url=new URL(repos ? 'https://api.github.com/search/repositories' : endpoints[engine])
   const set=(k,v)=>url.searchParams.set(k,v)
   if(engine==='github') {
-    if (repos) {
+    if(repos==='repository'){
+      const owner=query.scope?' org:'+query.scope:''
+      set('q',word+' in:name,description is:public'+owner);set('per_page',10)
+    }else if (repos) {
       if(!['user','org'].includes(repos) || !/^[a-zA-Z0-9-]{1,39}$/.test(word)) throw Error('仓库范围无效')
       set('q',repos+':'+word+' is:public');set('per_page',5);set('sort','stars')
     } else {set('q','"'+word+'" in:login,name');set('per_page',10)}
@@ -22,7 +26,7 @@ function requestFor(engine,word,query,repos) {
   return url
 }
 async function request(url,{method='GET',token='',body,signal,timeout=18000,limit=4000000,accept='application/json'}={}) {
-  const headers={'Accept':accept,'User-Agent':'Wudengcha-Windows/0.2'}
+  const headers={'Accept':accept,'User-Agent':'Wudengcha-Windows/0.3'}
   if(token)headers.Authorization='Bearer '+token
   if(body)headers['Content-Type']='application/json'
   const deadline=AbortSignal.timeout(timeout)
@@ -35,7 +39,12 @@ async function request(url,{method='GET',token='',body,signal,timeout=18000,limi
     if (code!==200) {
       await reply.body?.cancel()
       if (code===401 || (code===403 && token))throw Error('请核对授权和可用额度')
-      if (code===429)throw Error('请求过多或额度不足')
+      if(code===429||code===403&&reply.headers.get('x-ratelimit-remaining')==='0'){
+        const value=reply.headers.get('retry-after')||''
+        const end=Number(reply.headers.get('x-ratelimit-reset')||0)*1000
+        const until=/^\d+$/.test(value)?Date.now()+Number(value)*1000:Date.parse(value)||end||Date.now()+60000
+        throw Object.assign(Error('请求过多或额度不足'),{until})
+      }
       if (code===202 || code===403 || code>=300 && code<400)throw Error('需要验证或发生跳转')
       throw Error('服务返回 HTTP '+code)
     }
@@ -59,7 +68,8 @@ function json(data) {
 }
 function parsePage(data,engine,word,templates,repos) {
   const list=[]
-  function add(row) {const item=result(row,engine,word,templates);if(item)list.push(item)}
+  let raw=0
+  function add(row) {const item=result({...row,rank:++raw},engine,word,templates);if(item)list.push(item)}
   if(engine==='github') {
     const page=json(data)
     if (!Array.isArray(page?.items))throw Error('无法识别结果')
@@ -67,26 +77,30 @@ function parsePage(data,engine,word,templates,repos) {
       if (repos) {
         if(typeof p?.full_name!=='string' || p.visibility!=='public' || p.html_url!=='https://github.com/'+p.full_name)continue
         const parts=p.full_name.split('/')
-        if(parts.length!==2||fold(parts[0])!==fold(word)||!/^[a-zA-Z0-9_.-]+$/.test(parts[1])||['.','..'].includes(parts[1]))continue
-        add({title:p.full_name,snippet:[p.description,p.language].filter(Boolean).join(' · '),url:p.html_url,kind:'公开仓库'})
+        if(parts.length!==2||!/^[a-z0-9-]{1,39}$/i.test(parts[0])||repos!=='repository'&&fold(parts[0])!==fold(word)||!/^[a-zA-Z0-9_.-]+$/.test(parts[1])||['.','..'].includes(parts[1]))continue
+        add({title:p.full_name,snippet:[p.description,p.language].filter(Boolean).join(' · '),url:p.html_url,kind:'公开仓库',fork:p.fork===true,repositoryID:Number.isSafeInteger(p.id)?p.id:undefined})
       } else if (/^[a-z0-9-]{1,39}$/i.test(p?.login) && ['User','Organization'].includes(p.type) && p.html_url==='https://github.com/'+p.login) {
         add({title:p.login,url:p.html_url,kind:p.type==='Organization'?'组织':'公开主页'})
       }
     }
+    if(page.items.length&&!list.length)throw Error('无法识别仓库或组织')
+    if(page.incomplete_results===true||list.length<Math.min(page.items.length,repos?5:10))list.partial=true
   } else if(engine==='alex') {
     const page=json(data)
     if(!Array.isArray(page?.results))throw Error('无法识别文献')
-    for(const p of page.results.slice(0,5)) if(/^https:\/\/openalex\.org\/W\d+$/.test(p?.id)) {
-      add({title:p.display_name,url:p.id,kind:'学术文献',snippet:[p.publication_year && p.publication_year+' 年',
+    for(const p of page.results.slice(0,5)) if(/^https:\/\/openalex\.org\/W[1-9]\d{0,19}$/.test(p?.id)) {
+      add({title:p.display_name,url:p.id,trustedWork:true,kind:'学术文献',snippet:[p.publication_year && p.publication_year+' 年',
         Number.isInteger(p.cited_by_count)?'被引 '+p.cited_by_count+' 次':'',p.doi].filter(Boolean).join(' · ')})
     }
+    if(page.results.length&&!list.length)throw Error('无法识别文献')
+    if(list.length<Math.min(page.results.length,5))list.partial=true
   } else {
     if (/<!ENTITY/i.test(data)) throw Error('无法安全读取此页')
     if (/anomaly-modal|challenge-form|百度安全验证|验证您的身份|请完成安全验证|请输入验证码|captcha-container/i.test(data))throw Error('搜索服务要求验证')
     const $=require('cheerio').load(data,engine==='bing'?{xml:true}:{})
     $('script,style,template,noscript').remove()
     if (engine==='bing') {
-      if(!$('rss,channel').length)throw Error('无法识别网页索引')
+      if(!$('rss > channel').length||!$('rss > channel > item').length&&$('rss > channel > entry,rss > channel > result,rss > channel > items').length)throw Error('无法识别网页索引')
       $('item').slice(0,20).each((_,e)=>add({title:$(e).find('title').text(),snippet:$(e).find('description').text(),url:$(e).find('link').text()}))
     } else {
       const selector={duck:'.result__a',baidu:'#content_left h3 a[href],[mu] h3 a[href],h3.t a[href]',so:'h3.res-title a[href],li.res-list h3 a[href]'}[engine]
@@ -111,6 +125,8 @@ function parsePage(data,engine,word,templates,repos) {
         add({title:a.text(),snippet,url})
       })
     }
+    if((raw>0||engine==='bing'&&$('item').length>0)&&!list.length)throw Error('未能解析公开结果链接')
+    if(list.length<raw)list.partial=true
   }
   return list
 }
@@ -157,49 +173,86 @@ async function redact(items,presidio,signal,send=request) {
     return items.map((i,n)=>({...i,title:output[n*2],snippet:output[n*2+1]}))
   } catch {throw Error('Presidio 脱敏未完成，已停止向 AI 发送。')}
 }
-async function search(query,templates,config,signal,onProgress,send=request) {
-  const rows=[],privateRows=[],status=[],tasks=[]
-  for (const word of query.words) {
-    for (const engine of query.engines) tasks.push({engine,word})
-    for(const engine of ['khoj','monica']) if(config[engine])tasks.push({word,engine,private:true})
-  }
-  if(!tasks.length) throw Error('请至少选择一个搜索来源。')
-  let done=0
-  const total=tasks.length
-  async function execute(task) {
-    const {word,engine}=task
-    const source=names[engine] || (engine==='khoj'?'Khoj':'Monica')
-    try {
-      if(task.private) {
-        const local=await privateSearch(config,engine,word,signal,send)
-        privateRows.push(...local)
-        status.push({source,word,message:local.length+' 条',ok:true})
-      } else {
-        const get=async repos=>parsePage(await send(requestFor(engine,word,query,repos),{
-          token:engine==='alex'?config.alex:'',signal,accept:['github','alex'].includes(engine)?'application/json':engine==='bing'?'application/rss+xml, application/xml':'text/html'
-        }),engine,word,templates,repos)
-        const found=await get()
-        rows.push(...found)
-        let count=found.length
-        if(engine==='github' && /源码|代码|仓库|repository|source code/i.test(query.direction+' '+query.qualifier)) {
-          const owner=found.find(r=>fold(r.title)===fold(word))
-          if(owner)try {
-            const repos=await get(owner.kind==='组织'?'org':'user')
-            rows.push(...repos);count+=repos.length
-          } catch {status.push({source:'GitHub 仓库',word,message:'暂不可用',ok:false})}
-        }
-        status.push({source,word,message:count+' 条',ok:true})
-      }
-    } catch(err) {
-      status.push({source,word,message:clean(err.message,70),ok:false})
-    }
-    if(!signal.aborted)onProgress({done:++done,total,source})
-  }
-  async function worker(){
-    while(tasks.length&&!signal.aborted)await execute(tasks.shift())
-  }
-  await Promise.all(Array.from({length:Math.min(5,total)},worker))
-  if(signal.aborted)throw Error('已停止搜索。')
-  return {rows:combine(rows,query),privateRows,status}
+const cooldowns=new Map()
+function classify(err){
+  const msg=err.message||''
+  if(/限流|过多|额度|rate limit/i.test(msg))return '限流'
+  if(/验证|跳转/.test(msg)&&!/结构变化/.test(msg))return '需要验证'
+  if(/无法识别|格式|结构变化|解析|读取此页/.test(msg))return '解析异常'
+  if(/超时/.test(msg))return '请求超时'
+  return '连接失败'
 }
-module.exports={requestFor,request,parsePage,search,configure,redact,json,privateSearch}
+async function search(query,templates,config,signal,onProgress,send=request,retry=null) {
+  const rows=[],privateRows=[],status=[],attempts=[],queues=new Map(),started=new Date().toISOString()
+  let done=0,total=0
+  function enqueue(task){
+    const {word,engine}=task
+    if(retry&&!retry.some(r=>r.engine===engine&&r.word===word))return
+    const host=new URL(task.private?config[engine].url:endpoints[engine]).host
+    if(!queues.has(host))queues.set(host,[])
+    queues.get(host).push({...task,host})
+    total++
+  }
+  for(const word of query.words){
+    for(const engine of query.engines)enqueue({engine,word})
+    for(const engine of ['khoj','monica'])if(config[engine]&&!retry)enqueue({word,engine,private:true})
+  }
+  if(!total)throw Error('请至少选择一个搜索来源。')
+  const stopped=new Set()
+  async function execute(task){
+    const {engine,word,host}=task
+    const source=names[engine]||(engine==='khoj'?'Khoj':'Monica')
+    const detail={source,word,engine,ok:false,count:0,private:!!task.private}
+    const log=(attempt,start,state,count=0)=>{if(!task.private)attempts.push({engine,word,attempt,elapsed:Date.now()-start,status:state,count,when:new Date().toISOString()})}
+    for(let attempt=1;attempt<=2&&!signal.aborted;attempt++){
+      const start=Date.now()
+      try{
+        if(stopped.has(host))throw Error('服务需要验证，已暂停本轮')
+        if(Date.now()<(cooldowns.get(host)||0))throw Error('服务限流，稍后再查')
+        if(task.private){
+          const result=await privateSearch(config,engine,word,signal,send)
+          privateRows.push(...result)
+          detail.count=result.length
+        }else if(engine==='google'){
+          const url=requestFor(engine,word,query).href
+          const item=result({url,title:'在 Google 搜索「'+word+'」',snippet:'查看 Google 官方结果页，点选站点后可自行核对原文。',kind:'官方结果页'},engine,word,templates)
+          if(item)rows.push(item)
+          detail.browserOnly=true
+        }else{
+          const get=async repos=>parsePage(await send(requestFor(engine,word,query,repos),{
+            token:engine==='alex'?config.alex:'',signal,accept:['github','alex'].includes(engine)?'application/json':engine==='bing'?'application/rss+xml, application/xml':'text/html'
+          }),engine,word,templates,repos)
+          const found=await get(engine==='github'&&query.task==='repository'?'repository':null)
+          rows.push(...found)
+          detail.count=found.length;detail.partial=!!found.partial
+        }
+        detail.ok=true
+        detail.message=detail.browserOnly?'打开官方结果页':(detail.partial?'部分返回 · ':'')+(detail.count?detail.count+' 条':'有效空结果')
+        log(attempt,start,detail.message,detail.count)
+        break
+      }catch(e){
+        if(signal.aborted)return
+        const category=classify(e)
+        if(category==='限流'&&send===request)cooldowns.set(host,e.until||cooldowns.get(host)||Date.now()+60000)
+        if(category==='需要验证')stopped.add(host)
+        detail.message=category+' · '+clean(e.message,70)
+        log(attempt,start,detail.message)
+        if(task.private||attempt===2||!/超时|无法访问服务|HTTP 5\d\d|连接中断/.test(e.message))break
+        await new Promise(resolve=>setTimeout(resolve,send===request?800:10))
+      }
+    }
+    status.push(detail)
+    if(!signal.aborted)onProgress({done:++done,total,source,rows:combine(rows,query),status:[...status]})
+  }
+  const groups=[...queues.values()]
+  async function worker(){
+    while(groups.length&&!signal.aborted){
+      const queue=groups.shift()
+      for(const task of queue)if(!signal.aborted)await execute(task)
+    }
+  }
+  await Promise.all(Array.from({length:Math.min(4,groups.length)},worker))
+  if(signal.aborted)throw Error('已停止搜索。')
+  return {rows:combine(rows,query),privateRows,status,attempts,started}
+}
+module.exports={requestFor,request,parsePage,search,configure,redact,json,privateSearch,classify}

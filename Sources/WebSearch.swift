@@ -7,8 +7,20 @@ enum SearchEngine: String, CaseIterable, Sendable {
     case alex = "OpenAlex"
     case baidu = "百度"
     case so = "360 搜索"
+    case google = "Google 搜索"
+    var key:String {
+        switch self {
+        case .bing:return "bing"
+        case .duck:return "duck"
+        case .alex:return "alex"
+        case .baidu:return "baidu"
+        case .so:return "so"
+        case .github:return "github"
+        case .google:return "google"
+        }
+    }
 
-    static let standard: Set<Self> = [.bing,.duck,.github,.alex]
+    static let standard: Set<Self> = [.bing,.duck,.alex,.baidu,.so]
     var isDomesticWeb: Bool {self == .baidu || self == .so}
     var isWeb: Bool {self != .github && self != .alex}
 
@@ -20,6 +32,7 @@ enum SearchEngine: String, CaseIterable, Sendable {
         case .alex: return .alex
         case .baidu: return .baidu
         case .so: return .so
+        case .google: return .google
         }
     }
 
@@ -35,6 +48,7 @@ enum SearchEngine: String, CaseIterable, Sendable {
         switch self {
         case .baidu: address = "https://www.baidu.com/s"
         case .so: address = "https://www.so.com/s"
+        case .google: address = "https://www.google.com/search"
         case .bing: address = "https://www.bing.com/search"
         default: address = browser ? "https://duckduckgo.com/" : "https://html.duckduckgo.com/html/"
         }
@@ -52,6 +66,7 @@ enum SearchEngine: String, CaseIterable, Sendable {
         switch self {
         case .alex: hosts=["api.openalex.org"]
         case .github: hosts=["api.github.com"]
+        case .google: hosts=["www.google.com"]
         case .bing: hosts=["www.bing.com","cn.bing.com"]
         case .baidu: hosts=["www.baidu.com","baidu.com"]
         case .so: hosts=["www.so.com","so.com"]
@@ -62,6 +77,11 @@ enum SearchEngine: String, CaseIterable, Sendable {
     }
 
     func search(_ term: String, exact: Bool = true, academicKey:String = "", qualifier:String = "", repositories:RepositoryScope? = nil) async throws -> SearchPage {
+        // The Google option opens its official UI. No parsing or background scraping.
+        if self == .google {
+            let page=url(term,browser:true,exact:exact,qualifier:qualifier)
+            return SearchPage(hits:[WebHit(title:"在 Google 搜索「\(term)」",snippet:"打开官方结果页，可在右侧选择公开网页。",url:page,id:page.absoluteString,evidence:[.init(engine:self,term:term,level:.candidate)])])
+        }
         let config = URLSessionConfiguration.ephemeral
         // 360 may start with a same-URL redirect and an anonymous session cookie.
         // Use a fresh in-memory jar for this one request, never the browser's jar.
@@ -72,28 +92,23 @@ enum SearchEngine: String, CaseIterable, Sendable {
         config.timeoutIntervalForResource = self == .so ? 42 : 25
         let session = URLSession(configuration: config, delegate: RedirectPolicy(self), delegateQueue: nil)
         defer { session.invalidateAndCancel() }
-        guard repositories == nil || (self == .github && RepositoryScope.validOwner(term)) else {throw SearchError.unavailable}
+        guard repositories == nil || (self == .github && (repositories == .keyword || RepositoryScope.validOwner(term))) else {throw SearchError.unavailable}
         var request = URLRequest(url: repositories?.url(term,browser:false) ?? url(term, exact: exact, qualifier:qualifier))
         if isDomesticWeb {
-            request.setValue("Wudengcha/0.2 (macOS)",forHTTPHeaderField:"User-Agent")
+            request.setValue("Wudengcha/0.3 (macOS)",forHTTPHeaderField:"User-Agent")
             request.setValue("zh-CN,zh;q=0.9",forHTTPHeaderField:"Accept-Language")
         }
         if self == .alex {
-            request.setValue("Wudengcha/0.2",forHTTPHeaderField:"User-Agent")
+            request.setValue("Wudengcha/0.3",forHTTPHeaderField:"User-Agent")
             if !academicKey.isEmpty {request.setValue("Bearer "+academicKey,forHTTPHeaderField:"Authorization")}
         }
         if self == .github {
-            request.setValue("Wudengcha-Mac/0.2", forHTTPHeaderField: "User-Agent")
+            request.setValue("Wudengcha-Mac/0.3", forHTTPHeaderField: "User-Agent")
             request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         }
         let (stream, response) = try await session.bytes(for: request)
         guard let http = response as? HTTPURLResponse else { throw SearchError.unavailable }
-        if isDomesticWeb && (300...399).contains(http.statusCode) {throw SearchError.verify}
-        if self == .alex && http.statusCode == 429 {throw SearchError.quota}
-        if self == .alex && [401,403].contains(http.statusCode) {throw SearchError.authorization}
-        if [202,403,429].contains(http.statusCode) { throw SearchError.verify }
-        if (500...599).contains(http.statusCode) { throw SearchError.temporary }
-        guard http.statusCode == 200 else { throw SearchError.unavailable }
+        try checkResponse(http)
         var data = Data()
         do {
             for try await byte in stream {
@@ -107,8 +122,25 @@ enum SearchEngine: String, CaseIterable, Sendable {
             throw error
         }
         try Task.checkCancellation()
-        if repositories != nil {return try RepositoryScope.page(data,owner:term)}
+        if repositories != nil {return try RepositoryScope.page(data,owner:term,keyword:repositories == .keyword)}
         return try page(data, term: term)
+    }
+
+    func checkResponse(_ http:HTTPURLResponse)throws {
+        if isDomesticWeb && (300...399).contains(http.statusCode) {throw SearchError.verify}
+        if http.statusCode == 429 || (http.statusCode==403 && http.value(forHTTPHeaderField:"X-RateLimit-Remaining")=="0") {
+            let value=http.value(forHTTPHeaderField:"Retry-After") ?? ""
+            let formatter=DateFormatter()
+            formatter.locale=Locale(identifier:"en_US_POSIX")
+            formatter.dateFormat="EEE',' dd MMM yyyy HH':'mm':'ss z"
+            let reset=http.value(forHTTPHeaderField:"X-RateLimit-Reset").flatMap(Double.init).map(Date.init(timeIntervalSince1970:))
+            let until=Double(value).map{Date().addingTimeInterval($0)} ?? formatter.date(from:value) ?? reset ?? Date().addingTimeInterval(60)
+            throw SearchError.rate(until)
+        }
+        if self == .alex && [401,403].contains(http.statusCode) {throw SearchError.authorization}
+        if [202,403,429].contains(http.statusCode) { throw SearchError.verify }
+        if (500...599).contains(http.statusCode) { throw SearchError.temporary }
+        guard http.statusCode == 200 else { throw SearchError.unavailable }
     }
 
     func page(_ data: Data, term: String) throws -> SearchPage {
@@ -152,6 +184,7 @@ enum SearchEngine: String, CaseIterable, Sendable {
         if self == .bing {
             guard let channel = try doc.nodes(forXPath: "/rss/channel").first else { throw SearchError.unavailable }
             nodes = try channel.nodes(forXPath: "./item")
+            if nodes.isEmpty, !(try channel.nodes(forXPath:"./entry | ./result | ./items")).isEmpty {throw SearchError.unavailable}
         } else {
             nodes = try doc.nodes(forXPath: "//*[contains(concat(' ',normalize-space(@class),' '),' result__a ')]")
             if nodes.isEmpty && !source.contains("no-results") { throw SearchError.unavailable }
@@ -183,7 +216,7 @@ enum SearchEngine: String, CaseIterable, Sendable {
     }
 }
 
-enum SearchError: Error { case unavailable, verify, temporary, quota, authorization }
+enum SearchError: Error { case unavailable, verify, temporary, quota, authorization, rate(Date) }
 private final class RedirectPolicy: NSObject, URLSessionTaskDelegate {
     let engine: SearchEngine
     private var count=0
@@ -239,6 +272,11 @@ struct MatchEvidence: Hashable, Sendable {
     let engine: SearchEngine, term: String, level: NameMatch
 }
 
+struct WebObservation:Sendable {
+    let event=UUID().uuidString
+    let engine:SearchEngine,word:String,rank:Int,title:String,snippet:String,url:String
+    var payload:[String:Any]{["event":event,"engine":engine.key,"word":word,"rank":rank,"title":title,"snippet":snippet,"url":url]}
+}
 struct WebHit: Identifiable, Sendable {
     let title: String
     var snippet: String
@@ -246,6 +284,18 @@ struct WebHit: Identifiable, Sendable {
     var evidence: [MatchEvidence]
     var profile: String? = nil
     var focus=FocusMatch()
+    var observations=[WebObservation]()
+    var trustedWork=false
+    var repositoryID:String?
+    var isFork=false
+    var rankReasons=[String]()
+    var rankScore=0
+    var browserOnly:Bool {sources == [.google] && url.host?.lowercased()=="www.google.com"}
+    var researchPayload:[String:Any]? {
+        guard !evidence.isEmpty,!indirect,!browserOnly,!focus.privateURL,!focus.privatePhone else{return nil}
+        return ["url":url.absoluteString,"title":title,"snippet":snippet,"trustedWork":trustedWork,"fork":isFork,
+                "repositoryID":repositoryID ?? "","observations":observations.map(\.payload),"excluded":focus.rejected]
+    }
     var recommended: Bool {level != .other && !focus.rejected && !focus.approximateOwner}
     var matchedTerms: [String] {
         var seen=Set<String>()
@@ -281,6 +331,10 @@ struct WebHit: Identifiable, Sendable {
                 let prior = result[i]
                 if hit.level > prior.level || (hit.level == prior.level && hit.profile != nil) { result[i] = hit }
                 result[i].profile = hit.profile ?? prior.profile
+                result[i].observations=prior.observations+hit.observations
+                result[i].trustedWork=prior.trustedWork || hit.trustedWork
+                result[i].isFork=prior.isFork || hit.isFork
+                result[i].repositoryID=prior.repositoryID ?? hit.repositoryID
                 if prior.snippet.count > result[i].snippet.count { result[i].snippet = prior.snippet }
                 if hit.snippet.count > result[i].snippet.count { result[i].snippet = hit.snippet }
                 result[i].evidence = combined.sorted { $0.level > $1.level }
@@ -303,7 +357,7 @@ struct WebHit: Identifiable, Sendable {
 
     static func batch(_ selected: [WebHit]) -> Batch {
         var batch = Batch()
-        for hit in selected where !hit.indirect {
+        for hit in selected where !hit.indirect && !hit.browserOnly {
             if hit.evidence.isEmpty { batch.put(hit.id, origin: .manual, kind: .local) }
             for engine in SearchEngine.allCases where hit.sources.contains(engine) {
                 batch.put(hit.id, origin: engine.origin, kind: .web)
@@ -350,13 +404,14 @@ enum SearchStatus: Equatable, Sendable {
             return (partial ? "部分结果 · " : "") + (count == 0 ? "返回 0 条" : "匹配 \(relevant) / \(count) 条")
         case .failed(let text): return text
         case .limited: return "需要验证或受限"
-        case .quota: return "额度受限（429）"
+        case .quota: return "来源限流 · 请稍后再试"
         case .authorization: return "请检查密钥权限"
         case .unreadable: return "响应无法解析"
         case .stopped: return "已停止"
         }
     }
     func label(for key:SearchRequest)->String {
+        if case .done=self,key.engine == .google {return "打开官方结果页"}
         if case let .done(count,relevant,partial)=self, key.engine == .alex && count>0 {
             return (partial ? "部分 · ":"")+"\(count) 篇文献，标题匹配 \(relevant) 篇"
         }
@@ -364,7 +419,7 @@ enum SearchStatus: Equatable, Sendable {
     }
     static func failure(_ error: Error) -> Self {
         switch error {
-        case SearchError.quota:return .quota
+        case SearchError.quota,SearchError.rate:return .quota
         case SearchError.authorization:return .authorization
         case SearchError.verify: return .limited
         case SearchError.temporary: return .failed("服务暂不可用")
@@ -409,6 +464,16 @@ final class SearchModel: ObservableObject {
     @Published var reviewing = false
     @Published var references = ""
     @Published var engines = SearchEngine.standard
+    @Published var taskType="general"
+    @Published var owner=""
+    @Published private(set) var supplementCount=0
+    var submittedTask="general",submittedOwner=""
+    private var startTime="",rateDates=[SearchEngine:Date]()
+    private(set) var attempts=[[String:Any]]()
+    var roundSink: (([String:Any])->Void)?
+    private var observed=Set<String>()
+    private var extraRequests=Set<SearchRequest>()
+    private var baseRequests:[SearchRequest]{submitted.filter{!extraRequests.contains($0)}}
     @Published private(set) var hits = [WebHit]()
     @Published private(set) var status = [SearchRequest: SearchStatus]()
     @Published private(set) var submitted = [SearchRequest]()
@@ -477,9 +542,10 @@ final class SearchModel: ObservableObject {
         guard !addressInput.isEmpty,!enteringAddress, !terms.contains(where:Self.looksLikeAddress),
               !terms.contains(where:LocalClues.resemblesNumber) else { return [] }
         var planRequests=SearchEngine.allCases.filter { engines.contains($0) }.flatMap { engine in
-            terms.map { SearchRequest(engine: engine, term: $0, exact: exact, qualifier:plan.qualifier(for:engine)) }
+            terms.map { SearchRequest(engine: engine, term: $0, exact: exact, qualifier:plan.qualifier(for:engine),
+                repositories:engine == .github && taskType=="repository" ? .keyword:nil) }
         }
-        if let scope=plan.repositories,engines.contains(.github),RepositoryScope.validOwner(addressInput) {
+        if taskType != "repository",let scope=plan.repositories,engines.contains(.github),RepositoryScope.validOwner(addressInput) {
             planRequests.append(SearchRequest(engine:.github,term:addressInput,repositories:scope))
         }
         return planRequests
@@ -512,7 +578,7 @@ final class SearchModel: ObservableObject {
     var lead: WebHit? { active ?? visible.first }
     var edited: Bool {
         if let address { return directURL != address }
-        return !submittedTerms.isEmpty && (submitted != requests || submittedTerms != terms || notes != submittedDirection || details != appliedDetails)
+        return !submittedTerms.isEmpty && (taskType != submittedTask || owner != submittedOwner || baseRequests != requests || submittedTerms != terms || notes != submittedDirection || details != appliedDetails)
     }
     var presentedQuery: String {
         address?.absoluteString ?? submittedTerms.first ?? ""
@@ -543,11 +609,12 @@ final class SearchModel: ObservableObject {
         let showOthers: Bool
         let selection: Set<String>
         let activeKey: String?
+        let task:String,owner:String,extra:Set<SearchRequest>
     }
     private func snapshot() -> Snapshot {
         Snapshot(requests: submitted, terms:submittedTerms, direction:submittedDirection, focus:focus,
                  address: address, hits: hits, status: status, retried: retried,
-                 showOthers: showOthers, selection: selection, activeKey: activeKey)
+                 showOthers: showOthers, selection: selection, activeKey: activeKey,task:submittedTask,owner:submittedOwner,extra:extraRequests)
     }
     private func restore(_ page: Snapshot) {
         clearPrivate()
@@ -560,6 +627,8 @@ final class SearchModel: ObservableObject {
         submittedDirection=page.direction
         focus=page.focus
         submitted = page.requests
+        taskType=page.task;submittedTask=page.task;owner=page.owner;submittedOwner=page.owner
+        extraRequests=page.extra;supplementCount=page.extra.count;observed=Set(page.hits.flatMap{$0.observations.map(\.event)})
         address = page.address
         hits = page.hits
         status = page.status
@@ -602,8 +671,21 @@ final class SearchModel: ObservableObject {
         hits = []
         selection = []
         retried = []
+        attempts=[];observed=[];supplementCount=0;extraRequests=[]
         showOthers = false
         revision += 1
+    }
+    func revisit(_ source:[String:Any],url:URL) {
+        let record=(source["observations"] as? [[String:Any]])?.first
+        let engine=SearchEngine.allCases.first{$0.key==record?["engine"] as? String} ?? .bing
+        let title=source["title"] as? String ?? url.host ?? ""
+        beginPage()
+        input=record?["word"] as? String ?? title
+        alias="";third="";direction=""
+        submittedTerms=[input]
+        let hit=WebHit(title:title,snippet:source["snippet"] as? String ?? "",url:url,id:url.absoluteString,
+                       evidence:[.init(engine:engine,term:input,level:.candidate)],trustedWork:source["trustedWork"] as? Bool ?? false)
+        hits=[hit];choose(hit)
     }
     func home() {
         if showingResults { beginPage() }
@@ -614,7 +696,7 @@ final class SearchModel: ObservableObject {
         showClues=false;showRelated=false
         direction = ""
     }
-    var chosen: [WebHit] { visible.filter { !$0.indirect && selection.contains($0.key) } }
+    var chosen: [WebHit] { visible.filter { !$0.indirect && !$0.browserOnly && selection.contains($0.key) } }
     var retryable: [SearchRequest] {
         submitted.filter { request in
             guard !retried.contains(request), case .failed = status[request] else { return false }
@@ -635,6 +717,7 @@ final class SearchModel: ObservableObject {
             choose(hit)
         } else {
             submittedDirection=notes
+            submittedTask=taskType;submittedOwner=owner
             appliedDetails=details
             if guided && !engines.isEmpty {focus=plan ?? SearchFocus.local(notes)}
             submitted = requests
@@ -644,13 +727,20 @@ final class SearchModel: ObservableObject {
     }
     func retry() {
         let pending = retryable
-        guard !running, !pending.isEmpty, !edited, submitted == requests else { return }
+        guard !running, !pending.isEmpty, !edited, baseRequests == requests else { return }
         retried.formUnion(pending)
         launch(pending)
     }
     private func apply(_ page: SearchPage, to key: SearchRequest) {
         status[key] = .done(page.hits.count, page.hits.filter(\.matches).count, page.partial)
-        hits = focus.ranking(WebHit.merge(hits + page.hits),details:appliedDetails)
+        let observed=page.hits.enumerated().map{index,value -> WebHit in
+            var row=value
+            row.observations=[WebObservation(engine:key.engine,word:key.term,rank:index+1,title:value.title,snippet:value.snippet,url:value.url.absoluteString)]
+            return row
+        }
+        let merged=focus.ranking(WebHit.merge(hits+observed),details:appliedDetails)
+        hits=ResearchRuntime.ranked(merged,task:submittedTask,terms:submittedTerms,scope:submittedOwner)
+        if key.engine == .google,activeKey==nil,let first=observed.first {choose(first)}
     }
     private func queryPrivate(_ source:PrivateSource, _ plan:ExtraSources, terms:[String]) async {
         var count=0
@@ -670,49 +760,120 @@ final class SearchModel: ObservableObject {
         }
         if !Task.isCancelled {privateStatus[source]="\(count) 条"}
     }
+    func supplement(_ request:SearchRequest) {
+        guard !running,supplementCount<2,!submitted.contains(request),!edited,engines.contains(request.engine),
+              !request.term.isEmpty,request.term.count<=80,!Self.looksLikeAddress(request.term),
+              !LocalClues.resemblesNumber(request.term),!request.term.contains(where:\.isNewline) else{return}
+        submitted.append(request)
+        extraRequests.insert(request);supplementCount+=1
+        launch([request])
+    }
+    var supplements:[SearchRequest] {
+        guard !running,!edited,address==nil,supplementCount<2,let first=submittedTerms.first else{return []}
+        var offered=[SearchRequest]()
+        let repoOwner=owner.isEmpty ? first:owner
+        if engines.contains(.github),RepositoryScope.validOwner(repoOwner),!hits.contains(where:{$0.profile=="公开仓库"}){
+            offered.append(SearchRequest(engine:.github,term:repoOwner,repositories:.organization))
+        }
+        if let engine=SearchEngine.allCases.first(where:{engines.contains($0) && $0.isWeb && $0 != .google}) {
+            offered.append(SearchRequest(engine:engine,term:first,qualifier:"官方网站"))
+        }
+        return offered.filter{!submitted.contains($0)}
+    }
+    private func recordRound(_ pending:[SearchRequest],supplement:Bool) {
+        let newHits=hits.compactMap { item -> [String:Any]? in
+            guard var row=item.researchPayload else{return nil}
+            let list=item.observations.filter{!observed.contains($0.event)}
+            if list.isEmpty{return nil}
+            observed.formUnion(list.map(\.event))
+            row["observations"]=list.map(\.payload)
+            return row
+        }
+        if !pending.isEmpty {
+            roundSink?(["task":submittedTask,"scope":submittedOwner,"rows":newHits,"words":submittedTerms,
+                        "attempts":attempts,"started":startTime,"supplement":supplement])
+        }
+    }
     private func launch(_ pending: [SearchRequest],withExtras:Bool=false) {
         let plan=extras,words=submittedTerms
         if withExtras {for src in plan.enabled {privateStatus[src]="查询中…"}}
         running = true
+        attempts=[]
+        startTime=ISO8601DateFormatter().string(from:Date())
         for key in pending { status[key] = .loading }
+        // Schedule public and private sources together. One worker per host.
+        var groups=[String:([SearchRequest],[PrivateSource])]()
+        for key in pending {
+            let host=key.engine.url(key.term).host ?? key.engine.key
+            groups[host,default:([],[])].0.append(key)
+        }
+        if withExtras {
+            for src in plan.enabled {
+                let host=(try? plan.request(src,term:"test").url?.host) ?? src.rawValue
+                groups[host,default:([],[])].1.append(src)
+            }
+        }
+        let queues=groups.keys.sorted().compactMap{groups[$0]}
         job = Task {
             await withTaskGroup(of: Void.self) { group in
-                if withExtras {
-                    for src in plan.enabled {
-                        group.addTask {await self.queryPrivate(src,plan,terms:words)}
+                for (index,queue) in queues.enumerated() {
+                    if index>=4 {_ = await group.next()}
+                    if Task.isCancelled {break}
+                    group.addTask {
+                        await self.run(queue.0)
+                        for src in queue.1 where !Task.isCancelled {await self.queryPrivate(src,plan,terms:words)}
                     }
                 }
-                for provider in SearchEngine.allCases {
-                    let queue = pending.filter { $0.engine == provider }
-                    guard !queue.isEmpty else { continue }
-                    group.addTask { await self.run(queue) }
-                }
             }
-            if !Task.isCancelled { running = false; job = nil; if withExtras {finished=revision} }
+            if !Task.isCancelled {
+                recordRound(pending,supplement:!withExtras)
+                running = false; job = nil; if withExtras {finished=revision}
+            }
         }
     }
     private func run(_ queue: [SearchRequest]) async {
         for key in queue {
             guard !Task.isCancelled else { return }
-            do {
-                let page:SearchPage
-                if let fetch {page=try await fetch(key)}
-                else {page=try await key.engine.search(key.term,exact:key.exact,academicKey:key.engine == .alex ? extras.alexToken:"",qualifier:key.qualifier,repositories:key.repositories)}
-                guard !Task.isCancelled else { return }
-                apply(page, to: key)
-            } catch {
-                guard !Task.isCancelled else { return }
-                let failure = SearchStatus.failure(error)
-                status[key] = failure
-                if [.limited,.quota,.authorization].contains(failure) {
-                    for other in queue where status[other] == .loading { status[other] = .stopped }
-                    return
+            for attempt in 1...2 {
+                let start=Date()
+                func record(_ count:Int) {
+                    let label=status[key]?.label(for:key) ?? ""
+                    attempts.append(["engine":key.engine.key,"word":key.query,"status":label,"count":count,"attempt":attempt,
+                                     "elapsed":Int(Date().timeIntervalSince(start)*1000),"when":ISO8601DateFormatter().string(from:Date())])
+                }
+                do {
+                    if let date=rateDates[key.engine],date>Date(){throw SearchError.rate(date)}
+                    let page:SearchPage
+                    if let fetch {page=try await fetch(key)}
+                    else {page=try await key.engine.search(key.term,exact:key.exact,academicKey:key.engine == .alex ? extras.alexToken:"",qualifier:key.qualifier,repositories:key.repositories)}
+                    guard !Task.isCancelled else { return }
+                    apply(page,to:key);record(key.engine == .google ? 0:page.hits.count)
+                    break
+                } catch {
+                    guard !Task.isCancelled else { return }
+                    if case SearchError.rate(let date)=error {rateDates[key.engine]=date}
+                    let failure = SearchStatus.failure(error)
+                    status[key] = failure;record(0)
+                    if [.limited,.quota,.authorization].contains(failure) {
+                        for other in queue where status[other] == .loading { status[other] = .stopped }
+                        return
+                    }
+                    let transient:Bool
+                    switch error {
+                    case SearchError.temporary:transient=true
+                    case let e as URLError:transient=[.timedOut,.networkConnectionLost,.cannotConnectToHost].contains(e.code)
+                    default:transient=false
+                    }
+                    guard transient,attempt==1 else{break}
+                    status[key] = .loading
+                    do{try await Task.sleep(for:.milliseconds(fetch==nil ? 850:10))}catch{return}
                 }
             }
         }
     }
     func stop() {
         job?.cancel()
+        if running {recordRound(submitted,supplement:false)}
         job = nil
         running = false
         for key in submitted where status[key] == .loading { status[key] = .stopped }
@@ -788,7 +949,7 @@ struct Coverage {
     static func key(_ link: String) -> String {
         // GitHub login names are case-insensitive. Other paths may be case-sensitive.
         guard let url = URL(string: link), url.host == "github.com",
-              url.pathComponents.count == 2, url.query == nil else { return link }
-        return link.lowercased()
+              (2...3).contains(url.pathComponents.count), url.query == nil else { return link }
+        return link.hasSuffix("/") ? String(link.dropLast()).lowercased():link.lowercased()
     }
 }

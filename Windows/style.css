@@ -154,3 +154,22 @@ progress{width:100%;height:8px;accent-color:var(--brass);display:block}
 @media(max-height:760px){.desk{padding:10px 0}.brand{margin-bottom:20px}.brand img{width:65px;height:65px}h1{font-size:37px}.brand span{font-size:11px}#direction{min-height:49px}#engines{margin:12px auto 9px}.bar{min-height:52px;padding:7px 14px}}
 @media(max-width:1050px){.bar button{font-size:14px;padding:6px 7px}#activeAI{max-width:134px}.bottom button{font-size:13px;padding:7px}.bottom{padding:13px 7px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.desk{width:min(885px,91%)}
+#projects{color:var(--brass);border:1px solid #dfc58c70;padding:9px 15px}
+.reading #projects{display:none}
+#planActions{justify-content:center;gap:7px;font-size:13px;color:var(--mist);margin:0 0 5px}
+#engines{gap:10px 17px}
+#engines label{font-size:14px}
+#planDialog{width:min(670px,92vw)}
+.planWords{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:8px 0 15px}
+#planSources label{display:grid;grid-template-columns:22px 117px 1fr;overflow-wrap:anywhere}
+.hit small.rank{color:#9fcbbb;font-size:12px}
+.address{gap:6px}
+.address button{padding:6px 8px;font-size:13px}
+#busy.docked[open]{position:fixed;inset:auto 28px 24px auto;width:320px;margin:0;padding:13px;z-index:3;pointer-events:auto}
+#busy.docked .detective,#busy.docked svg,#busy.docked canvas{display:none}
+#busy.docked h2,#busy.docked p{font-size:13px;margin:2px 0}
+@media(max-width:1100px){.bar button{font-size:13px;padding:7px 9px}.bar{gap:3px}.reading .bottom button{font-size:12px;padding:6px 8px}}
+
+#reviewDialog{width:min(720px,90vw)}#reviewMaterial{max-height:48vh;overflow:auto;overflow-wrap:anywhere;padding:0 14px}#reviewMaterial section{padding:14px 0;border-top:1px solid #3c504c}#reviewMaterial p{margin-bottom:0;line-height:1.65}#reviewService{color:#edcc94}

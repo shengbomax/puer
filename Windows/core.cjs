@@ -2,8 +2,9 @@
 const {isIP} = require('node:net')
 const {randomUUID} = require('node:crypto')
 
-const names = Object.freeze({bing:'必应', duck:'DuckDuckGo', github:'GitHub', alex:'OpenAlex', baidu:'百度', so:'360 搜索'})
-const defaultSources = ['bing','duck','github','alex']
+const {core:rules}=require('./resources.cjs')
+const names=Object.freeze(rules.titles)
+const defaultSources=['bing','duck','alex','baidu','so']
 const hidden = '【已遮盖】'
 const clean = (v, n=320) => typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g,' ').replace(/\s+/g,' ').trim().slice(0,n) : ''
 const fold = s => clean(s,5000).normalize('NFKC').toLowerCase()
@@ -34,11 +35,7 @@ function stripped(value) {
   return u.href
 }
 function canonical(value) {
-  const u=publicUrl(value)
-  if (!u) return ''
-  u.hash=''
-  for(const key of [...u.searchParams.keys()]) if (/^(utm_|gclid$|fbclid$|spm$)/i.test(key)) u.searchParams.delete(key)
-  return u.href
+  return publicUrl(value) ? rules.identity(value):''
 }
 function terms(values) {
   if (!Array.isArray(values) || values.length>3) throw Error('请输入一至三个关键词。')
@@ -58,7 +55,9 @@ function normalizedQuery(input) {
   const words=terms(input.words)
   const engines=[...new Set((Array.isArray(input.engines)?input.engines:defaultSources).filter(e=>Object.hasOwn(names,e)))]
   const clues=input.clues || {}
-  return {words,engines,exact:input.exact!==false,direction:clean(input.direction,1000),
+  const task=['organization','repository','academic'].includes(input.task)?input.task:'general'
+  const scope=/^[a-z0-9-]{1,39}$/i.test(input.scope||'')?input.scope:''
+  return {words,engines,task,scope,exact:input.exact===true,direction:clean(input.direction,1000),
     clues:{phone:clean(clues.phone,30).replace(/\D/g,''),country:clean(clues.country,4).replace(/\D/g,''),
       place:clean(clues.place,60),organization:clean(clues.organization,60),exclude:clean(clues.exclude,180)},
     qualifier:phrase(input.qualifier)}
@@ -86,9 +85,12 @@ function sherlockSite(url, word, templates) {
 }
 function result(row,engine,word,templates) {
   const url=publicUrl(row.url)
-  if (!url || !clean(row.title) || !Object.hasOwn(names,engine)) return null
+  if (!url || !canonical(row.url) || !clean(row.title) || !Object.hasOwn(names,engine)) return null
   const profile=engine==='alex' ? '' : sherlockSite(url,word,templates)
-  return {id:randomUUID(),title:clean(row.title,240),url:url.href,snippet:clean(row.snippet,500),
+  const id=randomUUID(),title=clean(row.title,240),snippet=clean(row.snippet,500),href=rules.cleanLink(url.href)
+  const trustedWork=engine==='alex'&&row.trustedWork===true&&rules.work.test(row.url)
+  return {id,title,url:href,snippet,trustedWork,repositoryID:engine==='github'?row.repositoryID:undefined,fork:row.fork===true,
+    observations:[{engine,word,rank:row.rank||1,title,snippet,url:href,event:id}],browserOnly:engine==='google',
     engines:[engine],words:[word],profile,kind:clean(row.kind,24)}
 }
 function combine(entries, query) {
@@ -98,7 +100,11 @@ function combine(entries, query) {
     const key=canonical(row.url)
     if(!key) continue
     const item=unique.get(key)
-    if(!item) {unique.set(key,{...row});continue}
+    if(!item) {unique.set(key,{...row,observations:[...(row.observations||[])]});continue}
+    for(const o of row.observations||[])if(!item.observations.some(x=>o.event&&x.event===o.event))item.observations.push(o)
+    item.trustedWork||=row.trustedWork
+    item.repositoryID||=row.repositoryID
+    item.fork||=row.fork
     for(const field of ['words','engines'])item[field]=[...new Set([...item[field],...row[field]])]
     if(!item.profile) item.profile=row.profile
     if(!item.kind)item.kind=row.kind
@@ -121,14 +127,21 @@ function combine(entries, query) {
     for(const t of [c.place,c.organization]) if(t && text.includes(fold(t)))row.localMatches++
     if(c.phone.length>=7 && (digits.includes(c.country+c.phone) || digits.includes(c.phone))) row.localMatches++
     score+=row.localMatches*20 + Math.min(18,hints.filter(h=>text.includes(h)).length*6)
-    row.score=row.excluded ? -1:score
+    const outcome=rules.rank(row,query.task,query.words,query.scope)
+    row.reasons=outcome.reasons;row.rule=outcome.rule
+    if(row.localMatches)row.reasons.push('本机线索匹配')
+    row.score=outcome.score+Math.min(20,Math.round(score*.12))+(row.profile?10:0)
   }
-  return rows.sort((a,b)=>b.score-a.score)
+  return rows.sort((a,b)=>b.score-a.score||(canonical(a.url)<canonical(b.url)?-1:1))
 }
-function evidence(rows) {
-  return rows.filter(row=>!row.private && !!publicUrl(row.url) && row.engines?.every(e=>Object.hasOwn(names,e)))
-    .slice(0,20).map((row,i)=>({number:i+1,title:mask(clean(row.title,220)),snippet:mask(clean(row.snippet,390)),
-      url:stripped(row.url),source:row.engines.map(e=>names[e]).join('、')}))
+function evidence(rows,clues={}) {
+  const protectedValues=[clues.place,clues.organization,clues.phone,clues.exclude,...(clues.historical||[])].filter(Boolean)
+  return rows.filter(row=>!row.private&&!row.direct&&!row.browserOnly&&!!publicUrl(row.url)&&row.engines?.length&&row.engines.every(e=>Object.hasOwn(names,e)))
+    .slice(0,20).map((row,i)=>{
+      const url=rules.cleanLink(row.url),trusted=row.engines.includes('alex')&&row.trustedWork&&rules.work.test(row.url)
+      return {number:i+1,title:rules.checkedMask(clean(row.title,220),protectedValues),snippet:rules.checkedMask(clean(row.snippet,390),protectedValues),
+        url:trusted||rules.isSafeLink(url)?url:stripped(row.url),source:row.engines.map(e=>names[e]).join('、')}
+    })
 }
 function maskSpans(text,spans) {
   if (!Array.isArray(spans) || spans.length>5000) throw Error('脱敏服务响应异常，未发送给 AI。')
@@ -143,16 +156,17 @@ function maskSpans(text,spans) {
   return out+chars.slice(next).join('')
 }
 function citations(text,length) {
-  const refs=[...text.matchAll(/\[(\d+)\]/g)].map(m=>Number(m[1]))
-  return refs.length && refs.every(i=>i>=1&&i<=length) ? '' : '引用编号缺失或超出范围，请逐条核对原文。'
+  const {invalid,missing}=rules.citationAudit(text,length)
+  return invalid.length||missing.length||!text.trim()||/(?:全部|所有|当天).{0,15}(?:完成|完毕)/.test(text)?
+    '摘要速览只读索引。部分语句缺少出处、编号越界或可能过度推断，请逐句核对。':''
 }
 function quoteCSV(value) {
   const cell=clean(value,4096)
   return '"'+(/^[=+@-]/.test(cell)?"'":'')+cell.replaceAll('"','""')+'"'
 }
 function toCSV(rows) {
-  const header=['标题','网址','摘要','来源','核对状态']
-  const body=rows.filter(r=>!r.private && publicUrl(r.url)).map(r=>[r.title,r.url,r.snippet,r.engines.map(k=>names[k]).join(' / '),r.review || '待核对'])
+  const header=['标题','网址','摘要','来源','核对状态','旧标记','desk_sources']
+  const body=rows.filter(r=>!r.private && publicUrl(r.url)).map(r=>[r.title,r.url,r.snippet,r.engines.map(k=>names[k]).join(' / '),r.review || '待核对',r.legacyReview||'',(r.legacySources||[]).join('|')])
   return '\uFEFF'+[header,...body].map(row=>row.map(quoteCSV).join(',')).join('\r\n')+'\r\n'
 }
 module.exports={clean,fold,mask,publicUrl,stripped,canonical,terms,normalizedQuery,qualifierFromAI,phrase,

@@ -1,0 +1,160 @@
+'use strict'
+const {app,BrowserWindow,dialog,ipcMain,shell}=require('electron')
+const path=require('node:path')
+const fs=require('node:fs')
+const {randomUUID}=require('node:crypto')
+const {pathToFileURL}=require('node:url')
+const {clean,publicUrl}=require('./core.cjs')
+const {core}=require('./resources.cjs')
+const {openDesk,checker,zipWord,captureScript}=require('./research.cjs')
+const {redact}=require('./network.cjs')
+function createStudio({parent,cloud,settings,preview,testing,notify,revisit}){
+  const session=openDesk(path.join(app.getPath('userData'),'research-v3.sqlite'))
+  const monitor=checker(session),{handle,desktop}=session
+  const file=path.join(__dirname,'assets','Research.html'),entry=pathToFileURL(file).href
+  const clues=new Set()
+  let win=null,route='',controller=null,provider=null,captured=null
+  const alert=()=>{
+    const {projects,summary}=desktop('view')
+    notify({type:'research',name:summary.id?summary.name:'',alerts:projects.reduce((sum,x)=>sum+(x.alerts||0),0)})
+  }
+  const schedule=async()=>{
+    if(!testing&&!win)try{await monitor.tick();alert()}catch{notify({type:'projectError'})}
+  }
+  const timer=setInterval(schedule,90000)
+  timer.unref()
+  function record(query,results,supplement=false){
+    for(const x of [query.clues.place,query.clues.organization,query.clues.exclude,query.clues.phone])if(x)clues.add(x)
+    const rows=results.rows.filter(r=>!r.private&&!r.direct&&!r.browserOnly&&
+      !/^https:\/\/(?:www\.)?(?:baidu|so)\.com\/link[?]/i.test(r.url))
+    if(query.engines.length)handle('record',{words:query.words,task:query.task,scope:query.scope,rows,attempts:results.attempts||[],started:results.started,supplement})
+  }
+  function guard(state){
+    const info=preview()
+    if(!info||info!==state||!state.public||state.contents.isDestroyed())throw Error('请从公开检索结果中重新选取原文。')
+    const wc=state.contents,current=wc.getURL(),google=state.row.browserOnly
+    const approved=google&&state.followed&&publicUrl(current)&&new URL(current).hostname!=='www.google.com'
+    return {public:!!(!google||approved),top:true,html:state.html,loading:wc.isLoadingMainFrame()||!state.complete,
+      opened:approved?current:state.row.url,current,capturedNav:state.nav,currentNav:state.nav,kind:state.row.trustedWork?'alex':'web'}
+  }
+  async function extract(mode){
+    const state=preview(),before=guard(state)
+    if(!core.captureAllowed(before))throw Error('请等待公开 HTML 结果载入。若页面发生跳转，请返回原页重选。')
+    const value=await state.contents.executeJavaScriptInIsolatedWorld(1001,[{code:captureScript(mode)}])
+    const after={...guard(state),capturedNav:before.capturedNav}
+    if(!core.captureAllowed(after)||before.current!==after.current)throw Error('原网页已变化，请重新选择。')
+    if(value?.error)throw Error(value.error)
+    if(!value?.selection&&!value?.text)throw Error('未读取到可用原文。')
+    if(state.row.browserOnly){
+      handle('record',{words:state.row.words,rows:[{url:after.current,title:state.contents.getTitle(),word:state.row.words[0],engine:'google'}]})
+    }
+    handle('capture',{...value,url:after.current,guard:after})
+    captured=state
+  }
+  function cancel(){
+    controller?.abort()
+    controller=null;provider=null
+    handle('dismiss')
+  }
+  async function show(page=''){
+    if(win){win.focus();return true}
+    route=page
+    if(page==='selection'||page==='body')await extract(page)
+    const studio=new BrowserWindow({parent:parent(),modal:true,show:false,width:1290,height:824,minWidth:930,minHeight:610,
+      title:'雾灯查 · 研究工作台',autoHideMenuBar:true,backgroundColor:'#0d1917',webPreferences:{sandbox:true,
+        contextIsolation:true,nodeIntegration:false,webSecurity:true,webviewTag:false,disableDialogs:true,
+        devTools:false,spellcheck:false,backgroundThrottling:!testing,preload:path.join(__dirname,'studio-preload.cjs')}})
+    win=studio
+    const wc=studio.webContents
+    wc.setWindowOpenHandler(()=>({action:'deny'}))
+    for(const name of ['will-navigate','will-redirect','will-attach-webview'])wc.on(name,e=>e.preventDefault())
+    studio.on('closed',()=>{
+      if(win===studio){win=null;cancel();captured=null;alert()}
+    })
+    try{await studio.loadFile(file)}
+    catch{studio.destroy();throw Error('本机工作台加载失败，请重新安装。')}
+    if(!testing&&!studio.isDestroyed())studio.show()
+    return true
+  }
+  async function save(action,data){
+    const word=action==='exportWord',ext=word?'docx':'json'
+    const picker=await dialog.showSaveDialog(win,{defaultPath:word?'雾灯查核对报告.docx':'雾灯查研究项目.json',
+      filters:[{name:ext.toUpperCase(),extensions:[ext]}]})
+    if(picker.canceled||!picker.filePath)return false
+    const target=picker.filePath
+    if(path.extname(target).toLowerCase()!=='.'+ext)throw Error('请保留文件扩展名。')
+    const report=word?handle('word',data):null
+    if(word&&report.revision!==data.revision)throw Error('项目已经变化，请重新预览。')
+    const content=word?zipWord(report.parts):handle('json')
+    const temp=target+'.'+randomUUID()+'.tmp'
+    try{
+      await fs.promises.writeFile(temp,content,{flag:'wx',mode:0o600})
+      await fs.promises.rename(temp,target)
+    }catch(e){await fs.promises.unlink(temp).catch(()=>{});throw e}
+    if(word)handle('archive',data)
+    return true
+  }
+  async function ai(action,data){
+    const {selected,config}=settings()
+    const target=cloud.get(selected)
+    if(action==='prepareAI'){
+      cancel()
+      if(config.presidio&&!data.presidio)throw Error('脱敏服务已变化，请重新选择。')
+      controller=new AbortController()
+      const signal=controller.signal
+      provider=target
+      const texts=handle('mask',{ids:data.ids,clues:[...clues],provider:selected})
+      const masked=await redact(texts.map(title=>({title,snippet:''})),config.presidio,signal)
+      if(signal.aborted||settings().selected!==selected)throw Error('本次预览已取消。')
+      return handle('ready',{texts:masked.map(x=>x.title),provider:selected,clues:[...clues],label:target.label})
+    }
+    if(provider!==target||!controller)throw Error('服务已切换，请重新预览。')
+    const signal=controller.signal
+    try{
+      const prompt=handle('send',{provider:selected,confirmed:data.confirmed})
+      const answer=await cloud.call(target,prompt,signal)
+      if(signal.aborted||settings().selected!==selected||target!==cloud.get(selected))throw Error('当前连接已改变，已停止本次分析。')
+      return handle('answer',{provider:selected,answer})
+    }finally{if(controller?.signal===signal)cancel()}
+  }
+  async function act(action,data){
+    const {selected,config}=settings()
+    if(action==='view')return {...desktop('view'),route,provider:selected?cloud.get(selected).label:'',
+      presidio:config.presidio?new URL(config.presidio.url).host:''}
+    if(action==='exit'){setImmediate(()=>win?.close());return true}
+    if(action==='keep')return handle('keep',{...data,guard:guard(captured)})
+    if(action==='stopAI'||action==='cancel'){cancel();return true}
+    if(action==='prepareAI'||action==='sendAI')return ai(action,data)
+    if(action==='external'||action==='revisit'){
+      const source=desktop('view').project.sources.find(s=>s.id===data.id)
+      if(!source||!publicUrl(source.url))throw Error('请重新选择来源。')
+      if(action==='revisit'){
+        if(source.origin!=='public')throw Error('请重新检索这份资料。')
+        revisit(source)
+        setImmediate(()=>win?.close())
+      }else if(!testing)await shell.openExternal(source.url)
+      return true
+    }
+    if(action==='checkNow'){
+      if(testing||!data.id)throw Error('当前无法发起订阅检查。')
+      return monitor.tick(data.id)
+    }
+    if(action==='exportJSON'||action==='exportWord')return save(action,data)
+    if(action==='pickFile'){
+      const picker=await dialog.showOpenDialog(win,{properties:['openFile'],filters:[{name:'研究项目或旧清单',extensions:['json','csv']}]})
+      if(picker.canceled)return null
+      const location=picker.filePaths[0]
+      if((await fs.promises.stat(location)).size>24000000)throw Error('请选择不超过 24 MB 的本机文件。')
+      return handle('loadFile',{text:await fs.promises.readFile(location,'utf8'),csv:/\.csv$/i.test(location)})
+    }
+    return desktop(action,data)
+  }
+  ipcMain.handle('wudengcha:studio',async(event,request)=>{
+    if(!win||event.sender!==win.webContents||event.senderFrame!==win.webContents.mainFrame||event.senderFrame?.url!==entry)
+      return {ok:false,error:'已拒绝网页请求。'}
+    try{return {ok:true,value:await act(request.action,request.data||{})}}
+    catch(e){return {ok:false,error:/^[\u3400-\u9fff]|^(AI|CSV|Presidio) /.test(e.message)?clean(e.message):'操作未完成。请检查本机项目文件、可用空间和连接。'}}
+  })
+  return {session,record,show,schedule,get protectedClues(){return [...clues]},get window(){return win},close(){clearInterval(timer);monitor.close();cancel();session.close()}}
+}
+module.exports={createStudio}

@@ -5,8 +5,8 @@ const path=require('node:path')
 const os=require('node:os')
 const {pathToFileURL}=require('node:url')
 const {spawn}=require('node:child_process')
-const {clean,terms,normalizedQuery,publicUrl,combine,names,toCSV,result}=require('./core.cjs')
-const {configure,search}=require('./network.cjs')
+const {clean,terms,normalizedQuery,publicUrl,combine,names,toCSV,result,defaultSources,canonical}=require('./core.cjs')
+const {configure,search,requestFor}=require('./network.cjs')
 const {portals,harnessPath,Connections,verification}=require('./analysis.cjs')
 const {Library,importList}=require('./library.cjs')
 const updater=require('./updater.cjs')
@@ -24,7 +24,8 @@ const library=new Library()
 const cloud=new Connections(testing ? async(_cfg,prompt)=>prompt===verification?'WUDENGCHA_OK':'检索结果可供核对 [1]' : undefined)
 const firstVisit=path.join(app.getPath('userData'),'welcome-v1')
 let main,preview,current=null,selected='',job=null,config={},offer=null,lastReport=null,forceClose=false
-let rows=[],past=[],future=[],pageData=null
+let review=null
+let rows=[],past=[],future=[],pageData=null,studio,previewState=null,lastQuery=null,supplementCount=0
 const notify=value=>{if(main&&!main.isDestroyed())main.webContents.send('desk:notice',value)}
 const running=()=>{if(job)throw Error('请先停止当前任务。')}
 const checked=ids=>rows.filter(r=>Array.isArray(ids)&&ids.includes(r.id))
@@ -75,7 +76,7 @@ function closePreview() {
   if(!preview)return
   main.contentView.removeChildView(preview)
   if(!preview.webContents.isDestroyed())preview.webContents.close({waitForBeforeUnload:false})
-  preview=null
+  preview=null;previewState=null
 }
 function pick(id) {
   const row=rows.find(r=>r.id===id) || library.items.get(id)
@@ -91,13 +92,24 @@ function showPreview({id,rect}) {
   main.contentView.addChildView(view)
   bounds(rect)
   const wc=view.webContents
+  const state={contents:wc,nav:0,complete:false,html:false,followed:false,row:record,public:rows.includes(record)&&!record.direct&&!record.private}
+  previewState=state
+  wc.on('did-start-navigation',(_evt,details,_inPlace,isMain)=>{
+    if((details?.isMainFrame??isMain)!==false){state.nav++;state.complete=false;state.html=false}
+  })
+  wc.on('will-navigate',()=>{state.followed=true})
+  wc.on('did-finish-load',()=>{state.complete=true})
+  wc.on('did-navigate-in-page',(_e,_url,isMain)=>{if(isMain!==false){state.nav++;state.complete=true}})
   wc.setWindowOpenHandler(()=>({action:'deny'}))
   const check=(event,url)=>{if(!publicUrl(event.url||url))event.preventDefault()}
   wc.on('will-navigate',check)
   wc.on('will-redirect',check)
   wc.on('will-attach-webview',event=>event.preventDefault())
   wc.on('will-prevent-unload',event=>event.preventDefault())
-  wc.on('did-navigate',(_,url)=>{if(view===preview && publicUrl(url))notify({type:'loaded',url,id})})
+  wc.on('did-navigate',(_,url,code)=>{
+    state.html=code>=200&&code<300
+    if(view===preview&&publicUrl(url))notify({type:'loaded',url,id})
+  })
   wc.on('did-fail-load',(_,code,_desc,_url,isMain)=>{
     if(isMain && code!==-3 && view===preview){closePreview();notify({type:'unavailable',id})}
   })
@@ -124,8 +136,8 @@ function snapshot(data) {
   const {privateRows,...publicData}=data
   return {...publicData,privateRows:[]}
 }
-function show(data) {
-  closePreview()
+function show(data,keep=false) {
+  if(!keep||!data.rows.some(x=>x.id===previewState?.row.id))closePreview()
   rows=data.rows;pageData=data
   return {...data,back:!!past.length,forward:!!future.length}
 }
@@ -135,32 +147,84 @@ function fakeResults(query) {
   return {rows:combine(rows,query),privateRows:[],status:[{source:'示例',word:'',message:'测试',ok:true}]}
 }
 function activateHandlers() {
-  on('start',()=>({version,first:!fs.existsSync(firstVisit),codes,names,templates:templates.length,harness:!!harnessPath(),testing}))
+  on('start',()=>({version,defaultSources,first:!fs.existsSync(firstVisit),codes,names,templates:templates.length,harness:!!harnessPath(),testing}))
   on('agree',async()=>{await fs.promises.mkdir(app.getPath('userData'),{recursive:true});await fs.promises.writeFile(firstVisit,'1')})
   on('cancel',()=>{job?.controller.abort()})
+  on('studio',async page=>{running();return studio.show(['selection','body','manage','claims','subscriptions'].includes(page)?page:'')})
+  on('plan',input=>{
+    const q=normalizedQuery(input)
+    return q.engines.map(engine=>({engine,title:names[engine],words:q.words.map(word=>{
+      const query=requestFor(engine,word,q)
+      return query.searchParams.get('q')||query.searchParams.get('search')||query.searchParams.get('wd')
+    })}))
+  })
   on('history',direction=>{
     running()
     const from=direction==='back'?past:future,to=direction==='back'?future:past
     if(!from.length)throw Error('没有更多历史记录。')
     if(pageData)to.push(snapshot(pageData))
+    lastQuery=null
     return show(from.pop())
   })
   on('search',input=>task('search',async signal=>{
     const raw=String(input.words?.[0]||'').trim()
-    let data
+    let data,progressive=false
     if(/^https:\/\//i.test(raw) && input.words.slice(1).every(v=>!v)) {
       const url=publicUrl(raw)
       if (!url)throw Error('只支持无账号、无端口的公开 HTTPS 地址。')
+      lastQuery=null
       data={rows:[{id:'address',title:url.hostname,url:url.href,kind:'直接预览',engines:[],words:[],snippet:'',direct:true}],privateRows:[],status:[],words:[raw]}
     } else {
       const query=normalizedQuery(input)
-      const response=testing?fakeResults(query):await search(query,templates,config,signal,p=>notify({type:'search',...p}))
-      data={...response,words:query.words}
+      const previous=rows
+      let response
+      try{
+        response=testing?fakeResults(query):await search(query,templates,config,signal,p=>{
+          if(p.rows.length){
+            if(!progressive)closePreview()
+            rows=p.rows;progressive=true
+          }
+          notify({type:'search',words:query.words,...p})
+        })
+        signal.throwIfAborted()
+        studio.record(query,response)
+      }catch(e){
+        if(progressive){
+          closePreview();rows=previous
+          notify({type:'restore',data:pageData?{...pageData,back:!!past.length,forward:!!future.length}:null})
+        }
+        throw e
+      }
+      lastQuery=query;supplementCount=0
+      data={...response,words:query.words,engines:query.engines,task:query.task,scope:query.scope}
     }
     signal.throwIfAborted()
     if(pageData){past.push(snapshot(pageData));if(past.length>12)past.shift()}
     future=[]
-    return show(data)
+    return show(data,progressive)
+  }))
+  on('retry',input=>task('search',async signal=>{
+    if(!lastQuery||!pageData)throw Error('请在当前检索轮次中补查。')
+    let q=lastQuery,retry,extra=input?.mode==='extra'
+    if(extra){
+      if(supplementCount>=2)throw Error('本轮已补查两次。')
+      const repo=input.repository===true&&q.engines.includes('github')
+      const engine=repo?'github':q.engines.find(e=>['bing','duck','so','baidu'].includes(e))
+      if(!engine)throw Error('请先选择对应的检索来源。')
+      q={...q,task:repo?'repository':'general',engines:[engine],words:[q.words[0]],qualifier:repo?'':'官方网站'}
+      const params=requestFor(engine,q.words[0],q).searchParams
+      if(!approve('补查'+(repo?'主仓库':'官网')+'？','向 '+names[engine]+' 发送「'+(params.get('q')||params.get('wd'))+'」，保留现有结果。','补查'))return null
+      retry=[{engine,word:q.words[0]}];supplementCount++
+    }else {
+      retry=pageData.status.filter(x=>!x.ok&&!x.private&&!/验证|限流/.test(x.message)&&!x.extra)
+      if(!retry.length)throw Error('没有可重试的失败项。')
+    }
+    const response=testing?fakeResults(q):await search(q,templates,config,signal,p=>notify({type:'search',...p}),undefined,retry)
+    signal.throwIfAborted()
+    studio.record(q,response,true)
+    const merged=combine([...rows,...response.rows],lastQuery)
+    const old=pageData.status.filter(s=>extra||!retry.some(r=>r.engine===s.engine&&r.word===s.word))
+    return show({...pageData,rows:merged,status:[...old,...response.status.map(o=>({...o,extra}))]})
   }))
   on('preview',showPreview)
   on('hide',()=>{closePreview()})
@@ -180,7 +244,7 @@ function activateHandlers() {
     running()
     if(!enabled)return cloud.authorize('')
     const target=cloud.get(selected).label
-    if(!approve('本次运行自动交给 '+target+' 分析？','每次搜索后发送最多 20 条公开标题、摘要、来源和去参数网址。可能消耗额度。私人来源、清单与本机线索不参与。切换服务或退出时关闭。','同意并启用'))return cloud.list()
+    if(!approve('本次运行自动交给 '+target+' 分析？','每次搜索后发送最多 20 条公开标题、摘要、来源和短编号。可能消耗额度。私人来源、清单与本机线索不参与。切换服务或退出时关闭。','同意并启用'))return cloud.list()
     return cloud.authorize(selected)
   })
   on('suggest',input=>task('ai',async signal=>{
@@ -189,14 +253,32 @@ function activateHandlers() {
     return cloud.suggest(selected,words,input.direction,signal)
   }))
   on('configure',input=>{running();config=configure(input);return {hasPrivate:!!(config.monica||config.khoj),redacting:!!config.presidio}})
+  on('approveReport',data=>{
+    if(!review||data?.id!==review.id)throw Error('预览已失效，请重新选择。')
+    review.finish(data.consent===true)
+    return true
+  })
   on('report',input=>task('ai',async signal=>{
     const automatic=input.automatic===true
-    const entries=(automatic?rows.filter(r=>!r.excluded):checked(input.ids)).filter(r=>!r.direct).slice(0,20)
+    const entries=(automatic?rows.filter(r=>!r.excluded):checked(input.ids)).filter(r=>!r.direct&&!r.browserOnly).slice(0,20)
     if(!entries.length)throw Error('请先搜索并选择公开来源。')
     const target=cloud.get(selected)
-    if(!automatic && !approve('交给 '+target.label+' 分析？','发送 '+entries.length+' 条公开标题、摘要、来源和去参数网址。不会附带网页全文、清单、私人来源、电话或地区。可能消耗额度。','生成报告'))return null
-    lastReport=await cloud.report(selected,entries,config,signal,automatic)
-    return lastReport
+    if(!automatic&&config.presidio&&!approve('先使用 Presidio 脱敏？','将 '+entries.length+' 条已在本机处理过的标题和摘要交给 '+new URL(config.presidio.url).host+'。随后预览发送给 '+target.label+' 的内容。','脱敏并预览'))return null
+    const previewMaterial=data=>new Promise(resolve=>{
+      const id=require('node:crypto').randomUUID()
+      const cancel=()=>finish(false)
+      const finish=consent=>{
+        signal.removeEventListener('abort',cancel)
+        review=null
+        resolve(consent&&target===cloud.get(selected)&&!signal.aborted)
+      }
+      review={id,finish}
+      signal.addEventListener('abort',cancel,{once:true})
+      notify({type:'review',id,...data})
+    })
+    const result=await cloud.report(selected,entries,{...config,clues:{...lastQuery?.clues,historical:studio.protectedClues}},signal,automatic,undefined,previewMaterial)
+    if(result)lastReport=result
+    return result
   }))
   on('exportDoc',async()=>{
     if(!lastReport)throw Error('请先生成报告。')
@@ -269,6 +351,7 @@ async function smoke() {
     throw Error(name)
   }
   await waitFor("document.querySelector('#aiDialog').open && document.querySelectorAll('[data-brand]').length>=5",'first-run')
+  await waitFor("Array.from(document.querySelectorAll('#engines input:checked'),el=>el.value).join(',')==='bing,duck,alex,baidu,so' && Array.from(document.querySelectorAll('#engines input:not(:checked)'),el=>el.value).join(',')==='github,google'",'five-default-sources')
   await run("document.querySelector('#skip').click()")
   await waitFor("!document.querySelector('#aiDialog').open",'skip')
   await run("document.querySelector('#keyword').value='swiftlang';document.querySelector('#searchForm').requestSubmit()")
@@ -282,6 +365,8 @@ async function smoke() {
   await run("document.querySelector('#connect').click();document.querySelector('[data-brand=deepseek]').click();document.querySelector('#model').value='test';document.querySelector('#apiKey').value='fixture';document.querySelector('#aiForm').requestSubmit()")
   await waitFor("document.querySelector('#connected').hidden===false",'simulated-deepseek')
   await run("document.querySelector('#doneAI').click();document.querySelector('#analysis').click()")
+  await waitFor("document.querySelector('#reviewDialog').open && document.querySelector('#reviewMaterial').children.length===1 && !document.querySelector('#reviewMaterial').textContent.includes('github.com/')",'masked-preview')
+  await run("document.querySelector('#confirmReport').click()")
   await waitFor("document.querySelector('#reportBody').textContent.includes('[1]')",'report')
   await run("document.querySelector('#reportDialog').close();document.querySelector('#quickUpdate').click()")
   await waitFor("document.querySelector('#updateStatus').textContent.includes('最新')",'update-intent')
@@ -290,6 +375,43 @@ async function smoke() {
   assert.ok(templates.length>=400 && Object.keys(codes).length>=240)
   assert.equal(app.isPackaged,true)
   checks.push('packaged-resources')
+  await run("document.querySelector('#closeUpdate').click()")
+  await studio.show('claims')
+  const deskWC=studio.window.webContents
+  const inDesk=js=>deskWC.executeJavaScript(js,true)
+  for(let i=0;i<60&&!await inDesk("document.querySelectorAll('#tabs button').length===4");i++)
+    await new Promise(r=>setTimeout(r,100))
+  assert.ok(await inDesk("typeof window.studio.call==='function'&&typeof process==='undefined'&&typeof require==='undefined'&&typeof desk==='undefined'&&document.querySelectorAll('#tabs button').length===4"))
+  checks.push('studio-isolation')
+  const {handle,desktop}=studio.session
+  const project=desktop('save',{name:'公开项目 · 离线验证',objective:'安装测试'})
+  const result=await inDesk("window.studio.call({action:'view'})")
+  assert.equal(result.value.summary.id,project)
+  assert.ok(result.value.summary.sources>=3)
+  checks.push('project-save')
+  // An isolated test fixture in the hidden window. The test never visits a web URL.
+  const fixture='可在本机核对这条公开信息。'
+  await inDesk("(()=>{const p=document.createElement('p');p.textContent='可在本机核对这条公开信息。';document.body.appendChild(p);const r=document.createRange();r.selectNodeContents(p);window.getSelection().removeAllRanges();window.getSelection().addRange(r);return true})()")
+  const {captureScript,zipWord}=require('./research.cjs')
+  const capture=await deskWC.executeJavaScriptInIsolatedWorld(1001,[{code:captureScript('selection')}])
+  assert.equal(capture?.selection?.exact,fixture)
+  const url=result.value.project.sources[0].url
+  const guard={public:true,top:true,html:true,opened:url,current:url,capturedNav:1,currentNav:1}
+  handle('capture',{...capture,guard,url})
+  const quote=handle('keep',{guard})
+  checks.push('selection-capture')
+  const id=desktop('revise',{text:fixture,links:[{quote,version:1,relation:'支持'}]})
+  desktop('confirm',{id,rev:1,human:true})
+  const report=handle('word')
+  const {unzipSync,strFromU8}=require('fflate')
+  const xml=strFromU8(unzipSync(zipWord(report.parts))['word/document.xml'])
+  assert.ok(xml.includes('w:anchor="Source1"')&&xml.includes('w:anchor="Claim1"')&&xml.includes(fixture))
+  checks.push('report-anchors')
+  handle('archive',{revision:report.revision})
+  desktop('new');desktop('open',{id:project})
+  assert.equal(desktop('view').project.reports.length,1)
+  assert.equal(desktop('view').summary.confirmed,1)
+  checks.push('project-reopen')
   const file=path.join(os.tmpdir(),'Wudengcha-verification-'+process.pid+'.json')
   fs.writeFileSync(file,JSON.stringify({version,checks,arch:process.arch,platform:process.platform}),{flag:'wx'})
   app.exit(0)
@@ -300,7 +422,20 @@ function createWindow() {
     title:'雾灯查',icon:path.join(assets,'Detective.png'),autoHideMenuBar:true,
     webPreferences:{preload:path.join(__dirname,'preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false,
       webSecurity:true,devTools:false,webviewTag:false,backgroundThrottling:!testing,spellcheck:false}})
+  studio=require('./studio.cjs').createStudio({parent:()=>main,cloud,testing,settings:()=>({selected,config}),notify,preview:()=>previewState,
+    revisit:source=>{
+      const observation=source.observations[0]
+      const word=observation?.word||source.title
+      const origin=observation?.engine||'bing'
+      const row=result({...source,browserOnly:false},origin,word,templates)
+      if(!row)throw Error('无法打开这份资料。')
+      row.browserOnly=false
+      if(pageData)past.push(snapshot(pageData))
+      future=[];lastQuery=null
+      notify({type:'revisit',data:show({rows:[row],privateRows:[],status:[],words:[word]})})
+    }})
   const wc=main.webContents
+  wc.once('did-finish-load',()=>studio.schedule())
   wc.setWindowOpenHandler(()=>({action:'deny'}))
   for(const event of ['will-navigate','will-redirect','will-attach-webview'])wc.on(event,e=>e.preventDefault())
   wc.session.setPermissionRequestHandler((_wc,_p,done)=>done(false))
@@ -315,7 +450,7 @@ function createWindow() {
     if(!testing&&!forceClose&&(library.dirty||job||lastReport)&&!approve('确定退出雾灯查？','当前任务将停止，未导出的清单与报告会丢失。','退出')){event.preventDefault();return}
     job?.controller.abort();closePreview()
   })
-  main.on('closed',()=>{main=null})
+  main.on('closed',()=>{main=null;studio.close()})
   if(testing){
     setTimeout(()=>app.exit(12),75000).unref()
     wc.once('did-finish-load',()=>smoke().catch(error=>{console.error('Smoke failed:',clean(error.message,115));app.exit(11)}))

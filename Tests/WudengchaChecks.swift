@@ -86,11 +86,11 @@ private func sampleHits(_ request:SearchRequest) -> [WebHit] {
     model.toggleRelated("SwiftUI")
     model.engines=Set(SearchEngine.allCases)
     let before=model.requests
-    precondition(before.count==18 && Set(before).count==18)
+    precondition(before.count==21 && Set(before).count==21)
     model.showRelated=true;model.showClues=true
     _=render(SearchBrowser(desk:desk,model:model),"expanded",950,640)
     _=render(SearchBrowser(desk:desk,model:model),"wide",1190,760)
-    print("OK three-term selection, width-aware deduplication and all 18 public queries")
+    print("OK three-term selection, width-aware deduplication and 18 public queries and 3 optional browser entries")
     let data=LocalClues(country:"US",phone:"202-555-0143",region:"示例城",organization:"示例机构",avoid:"入门教程")
     model.details=data
     precondition(data.error==nil && data.count==4 && model.valid && before==model.requests)
@@ -112,10 +112,10 @@ private func sampleHits(_ request:SearchRequest) -> [WebHit] {
     precondition(matched.focus.privatePhone && EvidenceSet([matched],incomplete:false).items.isEmpty)
     print("OK 245 dialing prefixes, flags, structured clues, international number boundaries and no private input in outbound requests")
     model.start()
-    precondition(model.running && model.progress.total==18 && model.progress.complete==0)
+    precondition(model.running && model.progress.total==21 && model.progress.complete==0)
     _=render(SearchBrowser(desk:desk,model:model),"inflight",950,640)
     for _ in 0..<120 where model.running {try? await Task.sleep(for:.milliseconds(10))}
-    precondition(!model.running && model.progress.complete==18 && model.finished==model.revision)
+    precondition(!model.running && model.progress.complete==21 && model.finished==model.revision)
     precondition(model.hits.count==4 && model.visible.count==3 && model.visible[0].matchedTerms.count==2)
     precondition(model.hits.last?.focus.local==["地区","机构"] && model.hits.last?.focus.rejected==true)
     let outbound=EvidenceSet(model.hits,incomplete:false).prompt(goal:"")
@@ -222,7 +222,7 @@ private func sampleHits(_ request:SearchRequest) -> [WebHit] {
 }
 
 @MainActor func checkWudengcha() async {
-    precondition(AppRelease.current==AppRelease(version:"0.2",build:2) && Bundle.main.bundleIdentifier=="app.wudengcha.mac")
+    precondition(AppRelease.current==AppRelease(version:"0.3",build:3) && Bundle.main.bundleIdentifier=="app.wudengcha.mac")
     await checkUpgradePaths()
     checkChineseSources()
     let results=await checkMultiSearch()

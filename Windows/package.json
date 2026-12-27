@@ -1,8 +1,8 @@
 {
   "name": "wudengcha",
   "productName": "雾灯查",
-  "version": "0.2.0",
-  "description": "多来源检索、原网页预览与可核对的云端 AI 报告",
+  "version": "0.3.0",
+  "description": "公开信息检索、原文核对与研究项目工作台",
   "author": "shengbomax",
   "homepage": "https://shengbomax.top/wudengcha/",
   "license": "UNLICENSED",
@@ -15,7 +15,8 @@
   },
   "dependencies": {
     "cheerio": "1.2.0",
-    "docx": "9.21.0"
+    "docx": "9.21.0",
+    "fflate": "0.8.4"
   },
   "devDependencies": {
     "electron": "45.8.2",
@@ -27,12 +28,12 @@
     "asar": true,
     "files": [
       "index.html", "style.css", "renderer.js", "art.js", "main.cjs", "preload.cjs",
-      "core.cjs", "library.cjs", "network.cjs", "analysis.cjs", "updater.cjs", "report.cjs", "assets/**"
+      "core.cjs", "library.cjs", "network.cjs", "analysis.cjs", "updater.cjs", "report.cjs", "resources.cjs", "research.cjs", "studio.cjs", "studio-preload.cjs", "assets/**"
     ],
     "win": {
       "target": [{ "target": "nsis", "arch": ["x64"] }],
       "icon": "assets/Detective.png",
-      "artifactName": "Wudengcha-0.2-Windows-x64.exe",
+      "artifactName": "Wudengcha-0.3-Windows-x64.exe",
       "requestedExecutionLevel": "asInvoker"
     },
     "nsis": {

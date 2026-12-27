@@ -47,13 +47,13 @@ enum AcademicIndex {
         let entries=try JSONDecoder().decode(Page.self,from:data).results
         let hits=entries.prefix(5).compactMap { item -> WebHit? in
             guard let title=item.display_name,!title.isEmpty,
-                  item.id.range(of:#"^https://openalex\.org/W[0-9]+$"#,options:.regularExpression) != nil,
+                  item.id.range(of:#"^https://openalex\.org/W[1-9][0-9]{0,19}$"#,options:.regularExpression) != nil,
                   let url=URL(string:item.id) else {return nil}
             let meta=[item.publication_year.map{"\($0) 年"},item.cited_by_count.map{"被引 \($0) 次"},item.doi]
                 .compactMap{$0}.joined(separator:"  ·  ")
             let match=NameMatch.compare(title,term:term)
             return WebHit(title:String(title.prefix(240)),snippet:String(meta.prefix(300)),url:url,id:item.id,
-                          evidence:[MatchEvidence(engine:.alex,term:term,level:match == .other ? .candidate:match)])
+                          evidence:[MatchEvidence(engine:.alex,term:term,level:match == .other ? .candidate:match)],trustedWork:true)
         }
         return SearchPage(hits:hits,partial:hits.count < min(5,entries.count))
     }
@@ -201,6 +201,21 @@ enum PrivacyMask {
         }
         output.append(contentsOf:chars[cursor...])
         return String(output)
+    }
+    static func selected(_ texts:[String],link:ServiceLink,language:String) async throws->[String] {
+        guard link.enabled else {return texts}
+        let separator="\u{1F}"
+        guard texts.allSatisfy({!$0.contains(separator)}) else{throw AIError("原文包含控制符，已停止发送。")}
+        let joined=texts.joined(separator:separator)
+        var req=try link.request("analyze")
+        req.httpMethod="POST"
+        req.setValue("application/json",forHTTPHeaderField:"Content-Type")
+        req.httpBody=try JSONSerialization.data(withJSONObject:["text":joined,"language":language,"score_threshold":0.4])
+        let bytes=try await ServiceLink.receive(req)
+        let spans=try JSONDecoder().decode([Span].self,from:bytes)
+        let masked=try mask(joined,spans:spans).components(separatedBy:separator)
+        guard masked.count==texts.count else {throw AIError("脱敏响应异常，已停止分析。")}
+        return masked
     }
     static func apply(_ evidence:EvidenceSet,link:ServiceLink,language:String) async throws->EvidenceSet {
         guard link.enabled else {return evidence}

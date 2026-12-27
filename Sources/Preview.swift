@@ -28,6 +28,33 @@ final class PageReader: NSObject, ObservableObject, WKNavigationDelegate, WKUIDe
     private let initial: URL
     private var started = false
     private var currentNavigation: WKNavigation?
+    private(set) var navigationID=UUID().uuidString
+    private var publicHTML=false
+    private(set) var clickedLink=false
+    func guardData(_ hit:WebHit,nav:String) -> [String:Any] {
+        let current=web.url?.absoluteString ?? ""
+        let allowClick=hit.browserOnly && clickedLink && !current.hasPrefix("https://www.google.com/") && PreviewURL.permits(url)
+        let same=hit.url.absoluteString==current || ((hit.url.path.isEmpty || hit.url.path=="/") && hit.url.host==url.host &&
+            hit.url.query==url.query && (url.path.isEmpty || url.path=="/") && hit.url.scheme==url.scheme)
+        let opened=(same || allowClick) ? current:hit.url.absoluteString
+        return ["top":true,"public":!hit.evidence.isEmpty && !hit.indirect && !hit.focus.privateURL && !hit.focus.privatePhone &&
+                (!hit.browserOnly || allowClick),"html":publicHTML,"opened":opened,"current":current,"capturedNav":nav,
+                "currentNav":navigationID,"loading":busy || !loaded || web.isLoading || error != nil,"kind":hit.trustedWork ? "alex":"web"]
+    }
+    func extract(_ mode:String,hit:WebHit)async throws -> [String:Any] {
+        let nav=navigationID,check=guardData(hit,nav:nav)
+        guard let gate=ResearchRuntime.rules?.evaluateScript("ResearchCore.captureAllowed"),
+              gate.call(withArguments:[check])?.toBool()==true else {
+            throw AIError("请等待公开结果载入。页面已跳转时，请返回原页重新选择。")
+        }
+        let expression=try ResearchRuntime.script("ResearchCapture")
+        let result=try await web.callAsyncJavaScript("return ("+expression+")(mode)",arguments:["mode":mode],in:nil,contentWorld:.defaultClient)
+        guard var value=result as? [String:Any],let current=web.url?.absoluteString else {throw AIError("无法读取原文，请重新选取。")}
+        if let problem=value["error"] as? String {throw AIError(problem)}
+        guard navigationID==nav,check["current"] as? String==current else{throw AIError("页面已变化，请重新选取。")}
+        value["guard"]=guardData(hit,nav:nav);value["url"]=current
+        return value
+    }
 
     init(_ target: URL) {
         url = target
@@ -36,7 +63,7 @@ final class PageReader: NSObject, ObservableObject, WKNavigationDelegate, WKUIDe
         config.websiteDataStore = .nonPersistent()
         config.preferences.javaScriptCanOpenWindowsAutomatically = false
         config.mediaTypesRequiringUserActionForPlayback = .all
-        config.applicationNameForUserAgent = "Wudengcha/0.2"
+        config.applicationNameForUserAgent = "Wudengcha/0.3"
         web = WKWebView(frame:.zero, configuration:config)
         super.init()
         web.navigationDelegate = self
@@ -91,6 +118,7 @@ final class PageReader: NSObject, ObservableObject, WKNavigationDelegate, WKUIDe
             }
             return
         }
+        if action.navigationType == .linkActivated {clickedLink=true}
         if action.targetFrame == nil {
             decisionHandler(.cancel)
             if action.navigationType == .linkActivated { load(target) }
@@ -101,6 +129,7 @@ final class PageReader: NSObject, ObservableObject, WKNavigationDelegate, WKUIDe
     func webView(_ webView: WKWebView, decidePolicyFor response: WKNavigationResponse,
                  decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void) {
         let code = (response.response as? HTTPURLResponse)?.statusCode ?? 0
+        if response.isForMainFrame {publicHTML=response.response.mimeType=="text/html" && code==200}
         guard response.canShowMIMEType, code < 400,
               response.response.url.map(PreviewURL.permits) == true else {
             decisionHandler(.cancel)
@@ -112,6 +141,7 @@ final class PageReader: NSObject, ObservableObject, WKNavigationDelegate, WKUIDe
         decisionHandler(.allow)
     }
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        navigationID=UUID().uuidString;publicHTML=false
         currentNavigation = navigation
         busy = true
         error = nil
@@ -172,11 +202,13 @@ struct PreviewPane: View {
     @ObservedObject var desk: Desk
     let hit: WebHit
     let showSummary: () -> Void
+    let capture: (PageReader,WebHit,String)->Void
     @StateObject private var page: PageReader
-    init(desk: Desk, hit: WebHit, showSummary: @escaping () -> Void) {
+    init(desk: Desk, hit: WebHit, capture:@escaping (PageReader,WebHit,String)->Void={_,_,_ in}, showSummary: @escaping () -> Void) {
         self.desk = desk
         self.hit = hit
         self.showSummary = showSummary
+        self.capture = capture
         _page = StateObject(wrappedValue:PageReader(hit.url))
     }
     var body: some View {
@@ -192,6 +224,12 @@ struct PreviewPane: View {
                     Text(verbatim:page.url.host ?? "").font(.callout.weight(.medium)).lineLimit(1)
                         .truncationMode(.middle).help(page.url.absoluteString).textSelection(.enabled)
                 }.frame(maxWidth:.infinity,alignment:.leading)
+                if !hit.evidence.isEmpty && !hit.indirect {
+                    Menu("原文核对") {
+                        Button("提取所选原文"){capture(page,hit,"selection")}
+                        Button("提取本页正文…"){capture(page,hit,"body")}
+                    }.menuStyle(.borderlessButton).fixedSize().disabled(page.busy || !page.loaded)
+                }
                 Button("摘要",action:showSummary).buttonStyle(.link)
                 Menu {
                     Button("放大") {page.zoom += 0.1}.disabled(page.zoom > 1.49)

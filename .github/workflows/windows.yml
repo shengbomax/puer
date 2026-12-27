@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       attach:
-        description: Attach the verified installer to the matching 0.2 draft
+        description: Attach the verified installer to the matching 0.3 draft
         type: boolean
         required: true
         default: false
@@ -39,6 +39,14 @@ jobs:
         run: npm run prepare-assets
       - name: Check search, AI boundaries, document export and updates
         run: npm test
+      - name: Generate ten exchange samples from an isolated database
+        run: node tests/exchange.cjs WindowsProjects.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.3
+        with:
+          name: research-exchange
+          path: Windows/WindowsProjects.json
+          retention-days: 1
+          if-no-files-found: error
       - name: Package per-user x64 installer
         run: npm run dist
         env:
@@ -46,11 +54,11 @@ jobs:
       - name: Install and exercise the packaged desktop app offline
         id: installed
         run: ./tests/installed.ps1
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.3
         if: inputs.attach
         with:
           name: installer
-          path: Windows/dist/Wudengcha-0.2-Windows-x64.exe
+          path: Windows/dist/Wudengcha-0.3-Windows-x64.exe
           retention-days: 1
           if-no-files-found: error
           compression-level: 0
@@ -62,7 +70,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.3
         with:
           name: installer
       - name: Verify the tested hash and upload to the matching draft only
@@ -72,10 +80,10 @@ jobs:
           EXPECTED_HASH: ${{ needs.build.outputs.hash }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $package = 'Wudengcha-0.2-Windows-x64.exe'
+          $package = 'Wudengcha-0.3-Windows-x64.exe'
           $sha = (Get-FileHash -LiteralPath $package -Algorithm SHA256).Hash.ToLowerInvariant()
           if ($sha -ne $env:EXPECTED_HASH) { throw 'Artifact hash mismatch' }
-          $drafts = @(gh api "repos/$env:GITHUB_REPOSITORY/releases" | ConvertFrom-Json | ForEach-Object { $_ } | Where-Object { $_.draft -and $_.tag_name -eq '0.2' -and $_.target_commitish -eq $env:GITHUB_SHA })
+          $drafts = @(gh api "repos/$env:GITHUB_REPOSITORY/releases" | ConvertFrom-Json | ForEach-Object { $_ } | Where-Object { $_.draft -and $_.tag_name -eq '0.3' -and $_.target_commitish -eq $env:GITHUB_SHA })
           if ($drafts.Count -ne 1) { throw 'Expected a unique draft for this exact source revision' }
           $id = [long]$drafts[0].id
           $address = "https://uploads.github.com/repos/$env:GITHUB_REPOSITORY/releases/$id/assets?name=$package"

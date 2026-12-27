@@ -110,6 +110,9 @@ struct SearchBrowser: View {
     @State private var advancedAfterHub=false
     @AppStorage("wudengcha.welcome.01") private var welcomed=false
     @StateObject private var analysis=ReportSession()
+    @StateObject private var research=ResearchController()
+    @State private var inspectPlan=false
+    @State private var extraRequest:SearchRequest?
     @State private var checkedMessage=""
     @State private var sourceSettings=false
     @State private var support:SupportPage?
@@ -218,6 +221,7 @@ struct SearchBrowser: View {
         .foregroundStyle(DetectiveTheme.paper).tint(DetectiveTheme.brass)
         .environment(\.colorScheme,.dark)
         .onAppear {
+            research.attach(model:model,analysis:analysis)
             if !welcomed && !CommandLine.arguments.contains("--verify") {aiOpen=true}
         }
         .sheet(isPresented:$aiOpen,onDismiss:{
@@ -236,6 +240,20 @@ struct SearchBrowser: View {
                            analysis.register(choice,secret:secret)
                        })
         }
+        .sheet(isPresented:$research.presented,onDismiss:{research.dismiss()}) {
+            let frame=NSScreen.main?.visibleFrame.size ?? CGSize(width:1280,height:810)
+            ResearchSurface(controller:research)
+                .frame(width:min(1350,max(900,frame.width-90)),height:min(850,max(540,frame.height-116)))
+                .environment(\.colorScheme,.dark)
+        }
+        .sheet(isPresented:$inspectPlan) {ResearchPlan(model){runSearch(nil)}}
+        .alert("原文核对",isPresented:Binding(get:{!research.problem.isEmpty},set:{if !$0 {research.problem=""}})) {
+            Button("知道了"){research.problem=""}
+        } message:{Text(verbatim:research.problem)}
+        .alert("确认补查",isPresented:Binding(get:{extraRequest != nil},set:{if !$0 {extraRequest=nil}}),presenting:extraRequest){key in
+            Button("补查"){model.supplement(key)}
+            Button("取消",role:.cancel){}
+        }message:{key in Text(verbatim:"向 "+key.label+" 发送「"+key.query+"」。只补充这一项，保留已选资料。")}
         .sheet(isPresented:$reportOpen) {
             ReportSheet(session:analysis)
         }
@@ -263,7 +281,7 @@ struct SearchBrowser: View {
             analysis.analyzePublic(model.hits,partial:coverage.partial,focus:model.focus)
         }
         .onReceive(NotificationCenter.default.publisher(for:NSApplication.willTerminateNotification)) { _ in
-            model.stop();analysis.stop();analysis.disableAutomatic()
+            model.stop();analysis.stop();analysis.disableAutomatic();research.stop()
         }
         .onChange(of:desk.web) { _,active in
             if !active { focused=false; keys=false }
@@ -277,6 +295,7 @@ struct SearchBrowser: View {
             case "forward":model.travel(back:false)
             case "home":goHome()
             case "report":openReport()
+            case "research":research.open()
             case "direction":focusDirection()
             case "update":support = .update
             case "feedback":support = .feedback
@@ -337,6 +356,11 @@ struct SearchBrowser: View {
                 Button {sourceSettings=true} label:{Label("检索与隐私",systemImage:"slider.horizontal.3")}
                     .buttonStyle(.plain).padding(.trailing,9).disabled(model.running)
             }
+            if page {
+                Button {research.open()} label:{
+                    Label(research.alerts>0 ? "工作台 \(research.alerts)":"工作台",systemImage:"books.vertical")
+                }.fixedSize().controlSize(.large).disabled(model.running).help("研究项目与原文核对  ⇧⌘P")
+            }
             if analysis.verified.isEmpty {
                 Button {showAI()} label:{Label("接入 AI",systemImage:"sparkles")}
                     .buttonStyle(.plain).foregroundStyle(DetectiveTheme.brass).fixedSize().padding(.horizontal,5)
@@ -376,7 +400,7 @@ struct SearchBrowser: View {
         if analysis.hasReport && (!page || model.address != nil || model.visible.isEmpty) {return "上次报告"}
         if !model.chosen.isEmpty {return "分析勾选项"}
         if analysis.automaticNotice == "报告已生成" && !profileOnly && !model.showOthers && model.termFilter==nil {return "查看报告"}
-        return "AI 报告"
+        return "摘要速览"
     }
     private func openReport() {
         if analysis.busy {reportOpen=true;return}
@@ -415,7 +439,15 @@ struct SearchBrowser: View {
                         .tracking(4.9).padding(.leading,4).foregroundStyle(DetectiveTheme.brass)
                 }
             }.padding(.bottom,tight ? 12:27)
-            searchBar(home:true)
+            HStack(spacing:10) {
+                searchBar(home:true)
+                Button {research.open("manage")} label:{
+                    Label("打开研究项目",systemImage:"folder")
+                        .frame(width:142,height:56).font(.system(size:14,weight:.medium))
+                        .foregroundStyle(DetectiveTheme.brass).background(DetectiveTheme.ink.opacity(0.90),in:RoundedRectangle(cornerRadius:12))
+                        .overlay(RoundedRectangle(cornerRadius:12).stroke(DetectiveTheme.brass.opacity(0.42),lineWidth:1))
+                }.buttonStyle(.plain)
+            }
             if model.showRelated && !model.enteringAddress {
                 ExtraTermFields(model:model,send:submit).padding(.top,8)
             }
@@ -426,7 +458,9 @@ struct SearchBrowser: View {
                 if let invalid {Text(invalid).foregroundStyle(.orange)}
                 else if model.enteringAddress {Text("回车直接预览，不将网址发送给搜索服务。")}
                 else if model.engines.isEmpty {Text("只向已连接的私人来源发送关键词，不生成云端报告。")}
-                else {Text("Sherlock 优先匹配主页  ·  回车搜索所选来源")}
+                else if research.alerts>0 {Button("有 \(research.alerts) 条订阅提醒 · 打开项目库"){research.open("manage")}.buttonStyle(.link)}
+                else if !research.name.isEmpty {Button("当前项目　"+research.name+"　·　打开工作台"){research.open()}.buttonStyle(.link)}
+                else {Text("从零散线索中，找到值得相信的出处。")}
             }.font(.callout).foregroundStyle(DetectiveTheme.mist).frame(height:22)
             Spacer(minLength:13)
             HStack(spacing:24) {
@@ -439,7 +473,7 @@ struct SearchBrowser: View {
                 Button {support = .feedback} label:{Label("意见反馈",systemImage:"bubble.left")}
             }.foregroundStyle(DetectiveTheme.mist).buttonStyle(.plain).disabled(desk.busy)
                 .padding(.bottom,tight ? 14:26)
-        }.frame(maxWidth:708).padding(.horizontal,42)
+        }.frame(maxWidth:830).padding(.horizontal,42)
             .frame(maxWidth:.infinity,maxHeight:.infinity)
     }
     private func searchBar(home: Bool) -> some View {
@@ -470,10 +504,10 @@ struct SearchBrowser: View {
             } label: {
                 HStack(spacing:6) {
                     if stop { Image(systemName:"stop.fill").font(.caption) }
-                    Text(stop ? "停止":model.enteringAddress ? "打开":"搜索")
+                    Text(stop ? "停止":model.enteringAddress ? "打开":home ? "开始检索":"搜索")
                     if home {Image(systemName:"return").font(.callout)}
                 }.font(.system(size:home ? 15:13,weight:.semibold))
-                  .frame(width:home ? 90:54,height:home ? 39:27)
+                  .frame(width:home ? 100:54,height:home ? 39:27)
                   .foregroundStyle(DetectiveTheme.ink)
                   .background(DetectiveTheme.accent,in:RoundedRectangle(cornerRadius:home ? 8:6))
                   .contentShape(Rectangle())
@@ -485,13 +519,16 @@ struct SearchBrowser: View {
                 .stroke(focused ? DetectiveTheme.brass:DetectiveTheme.edge,lineWidth:focused ? 1.45:1))
     }
     private var optionsRow: some View {
-        HStack(spacing:page ? 9:13) {
-            ForEach(SearchEngine.allCases,id:\.self) {engine in
+        ScrollView(.horizontal,showsIndicators:false) {
+        HStack(spacing:page ? 10:13) {
+            ForEach([SearchEngine.bing,.duck,.alex,.baidu,.so,.github,.google],id:\.self) {engine in
                 Toggle(engine.rawValue,isOn:Binding(get:{model.engines.contains(engine)},set:{on in
                     if on {model.engines.insert(engine)} else {model.engines.remove(engine)}
                 })).toggleStyle(.checkbox)
             }
             Divider().frame(height:14)
+            Button {inspectPlan=true} label:{Label("检索计划",systemImage:"list.bullet.rectangle")}
+                .buttonStyle(.plain).foregroundStyle(DetectiveTheme.brass).disabled(model.running)
             Button {options.toggle()} label:{
                 Label(model.exact ? "精确短语":"选项",
                       systemImage:"slider.horizontal.3").lineLimit(1)
@@ -515,8 +552,8 @@ struct SearchBrowser: View {
             Button {model.reviewing=true} label:{Label(coverage.summary,systemImage:"checklist")}
                 .lineLimit(1).buttonStyle(.plain).foregroundStyle(DetectiveTheme.mist)
                 .popover(isPresented:$model.reviewing) { referencePanel }
-        }.font(page ? .callout:.body)
-            .padding(.horizontal,page ? 22:0).frame(height:page ? 39:53)
+        }.font(page ? .callout:.body).frame(height:page ? 38:50)
+        }.padding(.horizontal,page ? 22:0).frame(height:page ? 39:53)
     }
     private var moreOptions: some View {
         VStack(alignment:.leading,spacing:14) {
@@ -689,9 +726,16 @@ struct SearchBrowser: View {
                     }.buttonStyle(.link).disabled(desk.busy)
                     Button("取消勾选") {model.selection=[]}.buttonStyle(.link)
                 } else if !checkedMessage.isEmpty {Text(checkedMessage).lineLimit(1)}
-                else if model.status.values.contains(.quota) { Button("OpenAlex 额度受限，设置密钥…"){sourceSettings=true}.buttonStyle(.link).disabled(model.running) }
+                else if model.status.contains(where:{$0.key.engine == .alex && $0.value == .quota}) { Button("OpenAlex 额度受限，设置密钥…"){sourceSettings=true}.buttonStyle(.link).disabled(model.running) }
                 else if model.submitted.isEmpty && model.address == nil {Button("查看本机结果"){privatePanel=true}}
-                else {Label("选中即访问网页，勾选用于整理或分析。",systemImage:"hand.point.up.left").lineLimit(1)}
+                else {Label("选中网页后可提取原文",systemImage:"hand.point.up.left").lineLimit(1)}
+                if !model.supplements.isEmpty {
+                    Menu("补查建议") {
+                        ForEach(model.supplements,id:\.self) { request in
+                            Button((request.engine == .github ? "查找同名组织的公开仓库":"核对可能遗漏的官网")+" · "+request.label){extraRequest=request}
+                        }
+                    }.menuStyle(.borderlessButton).fixedSize()
+                }
                 Spacer()
                 if desk.dirty { Button("保存清单  ⌘S"){desk.export(true)}.buttonStyle(.link) }
                 Text("⌥↑  ⌥↓  切换结果").fixedSize()
@@ -818,7 +862,7 @@ struct SearchBrowser: View {
     }
     @ViewBuilder private var preview: some View {
         if let hit=model.active, !summary {
-            PreviewPane(desk:desk,hit:hit) {summary=true}
+            PreviewPane(desk:desk,hit:hit,capture:research.extract) {summary=true}
                 .id("\(model.revision)-"+hit.key)
         } else if let hit=lead {
             ResultSummary(desk:desk,hit:hit,issue:nil) {choose(hit)}
@@ -860,7 +904,7 @@ struct SearchRow: View {
     var body: some View {
         HStack(alignment:.top,spacing:10) {
             Toggle("勾选 "+hit.heading,isOn:$marked).toggleStyle(.checkbox).labelsHidden()
-                .disabled(hit.indirect).help(hit.indirect ? "临时跳转链接仅供预览":"勾选以加入清单或分析").padding(.top,2)
+                .disabled(hit.indirect || hit.browserOnly).help(hit.indirect ? "临时跳转链接仅供预览":"勾选以加入清单或分析").padding(.top,2)
             Button(action:show) {
                 VStack(alignment:.leading,spacing:5) {
                     HStack(spacing:6) {
@@ -879,6 +923,9 @@ struct SearchRow: View {
                         Text(verbatim:hit.matchedTerms.joined(separator:"  ·  "))
                             .foregroundStyle(DetectiveTheme.brass).font(.callout.weight(.medium)).lineLimit(1)
                             .help(hit.matchedTerms.joined(separator:"、"))
+                    }
+                    if !hit.rankReasons.isEmpty && !hit.browserOnly {
+                        Text(verbatim:hit.rankReasons.joined(separator:" · ")).font(.caption).foregroundStyle(DetectiveTheme.mist).lineLimit(1)
                     }
                     if hit.indirect {Text("临时跳转链接 · 仅预览").font(.caption).foregroundStyle(.secondary)}
                     if !hit.focus.label.isEmpty {

@@ -80,11 +80,15 @@ enum ReportDocument {
                 "word/_rels/document.xml.rels":header+links+"</Relationships>"]
     }
     static func save(_ report: AnalysisReport,at target:URL) throws {
+        try saveParts(parts(report),at:target)
+    }
+    static func saveParts(_ contents:[String:String],at target:URL)throws{
+        let legal:Set<String>=["[Content_Types].xml","_rels/.rels","word/styles.xml","word/document.xml","word/_rels/document.xml.rels"]
+        guard Set(contents.keys)==legal else {throw AIError("Word 文档结构不完整。")}
         let files=FileManager.default
         let root=files.temporaryDirectory.appendingPathComponent("WudengchaWord-"+UUID().uuidString,isDirectory:true)
         try files.createDirectory(at:root,withIntermediateDirectories:false,attributes:[.posixPermissions:0o700])
         defer {try? files.removeItem(at:root)}
-        let contents=parts(report)
         for (name,xml) in contents {
             let path=root.appendingPathComponent(name)
             try files.createDirectory(at:path.deletingLastPathComponent(),withIntermediateDirectories:true)

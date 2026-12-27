@@ -44,7 +44,7 @@ def main():
         desk.write_text(Path("Sources/Desk.swift").read_text().replace("\n@main\n", "\n"))
         sources = [str(p) for p in sorted(Path("Sources").glob("*.swift")) if p.name != "Desk.swift"]
         sources.extend(str(p) for p in sorted(Path("Tests").glob("*.swift")))
-        sources.extend([str(desk), "Tests/Integration/Services.swift", "Tests/Integration/Welcome.swift", "Tests/Integration/Upgrade.swift"])
+        sources.extend([str(desk), "Tests/Integration/Services.swift", "Tests/Integration/Welcome.swift", "Tests/Integration/Upgrade.swift", "Tests/Integration/Research.swift", "Tests/Integration/Bench.swift"])
         app = work / "QA.app"
         binary = app / "Contents/MacOS/QA"
         binary.parent.mkdir(parents=True)
@@ -53,9 +53,13 @@ def main():
                     CFBundleName="QA", CFBundleDisplayName="QA")
         (app / "Contents/Info.plist").write_bytes(plistlib.dumps(info))
         subprocess.run(["ditto","Resources",str(app / "Contents/Resources")],check=True)
+        subprocess.run(["ditto","Tools/Artwork/Detective.png",str(app / "Contents/Resources/Detective.png")],check=True)
         subprocess.run(["swiftc","-swift-version","5","-module-cache-path",str(build / "modules"),
                         "-target","arm64-apple-macos14.0","-parse-as-library",*sources,"-o",str(binary)],check=True)
         subprocess.run(["codesign","--force","--sign","-",str(app)],check=True)
+        if len(sys.argv)>=3 and sys.argv[1]=='--research':
+            subprocess.run([str(binary),*sys.argv[1:]],check=True,timeout=100)
+            return
         if len(sys.argv)==4 and sys.argv[1] in ('--package','--published'):
             subprocess.run([str(binary),*sys.argv[1:]],check=True,timeout=300)
             return

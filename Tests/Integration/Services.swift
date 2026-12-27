@@ -3,6 +3,10 @@ import Foundation
     @MainActor static func main() async throws {
         if CommandLine.arguments.contains("--welcome") {checkFirstWindow();return}
         let args=CommandLine.arguments
+        if args.count>=3,args[1]=="--research" {
+            try await researchChecks(URL(fileURLWithPath:args[2]),windows:args.count>3 ? URL(fileURLWithPath:args[3]):nil)
+            return
+        }
         if args.count==4,["--package","--published"].contains(args[1]) {
             try await checkPackage(URL(fileURLWithPath:args[2]),URL(fileURLWithPath:args[3]),online:args[1]=="--published")
             return

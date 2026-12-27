@@ -1,0 +1,391 @@
+{
+  "title": "雾灯查 0.3 首批回归样例",
+  "format_version": 1,
+  "baseline": "0.2",
+  "recorded_at": "2026-12-27",
+  "guidance": [
+    "跨端复用的测试输入和验收期望。须分别接入 Swift 与 Node 测试框架。本文件不会执行代码，不是测试通过报告。",
+    "输入为虚构或公开示例，禁止联网回放。R01 至 R09 记录旧行为，R10 至 R16 为新设计场景。数组下标从 0 开始，引用编号从 1 开始。",
+    "Mac 只抽取 Report.clean、Coverage.key、AnalysisReport 的编号判断并配以最小数据结构执行。Windows 在本机 Node 执行 core、library 和 network 的纯函数。未观测的平台字段省略。",
+    "R07 至 R09 的文字与材料为手工反例。仅正文和可用编号进入旧校验器，不是模型真实回答。R06 只检查本地拟发送材料，未向服务商提交。",
+    "这些是公开开发用例，禁止作为盲测样本。"
+  ],
+  "cases": [
+    {
+      "id": "R01",
+      "name": "同一组织主页与近似名称",
+      "operation": "profile_key",
+      "input": {
+        "urls": [
+          "https://github.com/swiftlang",
+          "https://github.com/SwiftLang/",
+          "https://github.com/swiftlang-1"
+        ],
+        "engines": [
+          "github",
+          "bing",
+          "github"
+        ],
+        "word": "swiftlang"
+      },
+      "observed_0_2": {
+        "mac_unique_keys": 2,
+        "windows_unique_rows": 3
+      },
+      "expected_0_3": {
+        "groupsByInputIndex": [
+          [
+            0,
+            1
+          ],
+          [
+            2
+          ]
+        ],
+        "observations": 3
+      }
+    },
+    {
+      "id": "R02",
+      "name": "文章参数与外发地址解耦",
+      "operation": "source_identity",
+      "input": {
+        "urls": [
+          "https://example.org/story?article=1",
+          "https://example.org/story?article=2"
+        ]
+      },
+      "observed_0_2": {
+        "mac_list_keys": [
+          "https://example.org/story",
+          "https://example.org/story"
+        ],
+        "windows_unique_rows": 2,
+        "windows_ai_urls": [
+          "https://example.org/story",
+          "https://example.org/story"
+        ]
+      },
+      "expected_0_3": {
+        "distinct_local_sources": 2,
+        "distinct_report_source_ids": 2,
+        "cloud_requires_query": false,
+        "prohibit_merge_by_cloud_url": true
+      }
+    },
+    {
+      "id": "R03",
+      "name": "从学术文献回到具体作品",
+      "operation": "openalex_link",
+      "input": {
+        "engine": "alex",
+        "results": [
+          {
+            "id": "https://openalex.org/W1234567890",
+            "display_name": "Sample Work",
+            "publication_year": 2022
+          }
+        ]
+      },
+      "observed_0_2": {
+        "windows_parsed": "https://openalex.org/W1234567890",
+        "windows_ai_url": "https://openalex.org/"
+      },
+      "expected_0_3": {
+        "local_report_link": "https://openalex.org/W1234567890",
+        "trust_only_validated_openalex_work": true,
+        "free_text_numeric_exception": false
+      }
+    },
+    {
+      "id": "R04",
+      "name": "两次收藏同一网页",
+      "operation": "save_twice",
+      "input": {
+        "url": "https://example.org/notice",
+        "engines": [
+          "bing",
+          "so"
+        ]
+      },
+      "observed_0_2": {
+        "windows_pages": 1,
+        "windows_stored_engines": [
+          "bing"
+        ]
+      },
+      "expected_0_3": {
+        "sources": 1,
+        "origins": [
+          "bing",
+          "so"
+        ],
+        "observations": 2
+      }
+    },
+    {
+      "id": "R05",
+      "name": "保留旧版人工标记与来源",
+      "operation": "legacy_csv",
+      "input": {
+        "csv": "username,name,url_main,url_user,exists,review,desk_sources,category\r\ndemo,Test,https://example.org,https://example.org/demo,Web,我的账号,必应搜索=Web|360 搜索=Web,示例"
+      },
+      "observed_0_2": {
+        "windows_review": "待核对",
+        "windows_origins": []
+      },
+      "expected_0_3": {
+        "legacy_review": "我的账号",
+        "legacy_sources": [
+          "必应搜索=Web",
+          "360 搜索=Web"
+        ],
+        "claim_review": "unknown",
+        "infer_new_review": false
+      }
+    },
+    {
+      "id": "R06",
+      "name": "公开摘要与本机字段碰巧重合",
+      "operation": "mask_echo",
+      "input": {
+        "query": {
+          "words": [
+            "swiftlang"
+          ],
+          "clues": {
+            "organization": "合成示例社",
+            "place": "演示城"
+          }
+        },
+        "public_title": "合成示例社 的资料",
+        "public_snippet": "演示城 的开源项目"
+      },
+      "observed_0_2": {
+        "windows_prepared_material_contains": [
+          "合成示例社",
+          "演示城"
+        ],
+        "network_used": false
+      },
+      "expected_0_3": {
+        "forbidden_substrings_in_model_payload": [
+          "合成示例社",
+          "演示城"
+        ],
+        "local_original_retained": true
+      }
+    },
+    {
+      "id": "R07",
+      "name": "编号存在但语义超出原文",
+      "operation": "citation_guard",
+      "input": {
+        "reference_ids": [
+          1
+        ],
+        "evidence_summary": "计划分阶段迁移。",
+        "body": "全部仓库当天迁移完毕。[1]"
+      },
+      "observed_0_2": {
+        "mac_number_warning": false,
+        "windows_number_warning": false
+      },
+      "expected_0_3": {
+        "can_enter_confirmed_report": false,
+        "needs_review": true,
+        "repeat_source_cannot_override": true
+      }
+    },
+    {
+      "id": "R08",
+      "name": "段内只有第一句有出处",
+      "operation": "citation_guard",
+      "input": {
+        "reference_ids": [
+          1
+        ],
+        "evidence_summary": "计划分阶段迁移。",
+        "body": "第一句 [1]。第二句无依据。"
+      },
+      "observed_0_2": {
+        "mac_number_warning": false,
+        "windows_number_warning": false
+      },
+      "expected_0_3": {
+        "second_statement_in_confirmed_report": false,
+        "missing_reference_count": 1
+      }
+    },
+    {
+      "id": "R09",
+      "name": "编号越界必须拦截",
+      "operation": "citation_guard",
+      "input": {
+        "reference_ids": [
+          1
+        ],
+        "evidence_summary": "计划分阶段迁移。",
+        "body": "所有仓库当天迁移完成。[2]"
+      },
+      "observed_0_2": {
+        "mac_number_warning": true,
+        "windows_number_warning": true
+      },
+      "expected_0_3": {
+        "invalid_references": [
+          2
+        ],
+        "can_enter_confirmed_report": false
+      }
+    },
+    {
+      "id": "R10",
+      "name": "网页跳转时不串引",
+      "operation": "capture_selection",
+      "input": {
+        "opened": "https://example.org/a",
+        "current": "https://example.org/b",
+        "captured_nav_id": 3,
+        "current_nav_id": 4
+      },
+      "observed_0_2": null,
+      "expected_0_3": {
+        "save_selection": false,
+        "request_reselection": true
+      }
+    },
+    {
+      "id": "R11",
+      "name": "重复选段无法唯一定位",
+      "operation": "resolve_quote",
+      "input": {
+        "exact": "分阶段迁移",
+        "prefix": "将",
+        "suffix": "。",
+        "current_text": "将分阶段迁移。将分阶段迁移。"
+      },
+      "observed_0_2": null,
+      "expected_0_3": {
+        "auto_bind": false,
+        "state": "ambiguous",
+        "keep_old_excerpt": true
+      }
+    },
+    {
+      "id": "R12",
+      "name": "局部修改只影响相关结论",
+      "operation": "refresh_evidence",
+      "input": {
+        "confirmed": {
+          "C1": [
+            "E1"
+          ],
+          "C2": [
+            "E2"
+          ]
+        },
+        "changed": [
+          "E1"
+        ]
+      },
+      "observed_0_2": null,
+      "expected_0_3": {
+        "review_again": [
+          "C1"
+        ],
+        "unchanged": [
+          "C2"
+        ],
+        "overwrite_prior_report": false
+      }
+    },
+    {
+      "id": "R13",
+      "name": "网络故障不等于原文删除",
+      "operation": "refresh_evidence",
+      "input": {
+        "confirmed": {
+          "C1": [
+            "E1"
+          ]
+        },
+        "probe_result": {
+          "E1": "timeout"
+        }
+      },
+      "observed_0_2": null,
+      "expected_0_3": {
+        "state": "unavailable",
+        "keep_old_excerpt": true,
+        "claim_as_current": false,
+        "removed": false
+      }
+    },
+    {
+      "id": "R14",
+      "name": "同一公告不重复计证",
+      "operation": "aggregate_observations",
+      "input": {
+        "hits": [
+          [
+            "bing",
+            "Swift"
+          ],
+          [
+            "duck",
+            "swiftlang"
+          ],
+          [
+            "so",
+            "Swift"
+          ]
+        ],
+        "final_url": "https://www.swift.org/blog/swiftlang-github/"
+      },
+      "observed_0_2": null,
+      "expected_0_3": {
+        "observations": 3,
+        "documents": 1,
+        "independent_confirmations_inferred": false
+      }
+    },
+    {
+      "id": "R15",
+      "name": "跨站转载只提示不强制合并",
+      "operation": "possible_reprint",
+      "input": {
+        "urls": [
+          "https://example.org/a",
+          "https://example.com/b"
+        ],
+        "matching_quote": true,
+        "attribution_known": false
+      },
+      "observed_0_2": null,
+      "expected_0_3": {
+        "documents": 2,
+        "automatic_merge": false,
+        "independence": "unknown",
+        "can_undo_manual_grouping": true
+      }
+    },
+    {
+      "id": "R16",
+      "name": "脱敏失败禁止发送",
+      "operation": "cloud_gate",
+      "input": {
+        "redaction": "failed",
+        "consent": true,
+        "excerpt_ids": [
+          "E1"
+        ]
+      },
+      "observed_0_2": null,
+      "expected_0_3": {
+        "model_calls": 0,
+        "manual_review_available": true
+      }
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 $ErrorActionPreference = 'Stop'
-$installer = Get-Item -LiteralPath 'dist/Wudengcha-0.2-Windows-x64.exe'
+$installer = Get-Item -LiteralPath 'dist/Wudengcha-0.3-Windows-x64.exe'
 $target = Join-Path $env:RUNNER_TEMP 'WudengchaInstall'
 if (Test-Path $target) { throw 'Test installation directory already exists' }
 function Invoke-DesktopCheck([string] $Executable, [string] $Parameters, [int] $Seconds) {
@@ -18,8 +18,8 @@ if ([BitConverter]::ToUInt16($bytes,$offset + 4) -ne 0x8664) { throw 'Installed 
 $processID = Invoke-DesktopCheck $binary.FullName '--verify-ui' 100
 $marker = Join-Path ([IO.Path]::GetTempPath()) "Wudengcha-verification-$processID.json"
 $proof = Get-Content -LiteralPath $marker -Raw | ConvertFrom-Json
-if ($proof.version -ne '0.2' -or $proof.arch -ne 'x64' -or $proof.platform -ne 'win32') { throw 'Wrong version or platform' }
-foreach ($name in @('first-run','skip','keyword-only','multi-term','preview-intent','save-to-list','simulated-deepseek','report','update-intent','renderer-isolation','packaged-resources')) {
+if ($proof.version -ne '0.3' -or $proof.arch -ne 'x64' -or $proof.platform -ne 'win32') { throw 'Wrong version or platform' }
+foreach ($name in @('first-run','skip','keyword-only','multi-term','preview-intent','save-to-list','simulated-deepseek','report','update-intent','renderer-isolation','packaged-resources','five-default-sources','masked-preview','studio-isolation','project-save','selection-capture','report-anchors','project-reopen')) {
   if ($name -notin $proof.checks) { throw "Missing test $name" }
   Write-Output "PASS installed $name"
 }

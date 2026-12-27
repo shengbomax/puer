@@ -162,14 +162,14 @@ struct ReportSheet: View {
                 Button("取消",role:.cancel){}
                 Button("启用并保存连接"){session.enableAutomatic(secret:activeSecret);secret="";dismiss()}
             } message:{
-                Text("本次运行期间，每次新搜索完成后，将公开标题、来源、去参数网址、匹配说明和摘要交给所选服务，可能消耗额度。内置规则不能保证去除所有敏感信息。"+(connection.kind == .shortcut ? "这会自动执行该快捷指令内的全部操作，请核对内容。":""))
+                Text("本次运行期间，每次新搜索完成后，将公开标题、来源、短编号、匹配说明和摘要交给所选服务，可能消耗额度。内置规则不能保证去除所有敏感信息。"+(connection.kind == .shortcut ? "这会自动执行该快捷指令内的全部操作，请核对内容。":""))
             }
             .onDisappear {verification.reset();secret=""}
             .alert("发送 \(evidence.items.count) 条资料到 \(connection.destination)？",isPresented:$confirm) {
                 Button("取消",role:.cancel){}
                 Button("发送并分析"){session.start(secret:activeSecret);secret="";copied=false;saved=false}
             } message:{
-                Text("发送标题、去掉查询参数的网址、来源、匹配说明、摘要和分析要求。不会附带清单、已知主页样本或网页正文。请确认服务可信且你有权分享。"+(connection.kind == .shortcut ? "快捷指令会运行你设置的全部操作。":""))
+                Text("发送标题、短编号、来源、匹配说明、摘要和分析要求。不会附带清单、已知主页样本或网页正文。请确认服务可信且你有权分享。"+(connection.kind == .shortcut ? "快捷指令会运行你设置的全部操作。":""))
             }
     }
     @ViewBuilder private var controls: some View {

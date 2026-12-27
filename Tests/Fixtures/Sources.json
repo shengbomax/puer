@@ -1,0 +1,62 @@
+[
+  {
+    "key": "bing",
+    "ok": "<rss><channel><item><title>Swift</title><link>https://swift.org/</link></item></channel></rss>",
+    "empty": "<rss><channel/></rss>",
+    "invalid": "<rss><channel><entry>new layout</entry></channel></rss>",
+    "limited": {
+      "status": 429,
+      "retryAfter": 45
+    }
+  },
+  {
+    "key": "duck",
+    "ok": "<div class=\"result\"><a class=\"result__a\" href=\"https://swift.org/\">Swift</a></div>",
+    "empty": "<div class=\"no-results\">No results found</div>",
+    "invalid": "<article>Layout v2</article>",
+    "limited": {
+      "status": 429,
+      "retryAfter": 45
+    }
+  },
+  {
+    "key": "alex",
+    "ok": "{\"results\":[{\"id\":\"https://openalex.org/W1234567890\",\"display_name\":\"Swift\"}]}",
+    "empty": "{\"results\":[]}",
+    "invalid": "{\"records\":[]}",
+    "limited": {
+      "status": 429,
+      "retryAfter": 45
+    }
+  },
+  {
+    "key": "baidu",
+    "ok": "<div id=\"content_left\"><h3><a href=\"https://swift.org/\">Swift</a></h3></div>",
+    "empty": "<p>未找到相关</p>",
+    "invalid": "<p>Layout v2</p>",
+    "limited": {
+      "status": 429,
+      "retryAfter": 45
+    }
+  },
+  {
+    "key": "so",
+    "ok": "<h3 class=\"res-title\"><a href=\"https://swift.org/\">Swift</a></h3>",
+    "empty": "<p>未找到相关</p>",
+    "invalid": "<p>Layout v2</p>",
+    "limited": {
+      "status": 429,
+      "retryAfter": 45
+    }
+  },
+  {
+    "key": "github",
+    "ok": "{\"incomplete_results\":false,\"items\":[{\"login\":\"swiftlang\",\"type\":\"Organization\",\"html_url\":\"https://github.com/swiftlang\"}]}",
+    "empty": "{\"incomplete_results\":false,\"items\":[]}",
+    "invalid": "{\"records\":[]}",
+    "limited": {
+      "status": 429,
+      "retryAfter": 45
+    }
+  }
+]

@@ -1,0 +1,1778 @@
+[
+  {
+    "partition": "development",
+    "category": "website",
+    "word": "Swift",
+    "scope": "swiftlang",
+    "task": "repository",
+    "order": [
+      [4,7,1,6,5,0,8,3,2,9],
+      [9,8,2,4,6,3,5,7,0,1],
+      [0,8,5,9,3,4,7,2,1,6]
+    ],
+    "targets": [
+      {
+        "title": "swiftlang/swift · Swift",
+        "url": "https://github.com/swiftlang/swift",
+        "engine": "github"
+      },
+      {
+        "title": "Swift",
+        "url": "https://swift.org/",
+        "engine": "bing"
+      }
+    ],
+    "distractors": [
+      {
+        "title": "Swift 入门教程",
+        "url": "https://example.org/swift/beginner",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Swift release notes (mirror)",
+        "url": "https://example.net/b/swift",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "example-demos/swift",
+        "url": "https://github.com/example-demos/swift",
+        "engine": "github",
+        "fork": true
+      },
+      {
+        "title": "Popular Swift examples",
+        "url": "https://github.com/swiftlang-examples",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Swift tutorial",
+        "url": "https://github.com/example-archive/swift-course",
+        "engine": "github",
+        "fork": false
+      },
+      {
+        "title": "Swift · Weekly",
+        "url": "https://example.com/p/swift",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Swift notes on the road",
+        "url": "https://example.net/issues/swift",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Library usage in Swift projects",
+        "url": "https://openalex.org/W8100000001",
+        "engine": "alex",
+        "fork": false
+      }
+    ]
+  },
+  {
+    "partition": "development",
+    "category": "website",
+    "word": "Rust",
+    "scope": "rust-lang",
+    "task": "repository",
+    "order": [
+      [4,7,1,6,5,0,8,3,2,9],
+      [9,8,2,4,6,3,5,7,0,1],
+      [0,8,5,9,3,4,7,2,1,6]
+    ],
+    "targets": [
+      {
+        "title": "rust-lang/rust · Rust",
+        "url": "https://github.com/rust-lang/rust",
+        "engine": "github"
+      },
+      {
+        "title": "Rust",
+        "url": "https://rust-lang.org/",
+        "engine": "bing"
+      }
+    ],
+    "distractors": [
+      {
+        "title": "Rust 入门教程",
+        "url": "https://example.org/rust/beginner",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Rust release notes (mirror)",
+        "url": "https://example.net/b/rust",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "example-demos/rust",
+        "url": "https://github.com/example-demos/rust",
+        "engine": "github",
+        "fork": true
+      },
+      {
+        "title": "Popular Rust examples",
+        "url": "https://github.com/rust-lang-examples",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Rust tutorial",
+        "url": "https://github.com/example-archive/rust-course",
+        "engine": "github",
+        "fork": false
+      },
+      {
+        "title": "Rust · Weekly",
+        "url": "https://example.com/p/rust",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Rust notes on the road",
+        "url": "https://example.net/issues/rust",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Library usage in Rust projects",
+        "url": "https://openalex.org/W8100000002",
+        "engine": "alex",
+        "fork": false
+      }
+    ]
+  },
+  {
+    "partition": "development",
+    "category": "website",
+    "word": "Django",
+    "scope": "django",
+    "task": "repository",
+    "order": [
+      [4,7,1,6,5,0,8,3,2,9],
+      [9,8,2,4,6,3,5,7,0,1],
+      [0,8,5,9,3,4,7,2,1,6]
+    ],
+    "targets": [
+      {
+        "title": "django/django · Django",
+        "url": "https://github.com/django/django",
+        "engine": "github"
+      },
+      {
+        "title": "Django",
+        "url": "https://djangoproject.com/",
+        "engine": "bing"
+      }
+    ],
+    "distractors": [
+      {
+        "title": "Django 入门教程",
+        "url": "https://example.org/django/beginner",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Django release notes (mirror)",
+        "url": "https://example.net/b/django",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "example-demos/django",
+        "url": "https://github.com/example-demos/django",
+        "engine": "github",
+        "fork": true
+      },
+      {
+        "title": "Popular Django examples",
+        "url": "https://github.com/django-examples",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Django tutorial",
+        "url": "https://github.com/example-archive/django-course",
+        "engine": "github",
+        "fork": false
+      },
+      {
+        "title": "Django · Weekly",
+        "url": "https://example.com/p/django",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Django notes on the road",
+        "url": "https://example.net/issues/django",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Library usage in Django projects",
+        "url": "https://openalex.org/W8100000003",
+        "engine": "alex",
+        "fork": false
+      }
+    ]
+  },
+  {
+    "partition": "development",
+    "category": "website",
+    "word": "Kubernetes",
+    "scope": "kubernetes",
+    "task": "repository",
+    "order": [
+      [4,7,1,6,5,0,8,3,2,9],
+      [9,8,2,4,6,3,5,7,0,1],
+      [0,8,5,9,3,4,7,2,1,6]
+    ],
+    "targets": [
+      {
+        "title": "kubernetes/kubernetes · Kubernetes",
+        "url": "https://github.com/kubernetes/kubernetes",
+        "engine": "github"
+      },
+      {
+        "title": "Kubernetes",
+        "url": "https://kubernetes.io/",
+        "engine": "bing"
+      }
+    ],
+    "distractors": [
+      {
+        "title": "Kubernetes 入门教程",
+        "url": "https://example.org/kubernetes/beginner",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Kubernetes release notes (mirror)",
+        "url": "https://example.net/b/kubernetes",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "example-demos/kubernetes",
+        "url": "https://github.com/example-demos/kubernetes",
+        "engine": "github",
+        "fork": true
+      },
+      {
+        "title": "Popular Kubernetes examples",
+        "url": "https://github.com/kubernetes-examples",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Kubernetes tutorial",
+        "url": "https://github.com/example-archive/kubernetes-course",
+        "engine": "github",
+        "fork": false
+      },
+      {
+        "title": "Kubernetes · Weekly",
+        "url": "https://example.com/p/kubernetes",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Kubernetes notes on the road",
+        "url": "https://example.net/issues/kubernetes",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Library usage in Kubernetes projects",
+        "url": "https://openalex.org/W8100000004",
+        "engine": "alex",
+        "fork": false
+      }
+    ]
+  },
+  {
+    "partition": "development",
+    "category": "alias",
+    "word": "Hugo",
+    "scope": "gohugoio",
+    "task": "repository",
+    "order": [
+      [4,7,1,6,5,0,8,3,2,9],
+      [9,8,2,4,6,3,5,7,0,1],
+      [0,8,5,9,3,4,7,2,1,6]
+    ],
+    "targets": [
+      {
+        "title": "gohugoio/hugo · Hugo",
+        "url": "https://github.com/gohugoio/hugo",
+        "engine": "github"
+      },
+      {
+        "title": "Hugo",
+        "url": "https://gohugo.io/",
+        "engine": "bing"
+      }
+    ],
+    "distractors": [
+      {
+        "title": "Hugo 入门教程",
+        "url": "https://example.org/hugo/beginner",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Hugo release notes (mirror)",
+        "url": "https://example.net/b/hugo",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "example-demos/hugo",
+        "url": "https://github.com/example-demos/hugo",
+        "engine": "github",
+        "fork": true
+      },
+      {
+        "title": "Popular Hugo examples",
+        "url": "https://github.com/gohugoio-examples",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Hugo tutorial",
+        "url": "https://github.com/example-archive/hugo-course",
+        "engine": "github",
+        "fork": false
+      },
+      {
+        "title": "Hugo · 雨果",
+        "url": "https://example.com/p/hugo",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Hugo notes on the road",
+        "url": "https://example.net/issues/hugo",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Library usage in Hugo projects",
+        "url": "https://openalex.org/W8100000005",
+        "engine": "alex",
+        "fork": false
+      }
+    ]
+  },
+  {
+    "partition": "development",
+    "category": "alias",
+    "word": "Pandas",
+    "scope": "pandas-dev",
+    "task": "repository",
+    "order": [
+      [4,7,1,6,5,0,8,3,2,9],
+      [9,8,2,4,6,3,5,7,0,1],
+      [0,8,5,9,3,4,7,2,1,6]
+    ],
+    "targets": [
+      {
+        "title": "pandas-dev/pandas · Pandas",
+        "url": "https://github.com/pandas-dev/pandas",
+        "engine": "github"
+      },
+      {
+        "title": "Pandas",
+        "url": "https://pandas.pydata.org/",
+        "engine": "bing"
+      }
+    ],
+    "distractors": [
+      {
+        "title": "Pandas 入门教程",
+        "url": "https://example.org/pandas/beginner",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Pandas release notes (mirror)",
+        "url": "https://example.net/b/pandas",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "example-demos/pandas",
+        "url": "https://github.com/example-demos/pandas",
+        "engine": "github",
+        "fork": true
+      },
+      {
+        "title": "Popular Pandas examples",
+        "url": "https://github.com/pandas-dev-examples",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Pandas tutorial",
+        "url": "https://github.com/example-archive/pandas-course",
+        "engine": "github",
+        "fork": false
+      },
+      {
+        "title": "Pandas · 熊猫",
+        "url": "https://example.com/p/pandas",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Pandas notes on the road",
+        "url": "https://example.net/issues/pandas",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Library usage in Pandas projects",
+        "url": "https://openalex.org/W8100000006",
+        "engine": "alex",
+        "fork": false
+      }
+    ]
+  },
+  {
+    "partition": "development",
+    "category": "alias",
+    "word": "Go",
+    "scope": "golang",
+    "task": "repository",
+    "order": [
+      [4,7,1,6,5,0,8,3,2,9],
+      [9,8,2,4,6,3,5,7,0,1],
+      [0,8,5,9,3,4,7,2,1,6]
+    ],
+    "targets": [
+      {
+        "title": "golang/go · Go",
+        "url": "https://github.com/golang/go",
+        "engine": "github"
+      },
+      {
+        "title": "Go",
+        "url": "https://go.dev/",
+        "engine": "bing"
+      }
+    ],
+    "distractors": [
+      {
+        "title": "Go 入门教程",
+        "url": "https://example.org/go/beginner",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Go release notes (mirror)",
+        "url": "https://example.net/b/go",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "example-demos/go",
+        "url": "https://github.com/example-demos/go",
+        "engine": "github",
+        "fork": true
+      },
+      {
+        "title": "Popular Go examples",
+        "url": "https://github.com/golang-examples",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Go tutorial",
+        "url": "https://github.com/example-archive/go-course",
+        "engine": "github",
+        "fork": false
+      },
+      {
+        "title": "Go · 围棋",
+        "url": "https://example.com/p/go",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Go notes on the road",
+        "url": "https://example.net/issues/go",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Library usage in Go projects",
+        "url": "https://openalex.org/W8100000007",
+        "engine": "alex",
+        "fork": false
+      }
+    ]
+  },
+  {
+    "partition": "development",
+    "category": "alias",
+    "word": "Blender",
+    "scope": "blender",
+    "task": "repository",
+    "order": [
+      [4,7,1,6,5,0,8,3,2,9],
+      [9,8,2,4,6,3,5,7,0,1],
+      [0,8,5,9,3,4,7,2,1,6]
+    ],
+    "targets": [
+      {
+        "title": "blender/blender · Blender",
+        "url": "https://github.com/blender/blender",
+        "engine": "github"
+      },
+      {
+        "title": "Blender",
+        "url": "https://blender.org/",
+        "engine": "bing"
+      }
+    ],
+    "distractors": [
+      {
+        "title": "Blender 入门教程",
+        "url": "https://example.org/blender/beginner",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Blender release notes (mirror)",
+        "url": "https://example.net/b/blender",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "example-demos/blender",
+        "url": "https://github.com/example-demos/blender",
+        "engine": "github",
+        "fork": true
+      },
+      {
+        "title": "Popular Blender examples",
+        "url": "https://github.com/blender-examples",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Blender tutorial",
+        "url": "https://github.com/example-archive/blender-course",
+        "engine": "github",
+        "fork": false
+      },
+      {
+        "title": "Blender · 搅拌机",
+        "url": "https://example.com/p/blender",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Blender notes on the road",
+        "url": "https://example.net/issues/blender",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Library usage in Blender projects",
+        "url": "https://openalex.org/W8100000008",
+        "engine": "alex",
+        "fork": false
+      }
+    ]
+  },
+  {
+    "partition": "development",
+    "category": "paper",
+    "word": "NumPy",
+    "scope": "numpy",
+    "task": "academic",
+    "order": [
+      [4,7,1,6,5,0,8,3,2,9],
+      [9,8,2,4,6,3,5,7,0,1],
+      [0,8,5,9,3,4,7,2,1,6]
+    ],
+    "targets": [
+      {
+        "title": "numpy/numpy · NumPy",
+        "url": "https://github.com/numpy/numpy",
+        "engine": "github"
+      },
+      {
+        "title": "Array programming with NumPy",
+        "url": "https://openalex.org/W8000000009",
+        "engine": "alex"
+      }
+    ],
+    "distractors": [
+      {
+        "title": "NumPy 入门教程",
+        "url": "https://example.org/numpy/beginner",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "NumPy release notes (mirror)",
+        "url": "https://example.net/b/numpy",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "example-demos/numpy",
+        "url": "https://github.com/example-demos/numpy",
+        "engine": "github",
+        "fork": true
+      },
+      {
+        "title": "Popular NumPy examples",
+        "url": "https://github.com/numpy-examples",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "NumPy tutorial",
+        "url": "https://github.com/example-archive/numpy-course",
+        "engine": "github",
+        "fork": false
+      },
+      {
+        "title": "NumPy · Weekly",
+        "url": "https://example.com/p/numpy",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "NumPy notes on the road",
+        "url": "https://example.net/issues/numpy",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Library usage in NumPy projects",
+        "url": "https://openalex.org/W8100000009",
+        "engine": "alex",
+        "fork": false
+      }
+    ]
+  },
+  {
+    "partition": "development",
+    "category": "paper",
+    "word": "scikit-learn",
+    "scope": "scikit-learn",
+    "task": "academic",
+    "order": [
+      [4,7,1,6,5,0,8,3,2,9],
+      [9,8,2,4,6,3,5,7,0,1],
+      [0,8,5,9,3,4,7,2,1,6]
+    ],
+    "targets": [
+      {
+        "title": "scikit-learn/scikit-learn · scikit-learn",
+        "url": "https://github.com/scikit-learn/scikit-learn",
+        "engine": "github"
+      },
+      {
+        "title": "Scikit-learn: Machine Learning in Python",
+        "url": "https://openalex.org/W8000000010",
+        "engine": "alex"
+      }
+    ],
+    "distractors": [
+      {
+        "title": "scikit-learn 入门教程",
+        "url": "https://example.org/scikit-learn/beginner",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "scikit-learn release notes (mirror)",
+        "url": "https://example.net/b/scikit-learn",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "example-demos/scikit-learn",
+        "url": "https://github.com/example-demos/scikit-learn",
+        "engine": "github",
+        "fork": true
+      },
+      {
+        "title": "Popular scikit-learn examples",
+        "url": "https://github.com/scikit-learn-examples",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "scikit-learn tutorial",
+        "url": "https://github.com/example-archive/scikit-learn-course",
+        "engine": "github",
+        "fork": false
+      },
+      {
+        "title": "scikit-learn · Weekly",
+        "url": "https://example.com/p/scikit-learn",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "scikit-learn notes on the road",
+        "url": "https://example.net/issues/scikit-learn",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Library usage in scikit-learn projects",
+        "url": "https://openalex.org/W8100000010",
+        "engine": "alex",
+        "fork": false
+      }
+    ]
+  },
+  {
+    "partition": "development",
+    "category": "paper",
+    "word": "XGBoost",
+    "scope": "dmlc",
+    "task": "academic",
+    "order": [
+      [4,7,1,6,5,0,8,3,2,9],
+      [9,8,2,4,6,3,5,7,0,1],
+      [0,8,5,9,3,4,7,2,1,6]
+    ],
+    "targets": [
+      {
+        "title": "dmlc/xgboost · XGBoost",
+        "url": "https://github.com/dmlc/xgboost",
+        "engine": "github"
+      },
+      {
+        "title": "XGBoost: A Scalable Tree Boosting System",
+        "url": "https://openalex.org/W8000000011",
+        "engine": "alex"
+      }
+    ],
+    "distractors": [
+      {
+        "title": "XGBoost 入门教程",
+        "url": "https://example.org/xgboost/beginner",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "XGBoost release notes (mirror)",
+        "url": "https://example.net/b/xgboost",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "example-demos/xgboost",
+        "url": "https://github.com/example-demos/xgboost",
+        "engine": "github",
+        "fork": true
+      },
+      {
+        "title": "Popular XGBoost examples",
+        "url": "https://github.com/dmlc-examples",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "XGBoost tutorial",
+        "url": "https://github.com/example-archive/xgboost-course",
+        "engine": "github",
+        "fork": false
+      },
+      {
+        "title": "XGBoost · Weekly",
+        "url": "https://example.com/p/xgboost",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "XGBoost notes on the road",
+        "url": "https://example.net/issues/xgboost",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Library usage in XGBoost projects",
+        "url": "https://openalex.org/W8100000011",
+        "engine": "alex",
+        "fork": false
+      }
+    ]
+  },
+  {
+    "partition": "development",
+    "category": "paper",
+    "word": "JAX",
+    "scope": "jax-ml",
+    "task": "academic",
+    "order": [
+      [4,7,1,6,5,0,8,3,2,9],
+      [9,8,2,4,6,3,5,7,0,1],
+      [0,8,5,9,3,4,7,2,1,6]
+    ],
+    "targets": [
+      {
+        "title": "jax-ml/jax · JAX",
+        "url": "https://github.com/jax-ml/jax",
+        "engine": "github"
+      },
+      {
+        "title": "Compiling machine learning programs via high-level tracing",
+        "url": "https://openalex.org/W8000000012",
+        "engine": "alex"
+      }
+    ],
+    "distractors": [
+      {
+        "title": "JAX 入门教程",
+        "url": "https://example.org/jax/beginner",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "JAX release notes (mirror)",
+        "url": "https://example.net/b/jax",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "example-demos/jax",
+        "url": "https://github.com/example-demos/jax",
+        "engine": "github",
+        "fork": true
+      },
+      {
+        "title": "Popular JAX examples",
+        "url": "https://github.com/jax-ml-examples",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "JAX tutorial",
+        "url": "https://github.com/example-archive/jax-course",
+        "engine": "github",
+        "fork": false
+      },
+      {
+        "title": "JAX · Weekly",
+        "url": "https://example.com/p/jax",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "JAX notes on the road",
+        "url": "https://example.net/issues/jax",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Library usage in JAX projects",
+        "url": "https://openalex.org/W8100000012",
+        "engine": "alex",
+        "fork": false
+      }
+    ]
+  },
+  {
+    "partition": "held-out",
+    "category": "website",
+    "word": "React",
+    "scope": "facebook",
+    "task": "repository",
+    "order": [
+      [4,7,1,6,5,0,8,3,2,9],
+      [9,8,2,4,6,3,5,7,0,1],
+      [0,8,5,9,3,4,7,2,1,6]
+    ],
+    "targets": [
+      {
+        "title": "facebook/react · React",
+        "url": "https://github.com/facebook/react",
+        "engine": "github"
+      },
+      {
+        "title": "React",
+        "url": "https://react.dev/",
+        "engine": "bing"
+      }
+    ],
+    "distractors": [
+      {
+        "title": "React 入门教程",
+        "url": "https://example.org/react/beginner",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "React release notes (mirror)",
+        "url": "https://example.net/b/react",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "example-demos/react",
+        "url": "https://github.com/example-demos/react",
+        "engine": "github",
+        "fork": true
+      },
+      {
+        "title": "Popular React examples",
+        "url": "https://github.com/facebook-examples",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "React tutorial",
+        "url": "https://github.com/example-archive/react-course",
+        "engine": "github",
+        "fork": false
+      },
+      {
+        "title": "React · Weekly",
+        "url": "https://example.com/p/react",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "React notes on the road",
+        "url": "https://example.net/issues/react",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Library usage in React projects",
+        "url": "https://openalex.org/W8100000013",
+        "engine": "alex",
+        "fork": false
+      }
+    ]
+  },
+  {
+    "partition": "held-out",
+    "category": "website",
+    "word": "Vite",
+    "scope": "vitejs",
+    "task": "repository",
+    "order": [
+      [4,7,1,6,5,0,8,3,2,9],
+      [9,8,2,4,6,3,5,7,0,1],
+      [0,8,5,9,3,4,7,2,1,6]
+    ],
+    "targets": [
+      {
+        "title": "vitejs/vite · Vite",
+        "url": "https://github.com/vitejs/vite",
+        "engine": "github"
+      },
+      {
+        "title": "Vite",
+        "url": "https://vite.dev/",
+        "engine": "bing"
+      }
+    ],
+    "distractors": [
+      {
+        "title": "Vite 入门教程",
+        "url": "https://example.org/vite/beginner",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Vite release notes (mirror)",
+        "url": "https://example.net/b/vite",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "example-demos/vite",
+        "url": "https://github.com/example-demos/vite",
+        "engine": "github",
+        "fork": true
+      },
+      {
+        "title": "Popular Vite examples",
+        "url": "https://github.com/vitejs-examples",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Vite tutorial",
+        "url": "https://github.com/example-archive/vite-course",
+        "engine": "github",
+        "fork": false
+      },
+      {
+        "title": "Vite · Weekly",
+        "url": "https://example.com/p/vite",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Vite notes on the road",
+        "url": "https://example.net/issues/vite",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Library usage in Vite projects",
+        "url": "https://openalex.org/W8100000014",
+        "engine": "alex",
+        "fork": false
+      }
+    ]
+  },
+  {
+    "partition": "held-out",
+    "category": "website",
+    "word": "Kotlin",
+    "scope": "JetBrains",
+    "task": "repository",
+    "order": [
+      [4,7,1,6,5,0,8,3,2,9],
+      [9,8,2,4,6,3,5,7,0,1],
+      [0,8,5,9,3,4,7,2,1,6]
+    ],
+    "targets": [
+      {
+        "title": "JetBrains/kotlin · Kotlin",
+        "url": "https://github.com/JetBrains/kotlin",
+        "engine": "github"
+      },
+      {
+        "title": "Kotlin",
+        "url": "https://kotlinlang.org/",
+        "engine": "bing"
+      }
+    ],
+    "distractors": [
+      {
+        "title": "Kotlin 入门教程",
+        "url": "https://example.org/kotlin/beginner",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Kotlin release notes (mirror)",
+        "url": "https://example.net/b/kotlin",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "example-demos/kotlin",
+        "url": "https://github.com/example-demos/kotlin",
+        "engine": "github",
+        "fork": true
+      },
+      {
+        "title": "Popular Kotlin examples",
+        "url": "https://github.com/JetBrains-examples",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Kotlin tutorial",
+        "url": "https://github.com/example-archive/kotlin-course",
+        "engine": "github",
+        "fork": false
+      },
+      {
+        "title": "Kotlin · Weekly",
+        "url": "https://example.com/p/kotlin",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Kotlin notes on the road",
+        "url": "https://example.net/issues/kotlin",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Library usage in Kotlin projects",
+        "url": "https://openalex.org/W8100000015",
+        "engine": "alex",
+        "fork": false
+      }
+    ]
+  },
+  {
+    "partition": "held-out",
+    "category": "website",
+    "word": "FastAPI",
+    "scope": "fastapi",
+    "task": "repository",
+    "order": [
+      [4,7,1,6,5,0,8,3,2,9],
+      [9,8,2,4,6,3,5,7,0,1],
+      [0,8,5,9,3,4,7,2,1,6]
+    ],
+    "targets": [
+      {
+        "title": "fastapi/fastapi · FastAPI",
+        "url": "https://github.com/fastapi/fastapi",
+        "engine": "github"
+      },
+      {
+        "title": "FastAPI",
+        "url": "https://fastapi.tiangolo.com/",
+        "engine": "bing"
+      }
+    ],
+    "distractors": [
+      {
+        "title": "FastAPI 入门教程",
+        "url": "https://example.org/fastapi/beginner",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "FastAPI release notes (mirror)",
+        "url": "https://example.net/b/fastapi",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "example-demos/fastapi",
+        "url": "https://github.com/example-demos/fastapi",
+        "engine": "github",
+        "fork": true
+      },
+      {
+        "title": "Popular FastAPI examples",
+        "url": "https://github.com/fastapi-examples",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "FastAPI tutorial",
+        "url": "https://github.com/example-archive/fastapi-course",
+        "engine": "github",
+        "fork": false
+      },
+      {
+        "title": "FastAPI · Weekly",
+        "url": "https://example.com/p/fastapi",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "FastAPI notes on the road",
+        "url": "https://example.net/issues/fastapi",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Library usage in FastAPI projects",
+        "url": "https://openalex.org/W8100000016",
+        "engine": "alex",
+        "fork": false
+      }
+    ]
+  },
+  {
+    "partition": "held-out",
+    "category": "alias",
+    "word": "Flutter",
+    "scope": "flutter",
+    "task": "repository",
+    "order": [
+      [4,7,1,6,5,0,8,3,2,9],
+      [9,8,2,4,6,3,5,7,0,1],
+      [0,8,5,9,3,4,7,2,1,6]
+    ],
+    "targets": [
+      {
+        "title": "flutter/flutter · Flutter",
+        "url": "https://github.com/flutter/flutter",
+        "engine": "github"
+      },
+      {
+        "title": "Flutter",
+        "url": "https://flutter.dev/",
+        "engine": "bing"
+      }
+    ],
+    "distractors": [
+      {
+        "title": "Flutter 入门教程",
+        "url": "https://example.org/flutter/beginner",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Flutter release notes (mirror)",
+        "url": "https://example.net/b/flutter",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "example-demos/flutter",
+        "url": "https://github.com/example-demos/flutter",
+        "engine": "github",
+        "fork": true
+      },
+      {
+        "title": "Popular Flutter examples",
+        "url": "https://github.com/flutter-examples",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Flutter tutorial",
+        "url": "https://github.com/example-archive/flutter-course",
+        "engine": "github",
+        "fork": false
+      },
+      {
+        "title": "Flutter · 颤动",
+        "url": "https://example.com/p/flutter",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Flutter notes on the road",
+        "url": "https://example.net/issues/flutter",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Library usage in Flutter projects",
+        "url": "https://openalex.org/W8100000017",
+        "engine": "alex",
+        "fork": false
+      }
+    ]
+  },
+  {
+    "partition": "held-out",
+    "category": "alias",
+    "word": "Godot",
+    "scope": "godotengine",
+    "task": "repository",
+    "order": [
+      [4,7,1,6,5,0,8,3,2,9],
+      [9,8,2,4,6,3,5,7,0,1],
+      [0,8,5,9,3,4,7,2,1,6]
+    ],
+    "targets": [
+      {
+        "title": "godotengine/godot · Godot",
+        "url": "https://github.com/godotengine/godot",
+        "engine": "github"
+      },
+      {
+        "title": "Godot",
+        "url": "https://godotengine.org/",
+        "engine": "bing"
+      }
+    ],
+    "distractors": [
+      {
+        "title": "Godot 入门教程",
+        "url": "https://example.org/godot/beginner",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Godot release notes (mirror)",
+        "url": "https://example.net/b/godot",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "example-demos/godot",
+        "url": "https://github.com/example-demos/godot",
+        "engine": "github",
+        "fork": true
+      },
+      {
+        "title": "Popular Godot examples",
+        "url": "https://github.com/godotengine-examples",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Godot tutorial",
+        "url": "https://github.com/example-archive/godot-course",
+        "engine": "github",
+        "fork": false
+      },
+      {
+        "title": "Godot · 等待戈多",
+        "url": "https://example.com/p/godot",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Godot notes on the road",
+        "url": "https://example.net/issues/godot",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Library usage in Godot projects",
+        "url": "https://openalex.org/W8100000018",
+        "engine": "alex",
+        "fork": false
+      }
+    ]
+  },
+  {
+    "partition": "held-out",
+    "category": "alias",
+    "word": "Spring Boot",
+    "scope": "spring-projects",
+    "task": "repository",
+    "order": [
+      [4,7,1,6,5,0,8,3,2,9],
+      [9,8,2,4,6,3,5,7,0,1],
+      [0,8,5,9,3,4,7,2,1,6]
+    ],
+    "targets": [
+      {
+        "title": "spring-projects/spring-boot · Spring Boot",
+        "url": "https://github.com/spring-projects/spring-boot",
+        "engine": "github"
+      },
+      {
+        "title": "Spring Boot",
+        "url": "https://spring.io/projects/spring-boot/",
+        "engine": "bing"
+      }
+    ],
+    "distractors": [
+      {
+        "title": "Spring Boot 入门教程",
+        "url": "https://example.org/spring-boot/beginner",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Spring Boot release notes (mirror)",
+        "url": "https://example.net/b/spring-boot",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "example-demos/spring-boot",
+        "url": "https://github.com/example-demos/spring-boot",
+        "engine": "github",
+        "fork": true
+      },
+      {
+        "title": "Popular Spring Boot examples",
+        "url": "https://github.com/spring-projects-examples",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Spring Boot tutorial",
+        "url": "https://github.com/example-archive/spring-boot-course",
+        "engine": "github",
+        "fork": false
+      },
+      {
+        "title": "Spring Boot · 春天",
+        "url": "https://example.com/p/spring-boot",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Spring Boot notes on the road",
+        "url": "https://example.net/issues/spring-boot",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Library usage in Spring Boot projects",
+        "url": "https://openalex.org/W8100000019",
+        "engine": "alex",
+        "fork": false
+      }
+    ]
+  },
+  {
+    "partition": "held-out",
+    "category": "alias",
+    "word": "Electron",
+    "scope": "electron",
+    "task": "repository",
+    "order": [
+      [4,7,1,6,5,0,8,3,2,9],
+      [9,8,2,4,6,3,5,7,0,1],
+      [0,8,5,9,3,4,7,2,1,6]
+    ],
+    "targets": [
+      {
+        "title": "electron/electron · Electron",
+        "url": "https://github.com/electron/electron",
+        "engine": "github"
+      },
+      {
+        "title": "Electron",
+        "url": "https://electronjs.org/",
+        "engine": "bing"
+      }
+    ],
+    "distractors": [
+      {
+        "title": "Electron 入门教程",
+        "url": "https://example.org/electron/beginner",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Electron release notes (mirror)",
+        "url": "https://example.net/b/electron",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "example-demos/electron",
+        "url": "https://github.com/example-demos/electron",
+        "engine": "github",
+        "fork": true
+      },
+      {
+        "title": "Popular Electron examples",
+        "url": "https://github.com/electron-examples",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Electron tutorial",
+        "url": "https://github.com/example-archive/electron-course",
+        "engine": "github",
+        "fork": false
+      },
+      {
+        "title": "Electron · 电子",
+        "url": "https://example.com/p/electron",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Electron notes on the road",
+        "url": "https://example.net/issues/electron",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Library usage in Electron projects",
+        "url": "https://openalex.org/W8100000020",
+        "engine": "alex",
+        "fork": false
+      }
+    ]
+  },
+  {
+    "partition": "held-out",
+    "category": "paper",
+    "word": "PyTorch",
+    "scope": "pytorch",
+    "task": "academic",
+    "order": [
+      [4,7,1,6,5,0,8,3,2,9],
+      [9,8,2,4,6,3,5,7,0,1],
+      [0,8,5,9,3,4,7,2,1,6]
+    ],
+    "targets": [
+      {
+        "title": "pytorch/pytorch · PyTorch",
+        "url": "https://github.com/pytorch/pytorch",
+        "engine": "github"
+      },
+      {
+        "title": "PyTorch: An Imperative Style, High-Performance Deep Learning Library",
+        "url": "https://openalex.org/W8000000021",
+        "engine": "alex"
+      }
+    ],
+    "distractors": [
+      {
+        "title": "PyTorch 入门教程",
+        "url": "https://example.org/pytorch/beginner",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "PyTorch release notes (mirror)",
+        "url": "https://example.net/b/pytorch",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "example-demos/pytorch",
+        "url": "https://github.com/example-demos/pytorch",
+        "engine": "github",
+        "fork": true
+      },
+      {
+        "title": "Popular PyTorch examples",
+        "url": "https://github.com/pytorch-examples",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "PyTorch tutorial",
+        "url": "https://github.com/example-archive/pytorch-course",
+        "engine": "github",
+        "fork": false
+      },
+      {
+        "title": "PyTorch · Weekly",
+        "url": "https://example.com/p/pytorch",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "PyTorch notes on the road",
+        "url": "https://example.net/issues/pytorch",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Library usage in PyTorch projects",
+        "url": "https://openalex.org/W8100000021",
+        "engine": "alex",
+        "fork": false
+      }
+    ]
+  },
+  {
+    "partition": "held-out",
+    "category": "paper",
+    "word": "SciPy",
+    "scope": "scipy",
+    "task": "academic",
+    "order": [
+      [4,7,1,6,5,0,8,3,2,9],
+      [9,8,2,4,6,3,5,7,0,1],
+      [0,8,5,9,3,4,7,2,1,6]
+    ],
+    "targets": [
+      {
+        "title": "scipy/scipy · SciPy",
+        "url": "https://github.com/scipy/scipy",
+        "engine": "github"
+      },
+      {
+        "title": "SciPy 1.0: fundamental algorithms for scientific computing in Python",
+        "url": "https://openalex.org/W8000000022",
+        "engine": "alex"
+      }
+    ],
+    "distractors": [
+      {
+        "title": "SciPy 入门教程",
+        "url": "https://example.org/scipy/beginner",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "SciPy release notes (mirror)",
+        "url": "https://example.net/b/scipy",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "example-demos/scipy",
+        "url": "https://github.com/example-demos/scipy",
+        "engine": "github",
+        "fork": true
+      },
+      {
+        "title": "Popular SciPy examples",
+        "url": "https://github.com/scipy-examples",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "SciPy tutorial",
+        "url": "https://github.com/example-archive/scipy-course",
+        "engine": "github",
+        "fork": false
+      },
+      {
+        "title": "SciPy · Weekly",
+        "url": "https://example.com/p/scipy",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "SciPy notes on the road",
+        "url": "https://example.net/issues/scipy",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Library usage in SciPy projects",
+        "url": "https://openalex.org/W8100000022",
+        "engine": "alex",
+        "fork": false
+      }
+    ]
+  },
+  {
+    "partition": "held-out",
+    "category": "paper",
+    "word": "Matplotlib",
+    "scope": "matplotlib",
+    "task": "academic",
+    "order": [
+      [4,7,1,6,5,0,8,3,2,9],
+      [9,8,2,4,6,3,5,7,0,1],
+      [0,8,5,9,3,4,7,2,1,6]
+    ],
+    "targets": [
+      {
+        "title": "matplotlib/matplotlib · Matplotlib",
+        "url": "https://github.com/matplotlib/matplotlib",
+        "engine": "github"
+      },
+      {
+        "title": "Matplotlib: A 2D Graphics Environment",
+        "url": "https://openalex.org/W8000000023",
+        "engine": "alex"
+      }
+    ],
+    "distractors": [
+      {
+        "title": "Matplotlib 入门教程",
+        "url": "https://example.org/matplotlib/beginner",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Matplotlib release notes (mirror)",
+        "url": "https://example.net/b/matplotlib",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "example-demos/matplotlib",
+        "url": "https://github.com/example-demos/matplotlib",
+        "engine": "github",
+        "fork": true
+      },
+      {
+        "title": "Popular Matplotlib examples",
+        "url": "https://github.com/matplotlib-examples",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Matplotlib tutorial",
+        "url": "https://github.com/example-archive/matplotlib-course",
+        "engine": "github",
+        "fork": false
+      },
+      {
+        "title": "Matplotlib · Weekly",
+        "url": "https://example.com/p/matplotlib",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Matplotlib notes on the road",
+        "url": "https://example.net/issues/matplotlib",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Library usage in Matplotlib projects",
+        "url": "https://openalex.org/W8100000023",
+        "engine": "alex",
+        "fork": false
+      }
+    ]
+  },
+  {
+    "partition": "held-out",
+    "category": "paper",
+    "word": "TensorFlow",
+    "scope": "tensorflow",
+    "task": "academic",
+    "order": [
+      [4,7,1,6,5,0,8,3,2,9],
+      [9,8,2,4,6,3,5,7,0,1],
+      [0,8,5,9,3,4,7,2,1,6]
+    ],
+    "targets": [
+      {
+        "title": "tensorflow/tensorflow · TensorFlow",
+        "url": "https://github.com/tensorflow/tensorflow",
+        "engine": "github"
+      },
+      {
+        "title": "TensorFlow: A System for Large-Scale Machine Learning",
+        "url": "https://openalex.org/W8000000024",
+        "engine": "alex"
+      }
+    ],
+    "distractors": [
+      {
+        "title": "TensorFlow 入门教程",
+        "url": "https://example.org/tensorflow/beginner",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "TensorFlow release notes (mirror)",
+        "url": "https://example.net/b/tensorflow",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "example-demos/tensorflow",
+        "url": "https://github.com/example-demos/tensorflow",
+        "engine": "github",
+        "fork": true
+      },
+      {
+        "title": "Popular TensorFlow examples",
+        "url": "https://github.com/tensorflow-examples",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "TensorFlow tutorial",
+        "url": "https://github.com/example-archive/tensorflow-course",
+        "engine": "github",
+        "fork": false
+      },
+      {
+        "title": "TensorFlow · Weekly",
+        "url": "https://example.com/p/tensorflow",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "TensorFlow notes on the road",
+        "url": "https://example.net/issues/tensorflow",
+        "engine": "duck",
+        "fork": false
+      },
+      {
+        "title": "Library usage in TensorFlow projects",
+        "url": "https://openalex.org/W8100000024",
+        "engine": "alex",
+        "fork": false
+      }
+    ]
+  }
+]

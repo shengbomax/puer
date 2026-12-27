@@ -1,17 +1,17 @@
 import Foundation
 
 enum RepositoryScope: String, Sendable, CaseIterable {
-    case organization = "org", user = "user"
-    var label: String {self == .organization ? "同名组织的公开仓库" : "同名账号的公开仓库"}
+    case organization = "org", user = "user", keyword="keyword"
+    var label: String {self == .keyword ? "关键词匹配的公开仓库" : self == .organization ? "同名组织的公开仓库" : "同名账号的公开仓库"}
     static func validOwner(_ text:String)->Bool {
         text.range(of:#"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$"#,options:.regularExpression) != nil && !text.contains("--")
     }
-    func query(_ owner:String)->String {"\(rawValue):\(owner) is:public"}
+    func query(_ owner:String)->String {self == .keyword ? "\(owner) in:name,description is:public":"\(rawValue):\(owner) is:public"}
     func url(_ owner:String,browser:Bool)->URL {
         let base=browser ? "https://github.com/search?type=repositories" : "https://api.github.com/search/repositories?per_page=5&sort=stars"
         return URL(string:base+"&q="+query(owner).addingPercentEncoding(withAllowedCharacters:.alphanumerics)!)!
     }
-    static func page(_ data:Data,owner:String) throws -> SearchPage {
+    static func page(_ data:Data,owner:String,keyword:Bool=false) throws -> SearchPage {
         struct Reply: Decodable {
             struct Repository: Decodable {
                 let full_name,html_url:String
@@ -19,6 +19,8 @@ enum RepositoryScope: String, Sendable, CaseIterable {
                 let stargazers_count:Int
                 let language:String?
                 let visibility:String
+                let id:Int?
+                let fork:Bool?
             }
             let items:[Repository]
             let incomplete_results:Bool
@@ -26,14 +28,14 @@ enum RepositoryScope: String, Sendable, CaseIterable {
         let result=try JSONDecoder().decode(Reply.self,from:data)
         let entries=try result.items.prefix(5).map {item -> WebHit in
             let parts=item.full_name.components(separatedBy:"/")
-            guard parts.count==2,validOwner(owner),NameMatch.fold(parts[0])==NameMatch.fold(owner),
+            guard parts.count==2,validOwner(parts[0]),keyword || (validOwner(owner) && NameMatch.fold(parts[0])==NameMatch.fold(owner)),
                   parts[1].range(of:#"^[a-zA-Z0-9_.-]{1,100}$"#,options:.regularExpression) != nil,
                   ![".",".."].contains(parts[1]),item.visibility=="public",
                   item.html_url=="https://github.com/"+item.full_name,let url=URL(string:item.html_url)
             else {throw SearchError.unavailable}
             let meta=[item.description,item.language,"\(item.stargazers_count) 星标"].compactMap{$0}.joined(separator:" · ")
             return WebHit(title:item.full_name,snippet:String(meta.prefix(350)),url:url,id:item.html_url,
-                          evidence:[.init(engine:.github,term:owner,level:.mention)],profile:"公开仓库")
+                          evidence:[.init(engine:.github,term:owner,level:.mention)],profile:"公开仓库",repositoryID:item.id.map(String.init),isFork:item.fork ?? false)
         }
         return SearchPage(hits:entries,partial:result.incomplete_results)
     }
@@ -65,7 +67,7 @@ struct SearchFocus: Equatable, Sendable {
     func qualifier(for engine: SearchEngine) -> String {
         switch engine {
         case .github: return ""
-        case .bing, .duck, .baidu, .so: return web
+        case .bing, .duck, .baidu, .so, .google: return web
         case .alex: return academic
         }
     }

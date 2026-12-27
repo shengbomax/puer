@@ -462,7 +462,8 @@ final class Delegate:NSObject, NSApplicationDelegate, NSWindowDelegate {
         navigation.addItem(.separator())
         command(navigation,"上一个结果","prev",String(UnicodeScalar(NSUpArrowFunctionKey)!),.option)
         command(navigation,"下一个结果","next",String(UnicodeScalar(NSDownArrowFunctionKey)!),.option)
-        command(navigation,"AI 报告…","report","r",[.command,.shift])
+        command(navigation,"研究工作台…","research","p",[.command,.shift])
+        command(navigation,"摘要速览…","report","r",[.command,.shift])
         main.addItem(withTitle:"浏览",action:nil,keyEquivalent:"").submenu=navigation
         let w=NSMenu(title:"窗口")
         w.addItem(withTitle:"最小化",action:#selector(NSWindow.performMiniaturize(_:)),keyEquivalent:"m")

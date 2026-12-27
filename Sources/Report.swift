@@ -30,7 +30,7 @@ enum Kind: String, CaseIterable {
 enum Review:String, CaseIterable {case todo="待核对", mine="我的账号", skip="已排除"}
 enum Origin:String,CaseIterable {
     case sherlock="Sherlock", maigret="Maigret", dee="DetectDee", wmn="WhatsMyName", manual="本地资料", legacy="旧版报告", bing="必应搜索", duck="DuckDuckGo", github="GitHub 搜索", alex="OpenAlex 文献"
-    case baidu="百度搜索",so="360 搜索"
+    case baidu="百度搜索",so="360 搜索",google="Google 搜索"
     static let tools:[Origin]=[.sherlock,.maigret,.dee,.wmn]
     var introduction:String {
         switch self {
@@ -215,9 +215,16 @@ enum Report {
         var path=u.percentEncodedPath
         while path.hasSuffix("/") {path.removeLast()}
         u.percentEncodedPath=path
-        let allowed=["id","uid","user","username","user_id","profile_id","member","handle","account","name","u","login","sid_user"]
-        let pairs=(u.queryItems ?? []).filter{allowed.contains($0.name.lowercased()) && !($0.value ?? "").isEmpty}.sorted{$0.name<$1.name}
-        u.queryItems=pairs.isEmpty ? nil:pairs
+        // Article and work IDs are essential to local provenance. Keep order
+        // and encoding, remove only tracking and credential-bearing fields.
+        let root:Set<String>=["article","article_id","aid","id","uid","user","username","user_id","profile_id","member","handle","account","name","u","login","sid_user","p","post","doc","item","story","v","page","pid"]
+        let pairs=(u.percentEncodedQuery ?? "").split(separator:"&").filter{ item in
+            let head=String(item.prefix(while:{$0 != "="}))
+            guard let key=head.removingPercentEncoding?.lowercased(),!key.isEmpty else{return false}
+            if key.range(of:#"token|secret|password|passwd|signature|session|authoriz|credential|accesskey|apikey|api_key|private_key|auth_key|^(?:sid|key|auth|code|code_verifier|sig|email|phone|mobile|cookie|ticket|jwt|x-amz-.*|utm_.*|fbclid|gclid|spm|ref|mc_eid|mc_cid|igshid|msclkid|yclid|_hsenc)$"#,options:.regularExpression) != nil{return false}
+            return !path.isEmpty || root.contains(key)
+        }
+        u.percentEncodedQuery=pairs.isEmpty ? nil:pairs.joined(separator:"&")
         if path.isEmpty && pairs.isEmpty && value.contains("?") {return nil}
         return u.url
     }
