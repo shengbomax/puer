@@ -1,0 +1,13 @@
+.DS_Store
+.build/
+*.xcuserstate
+xcuserdata/
+/outputs/
+/work/
+*.log
+*.dmg
+*.xcarchive
+.env
+.env.*
+__pycache__/
+*.pyc

@@ -1,0 +1,5 @@
+{
+  "Atlas": {"url_user":"https://atlas.invalid/demo_user/", "status":{"username":"demo_user","status":"Claimed"}},
+  "Canvas": {"url_user":"https://canvas.invalid/demo_user", "status":{"username":"demo_user","status":"Claimed"}},
+  "Orbit": {"url_user":"https://orbit.invalid/demo_user", "status":{"username":"demo_user","status":"Claimed"}}
+}

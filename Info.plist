@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<key>CFBundleExecutable</key><string>雾灯查</string>
+<key>CFBundleDisplayName</key><string>雾灯查</string>
+<key>CFBundleName</key><string>雾灯查</string>
+<key>CFBundleIdentifier</key><string>app.wudengcha.mac</string>
+<key>CFBundleIconFile</key><string>Desk.icns</string>
+<key>CFBundleVersion</key><string>1</string>
+<key>CFBundleShortVersionString</key><string>0.1</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>NSHighResolutionCapable</key><true/>
+<key>LSMinimumSystemVersion</key><string>14.0</string>
+<key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
+</dict></plist>

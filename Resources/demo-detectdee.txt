@@ -1,0 +1,3 @@
+demo_user, Atlas, https://atlas.invalid/demo_user
+demo_user, Daylight, https://daylight.invalid/demo_user
+demo_user, Folio, https://folio.invalid/demo_user

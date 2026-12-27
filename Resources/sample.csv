@@ -1,0 +1,9 @@
+username,name,url_main,url_user,exists,http_status,response_time_s
+demo_user,Atlas,https://atlas.invalid,https://atlas.invalid/demo_user,Claimed,200,0.0003684579860419035
+demo_user,Canvas,https://canvas.invalid,https://canvas.invalid/demo_user,Available,404,0.0009070419473573565
+demo_user,Daylight,https://daylight.invalid,https://daylight.invalid/demo_user,Claimed,200,0.0008735000155866146
+demo_user,Folio,https://folio.invalid,https://folio.invalid/demo_user,Claimed,200,0.0006240829825401306
+demo_user,Meadow,https://meadow.invalid,https://meadow.invalid/demo_user,Available,404,0.0011402920354157686
+demo_user,Orbit,https://orbit.invalid,https://orbit.invalid/demo_user,Claimed,200,0.0006764170248061419
+demo_user,Paper,https://paper.invalid,https://paper.invalid/demo_user,Available,404,0.0006716250209137797
+demo_user,Studio,https://studio.invalid,https://studio.invalid/demo_user,Claimed,200,0.0006320409011095762

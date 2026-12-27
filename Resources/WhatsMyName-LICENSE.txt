@@ -1,0 +1,10 @@
+Copyright (C) 2015-2026 Micah Hoffman
+This work is licensed under the Creative Commons Attribution-ShareAlike
+4.0 International License. To view a copy of this license, visit
+http://creativecommons.org/licenses/by-sa/4.0/ or send a letter to
+Creative Commons, PO Box 1866, Mountain View, CA 94042, USA.
+
+Contributors: 3xp0rt, AlexisPradoOficial, funnyzak, jschibberges, mbiesiad, Micah Hoffman, mtedholm, NovaCode37, Owen Ross
+https://github.com/WebBreacher/WhatsMyName/tree/abcb19d6809f0e963e353819c571133b45b6a106
+Adaptation: 归一, 2026-12-13. Extracted and normalized fixed hostnames, labels and category fields from 691 archived records. Dropped non-fixed or unsupported hosts, paths and all network-check fields. The adapted WhatsMyName.json remains under CC BY-SA 4.0.
+https://creativecommons.org/licenses/by-sa/4.0/

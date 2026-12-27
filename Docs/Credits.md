@@ -1,0 +1,16 @@
+# 数据来源与许可
+
+雾灯查以原生 Swift 处理公开检索、网址匹配和报告导入。下列数据分别保存，项目之间可能有相同的域名。条目数不能相加作为可查询的网站数量。
+
+| 来源 | 采用的内容 | 随附许可 |
+| --- | --- | --- |
+| [Sherlock 0.16.2](https://github.com/sherlock-project/sherlock/tree/v0.16.2) | 从主页规则保留 418 条站点名、固定域名与路径格式，供本机匹配。另支持导入报告 | [MIT](../Resources/Sherlock-LICENSE.txt) |
+| [Maigret](https://github.com/soxoj/maigret/tree/14062a4cebe60e125ec95ff2d361a3b45c5774b2) | 16,742 条固定域名与平台标签，用于本机识别报告和书签 | [MIT](../Resources/Maigret-LICENSE.txt) |
+| [DetectDee](https://github.com/Yvesssn/DetectDee/tree/551817c911ddf3a25eba9d4addb56df1e15b8f2b) | 修正百分号转义后，保留 379 条平台标签和域名，支持三列报告 | [Apache 2.0](../Resources/DetectDee-LICENSE.txt) |
+| [WhatsMyName](https://github.com/WebBreacher/WhatsMyName/tree/abcb19d6809f0e963e353819c571133b45b6a106) | 从归档目录提取 664 条固定域名、名称与类别，去掉路径、探测字段和样例账号。© 2015–2026 Micah Hoffman 及贡献者。改编数据 `WhatsMyName.json` 继续按 CC BY-SA 4.0 提供 | [署名和许可](../Resources/WhatsMyName-LICENSE.txt) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| [Google libphonenumber](https://github.com/google/libphonenumber) | 将元数据的两字母地区代码、国际拨号代码提取为 `CallingCodes.json`，共 245 项。名称由系统本地化，旗帜为 Unicode 字符 | [来源及修改记录](../Resources/SearchCredits.txt) · [Apache 2.0](../Resources/DetectDee-LICENSE.txt) |
+| [Presidio](https://github.com/data-privacy-stack/presidio) 和 [PyAlex](https://github.com/J535D165/pyalex) | 将部分识别规则适配为本机正则表达式，实现可选的 Analyzer 接口与原生 OpenAlex 作品查询 | [MIT 署名及许可](../Resources/SearchCredits.txt) |
+
+[Khoj](https://github.com/khoj-ai/khoj) 和 [Monica](https://github.com/monicahq/monica) 由用户独立部署或使用已有服务。项目仅实现相应的客户端调用，不包含这些服务的服务器代码。
+
+搜索引擎、云端 AI、命令行工具和网站由各自服务商提供。服务商名称用于说明兼容性。请遵守各服务的使用条款和额度限制。
