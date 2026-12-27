@@ -518,15 +518,17 @@ struct SearchBrowser: View {
             .overlay(RoundedRectangle(cornerRadius:home ? 12:9)
                 .stroke(focused ? DetectiveTheme.brass:DetectiveTheme.edge,lineWidth:focused ? 1.45:1))
     }
-    private var optionsRow: some View {
-        ScrollView(.horizontal,showsIndicators:false) {
-        HStack(spacing:page ? 10:13) {
+    private var searchSources:some View {
+        HStack(spacing:10) {
             ForEach([SearchEngine.bing,.duck,.alex,.baidu,.so,.github,.google],id:\.self) {engine in
                 Toggle(engine.rawValue,isOn:Binding(get:{model.engines.contains(engine)},set:{on in
                     if on {model.engines.insert(engine)} else {model.engines.remove(engine)}
                 })).toggleStyle(.checkbox)
             }
-            Divider().frame(height:14)
+        }
+    }
+    private var searchControls:some View {
+        HStack(spacing:11) {
             Button {inspectPlan=true} label:{Label("检索计划",systemImage:"list.bullet.rectangle")}
                 .buttonStyle(.plain).foregroundStyle(DetectiveTheme.brass).disabled(model.running)
             Button {options.toggle()} label:{
@@ -547,13 +549,26 @@ struct SearchBrowser: View {
                 if !model.retryable.isEmpty && !model.running && !model.edited {
                     Button("重试失败项") {model.retry()}.controlSize(.small)
                 }
-                Spacer(minLength:4)
             }
             Button {model.reviewing=true} label:{Label(coverage.summary,systemImage:"checklist")}
                 .lineLimit(1).buttonStyle(.plain).foregroundStyle(DetectiveTheme.mist)
                 .popover(isPresented:$model.reviewing) { referencePanel }
-        }.font(page ? .callout:.body).frame(height:page ? 38:50)
-        }.padding(.horizontal,page ? 22:0).frame(height:page ? 39:53)
+        }
+    }
+    private var optionsRow: some View {
+        ViewThatFits(in:.horizontal) {
+            HStack(spacing:11) {
+                searchSources
+                Divider().frame(height:14)
+                searchControls
+            }.fixedSize(horizontal:true,vertical:false)
+            VStack(alignment:.center,spacing:10) {
+                searchSources.fixedSize()
+                searchControls.fixedSize()
+            }
+        }
+        .font(.callout).frame(maxWidth:.infinity,alignment:page ? .leading:.center)
+        .padding(.horizontal,page ? 22:0).padding(.vertical,page ? 10:15)
     }
     private var moreOptions: some View {
         VStack(alignment:.leading,spacing:14) {

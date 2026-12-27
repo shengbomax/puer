@@ -224,3 +224,8 @@ test('Manual summary approval sees the masked records and cancellation prevents 
   assert.doesNotMatch(JSON.stringify(shown.material),/模拟甲地|合成乙社|example\.org/)
   assert.match(shown.material[0].title,/已遮盖/)
 })
+
+test('Repository priority is local even when results are sparse',()=>{
+  const q=c.normalizedQuery({words:['Swift'],engines:['github'],task:'repository',scope:'example-owner'})
+  assert.equal(net.requestFor('github','Swift',q).searchParams.get('q'),'Swift in:name is:public')
+})

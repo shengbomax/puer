@@ -3,6 +3,11 @@ import Foundation
     @MainActor static func main() async throws {
         if CommandLine.arguments.contains("--welcome") {checkFirstWindow();return}
         let args=CommandLine.arguments
+        if args.count==2,args[1]=="--search-matrix" {try await searchMatrix();return}
+        if args.count==3,["--google-once","--public-pages"].contains(args[1]) {
+            try await publicCheck(args[1],folder:URL(fileURLWithPath:args[2]))
+            return
+        }
         if args.count>=3,args[1]=="--research" {
             try await researchChecks(URL(fileURLWithPath:args[2]),windows:args.count>3 ? URL(fileURLWithPath:args[3]):nil)
             return

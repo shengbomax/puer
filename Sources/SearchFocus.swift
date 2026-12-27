@@ -6,9 +6,9 @@ enum RepositoryScope: String, Sendable, CaseIterable {
     static func validOwner(_ text:String)->Bool {
         text.range(of:#"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$"#,options:.regularExpression) != nil && !text.contains("--")
     }
-    func query(_ owner:String)->String {self == .keyword ? "\(owner) in:name,description is:public":"\(rawValue):\(owner) is:public"}
+    func query(_ owner:String)->String {self == .keyword ? "\(owner) in:name is:public":"\(rawValue):\(owner) is:public"}
     func url(_ owner:String,browser:Bool)->URL {
-        let base=browser ? "https://github.com/search?type=repositories" : "https://api.github.com/search/repositories?per_page=5&sort=stars"
+        let base=browser ? "https://github.com/search?type=repositories" : "https://api.github.com/search/repositories?per_page="+(self == .keyword ? "10":"5&sort=stars")
         return URL(string:base+"&q="+query(owner).addingPercentEncoding(withAllowedCharacters:.alphanumerics)!)!
     }
     static func page(_ data:Data,owner:String,keyword:Bool=false) throws -> SearchPage {
@@ -26,7 +26,7 @@ enum RepositoryScope: String, Sendable, CaseIterable {
             let incomplete_results:Bool
         }
         let result=try JSONDecoder().decode(Reply.self,from:data)
-        let entries=try result.items.prefix(5).map {item -> WebHit in
+        let entries=try result.items.prefix(keyword ? 10:5).map {item -> WebHit in
             let parts=item.full_name.components(separatedBy:"/")
             guard parts.count==2,validOwner(parts[0]),keyword || (validOwner(owner) && NameMatch.fold(parts[0])==NameMatch.fold(owner)),
                   parts[1].range(of:#"^[a-zA-Z0-9_.-]{1,100}$"#,options:.regularExpression) != nil,

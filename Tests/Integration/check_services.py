@@ -44,7 +44,7 @@ def main():
         desk.write_text(Path("Sources/Desk.swift").read_text().replace("\n@main\n", "\n"))
         sources = [str(p) for p in sorted(Path("Sources").glob("*.swift")) if p.name != "Desk.swift"]
         sources.extend(str(p) for p in sorted(Path("Tests").glob("*.swift")))
-        sources.extend([str(desk), "Tests/Integration/Services.swift", "Tests/Integration/Welcome.swift", "Tests/Integration/Upgrade.swift", "Tests/Integration/Research.swift", "Tests/Integration/Bench.swift"])
+        sources.extend([str(desk), "Tests/Integration/Services.swift", "Tests/Integration/Welcome.swift", "Tests/Integration/Upgrade.swift", "Tests/Integration/Research.swift", "Tests/Integration/Bench.swift", "Tests/Integration/Live.swift"])
         app = work / "QA.app"
         binary = app / "Contents/MacOS/QA"
         binary.parent.mkdir(parents=True)
@@ -57,6 +57,12 @@ def main():
         subprocess.run(["swiftc","-swift-version","5","-module-cache-path",str(build / "modules"),
                         "-target","arm64-apple-macos14.0","-parse-as-library",*sources,"-o",str(binary)],check=True)
         subprocess.run(["codesign","--force","--sign","-",str(app)],check=True)
+        if sys.argv[1:]==['--search-matrix']:
+            subprocess.run([str(binary),"--search-matrix"],check=True,timeout=1500)
+            return
+        if len(sys.argv)==3 and sys.argv[1] in ('--google-once','--public-pages'):
+            subprocess.run([str(binary),*sys.argv[1:]],check=True,timeout=170)
+            return
         if len(sys.argv)>=3 and sys.argv[1]=='--research':
             subprocess.run([str(binary),*sys.argv[1:]],check=True,timeout=100)
             return

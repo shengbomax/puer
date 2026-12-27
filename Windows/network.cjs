@@ -11,8 +11,7 @@ function requestFor(engine,word,query,repos) {
   const set=(k,v)=>url.searchParams.set(k,v)
   if(engine==='github') {
     if(repos==='repository'){
-      const owner=query.scope?' org:'+query.scope:''
-      set('q',word+' in:name,description is:public'+owner);set('per_page',10)
+      set('q',word+' in:name is:public');set('per_page',10)
     }else if (repos) {
       if(!['user','org'].includes(repos) || !/^[a-zA-Z0-9-]{1,39}$/.test(word)) throw Error('仓库范围无效')
       set('q',repos+':'+word+' is:public');set('per_page',5);set('sort','stars')
@@ -73,7 +72,8 @@ function parsePage(data,engine,word,templates,repos) {
   if(engine==='github') {
     const page=json(data)
     if (!Array.isArray(page?.items))throw Error('无法识别结果')
-    for (const p of page.items.slice(0,repos?5:10)) {
+    const limit=repos&&repos!=='repository'?5:10
+    for (const p of page.items.slice(0,limit)) {
       if (repos) {
         if(typeof p?.full_name!=='string' || p.visibility!=='public' || p.html_url!=='https://github.com/'+p.full_name)continue
         const parts=p.full_name.split('/')
@@ -84,7 +84,7 @@ function parsePage(data,engine,word,templates,repos) {
       }
     }
     if(page.items.length&&!list.length)throw Error('无法识别仓库或组织')
-    if(page.incomplete_results===true||list.length<Math.min(page.items.length,repos?5:10))list.partial=true
+    if(page.incomplete_results===true||list.length<Math.min(page.items.length,limit))list.partial=true
   } else if(engine==='alex') {
     const page=json(data)
     if(!Array.isArray(page?.results))throw Error('无法识别文献')
