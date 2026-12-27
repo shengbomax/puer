@@ -24,18 +24,28 @@ python3 Tests/Integration/check_services.py
 - 进度角色由 `Sources/DetectiveProgress.swift` 使用 SwiftUI Canvas 绘制。示例动图和界面截图仅用于项目说明。
 - 普通构建包含 Sherlock 模板和离线样本，不依赖 Python。只有开发者主动设置 `WUDENGCHA_DEVELOPER_SHERLOCK=1` 并自行准备可信的 `work/sherlock312` 环境时，开发目录下的离线测试才会调用额外的 Sherlock CLI。
 
-## 更新与反馈
+## Windows x64
 
-0.1 仅提供手动打开发布页、选择本地更新包、复制和导出反馈。应用不会在启动时检查新版本，也不会自行上传反馈。
+仓库的 Windows x64 工作流仅在手动触发时运行。它使用 GitHub 标准 Windows 运行器和 Node 24，按锁文件安装依赖，测试检索解析、AI 隔离、Word 文档和更新校验，再用 Electron Builder 生成当前用户安装包。测试会在临时目录安装成品、验证 x64 并启动桌面程序。界面检查使用隔离目录与合成数据，不连接真实 AI。
 
-如需独立部署，可在构建前向 `Info.plist` 添加 HTTPS 字符串 `WudengchaUpdateManifest` 和 `WudengchaFeedbackURL`。前者只在用户点击在线检查时访问，后者只是进入反馈页的链接。版本清单按以下格式返回。
-
-```json
-{
-  "release": { "version": "0.2", "build": 2 },
-  "page": "https://example.org/releases/0.2",
-  "notes": "此处填写更新内容"
-}
+```powershell
+cd Windows
+npm ci
+npm run prepare-assets
+npm test
+npm run dist
 ```
 
-示例中的版本号和地址仅说明格式。用户仍需自己下载、选择应用并确认安装。临时签名只校验包完整性，不能认证发布者身份。公开分发的签名和公证要求见 [Apple 开发者文档](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution)。
+维护者先在主分支对应的完整提交上建立 0.2 发布草稿，再手动选择 `attach`。只有校验通过的安装包可以上传到相同提交的草稿。构建任务只有仓库读取权限，上传任务不执行仓库代码，不会自动发布草稿。升级版本时同步修改应用版本、安装包文件名、测试和工作流中的目标标签。
+
+## 更新与反馈
+
+两个平台仅在用户主动检查时访问本仓库的 [GitHub Releases 最新稳定版接口](https://docs.github.com/en/rest/releases/releases#get-the-latest-release)。仅接受数字版本标签、正确的仓库与文件名、匹配的大小和 GitHub 提供的 SHA-256 摘要。哈希来自同一发布渠道，不能独立认证作者。Windows 由用户确认后启动安装向导。Mac 只读挂载磁盘映像，校验应用标识、版本和代码签名，复制并推出安装卷后提示确认安装，保留上版备份。
+
+Mac 可在构建前向 Info.plist 添加 HTTPS 字符串 `WudengchaFeedbackURL` 作为额外反馈页面。默认仅导出本机文件。Mac 临时签名不能认证发布者身份，参见 [Apple 的分发和公证说明](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution)。
+
+在 Apple 芯片 Mac 上可以对一个旧版副本和新安装包执行集成检查，源应用保持原样。若用 `--published` 替换 `--package`，会额外下载线上 Mac 安装包，与本地 DMG 进行逐字节比对。
+
+```sh
+python3 Tests/Integration/check_services.py --package "/path/to/old/雾灯查.app" "/path/to/Wudengcha-0.2-macOS-arm64.dmg"
+```

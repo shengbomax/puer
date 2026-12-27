@@ -1,0 +1,84 @@
+name: Windows x64
+on:
+  workflow_dispatch:
+    inputs:
+      attach:
+        description: Attach the verified installer to the matching 0.2 draft
+        type: boolean
+        required: true
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: wudengcha-windows-release
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.repository == 'shengbomax/wudengcha' && github.ref == 'refs/heads/main'
+    runs-on: windows-2025
+    timeout-minutes: 25
+    outputs:
+      hash: ${{ steps.installed.outputs.hash }}
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: Windows
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install locked dependencies on the hosted Windows runner
+        run: npm ci --no-audit --no-fund
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      - name: Collect licensed local assets
+        run: npm run prepare-assets
+      - name: Check search, AI boundaries, document export and updates
+        run: npm test
+      - name: Package per-user x64 installer
+        run: npm run dist
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Install and exercise the packaged desktop app offline
+        id: installed
+        run: ./tests/installed.ps1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: inputs.attach
+        with:
+          name: installer
+          path: Windows/dist/Wudengcha-0.2-Windows-x64.exe
+          retention-days: 1
+          if-no-files-found: error
+          compression-level: 0
+  attach:
+    needs: build
+    if: inputs.attach && github.repository == 'shengbomax/wudengcha' && github.ref == 'refs/heads/main'
+    runs-on: windows-2025
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: installer
+      - name: Verify the tested hash and upload to the matching draft only
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_HASH: ${{ needs.build.outputs.hash }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $package = 'Wudengcha-0.2-Windows-x64.exe'
+          $sha = (Get-FileHash -LiteralPath $package -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($sha -ne $env:EXPECTED_HASH) { throw 'Artifact hash mismatch' }
+          $drafts = @(gh api "repos/$env:GITHUB_REPOSITORY/releases" | ConvertFrom-Json | ForEach-Object { $_ } | Where-Object { $_.draft -and $_.tag_name -eq '0.2' -and $_.target_commitish -eq $env:GITHUB_SHA })
+          if ($drafts.Count -ne 1) { throw 'Expected a unique draft for this exact source revision' }
+          $id = [long]$drafts[0].id
+          $address = "https://uploads.github.com/repos/$env:GITHUB_REPOSITORY/releases/$id/assets?name=$package"
+          $asset = gh api --method POST $address -H 'Content-Type: application/octet-stream' --input $package | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or $asset.digest -ne "sha256:$sha" -or $asset.name -ne $package -or $asset.state -ne 'uploaded') { throw 'Upload verification failed' }
+          Write-Output "Verified attachment $package $sha"

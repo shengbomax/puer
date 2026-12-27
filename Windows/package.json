@@ -1,0 +1,49 @@
+{
+  "name": "wudengcha",
+  "productName": "雾灯查",
+  "version": "0.2.0",
+  "description": "多来源检索、原网页预览与可核对的云端 AI 报告",
+  "author": "shengbomax",
+  "homepage": "https://shengbomax.top/wudengcha/",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "prepare-assets": "node prepare.cjs",
+    "test": "node --test tests/*.test.cjs",
+    "dist": "electron-builder --win nsis --x64 --publish never"
+  },
+  "dependencies": {
+    "cheerio": "1.2.0",
+    "docx": "9.21.0"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "flag-icons": "7.10.0"
+  },
+  "build": {
+    "appId": "top.shengbomax.wudengcha",
+    "asar": true,
+    "files": [
+      "index.html", "style.css", "renderer.js", "art.js", "main.cjs", "preload.cjs",
+      "core.cjs", "library.cjs", "network.cjs", "analysis.cjs", "updater.cjs", "report.cjs", "assets/**"
+    ],
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "icon": "assets/Detective.png",
+      "artifactName": "Wudengcha-0.2-Windows-x64.exe",
+      "requestedExecutionLevel": "asInvoker"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": false,
+      "allowToChangeInstallationDirectory": true,
+      "createStartMenuShortcut": true,
+      "createDesktopShortcut": true,
+      "runAfterFinish": false,
+      "deleteAppDataOnUninstall": false
+    }
+  }
+}

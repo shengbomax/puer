@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; connect-src 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>雾灯查</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="art.js"></script>
+<script defer src="renderer.js"></script>
+</head>
+<body>
+<header class="bar">
+  <button class="icon" id="back" title="上次搜索" aria-label="上次搜索" disabled data-icon="back"></button>
+  <button class="icon" id="forward" title="下次搜索" aria-label="下次搜索" disabled data-icon="next"></button>
+  <button class="icon" id="home" title="搜索首页" aria-label="搜索首页" data-icon="home"></button>
+  <div class="fill"></div>
+  <button id="settings" data-icon="options">检索与隐私</button>
+  <button class="gold" id="connect" data-icon="spark">接入 AI</button>
+  <select id="activeAI" aria-label="选择已验证的 AI" hidden></select>
+  <button id="list" data-icon="tray">我的清单 <b id="count"></b></button>
+  <button id="quickUpdate" class="icon" data-icon="update" title="检查更新  Ctrl+U" aria-label="检查更新"></button>
+  <button id="feedback" data-icon="message">意见反馈</button>
+</header>
+<main>
+<section class="desk">
+  <div class="brand"><img src="assets/Detective.png" alt=""><div><h1>雾灯查</h1><span>WUDENGCHA</span></div></div>
+  <form id="searchForm" autocomplete="off">
+    <div class="searchline">
+      <span data-icon="find"></span>
+      <input type="search" id="keyword" aria-label="关键词或 HTTPS 网址" placeholder="输入关键词、用户名或 HTTPS 网址" maxlength="2048" required>
+      <button type="button" id="related" data-icon="plus" aria-expanded="false">关联词</button>
+      <button type="button" id="expand" class="gold" data-icon="spark" aria-expanded="false">辅助搜索</button>
+      <button id="go" class="primary" type="submit">搜索<span data-icon="enter"></span></button>
+    </div>
+    <div id="moreWords" class="cols" hidden>
+      <input id="word2" placeholder="关联词 2" aria-label="第二个关键词" maxlength="100">
+      <input id="word3" placeholder="关联词 3" aria-label="第三个关键词" maxlength="100">
+    </div>
+    <div id="options">
+      <section class="direction">
+        <label for="direction" data-icon="spark">AI 辅助搜索 <small>选填</small></label>
+        <textarea rows="2" id="direction" maxlength="1000" placeholder="写下已知细节或想查的方向，例如「优先找官方组织和源码，排除入门教程」。"></textarea>
+        <div class="row">
+          <button type="button" id="toggleClues" class="gold" aria-expanded="false" data-icon="down">电话、地区等</button>
+          <small data-icon="lock">直接搜索时，说明只在本机筛选</small>
+          <span class="fill"></span>
+          <button type="button" id="refine" class="subtle">AI 提炼</button>
+        </div>
+        <div id="clues" hidden>
+          <div class="row">
+            <button type="button" id="prefix" aria-label="选择国家或地区的电话区号"></button>
+            <input id="phone" type="tel" maxlength="30" aria-label="电话" placeholder="电话号码">
+            <input id="place" maxlength="60" aria-label="地区" placeholder="地区">
+          </div>
+          <div class="cols">
+            <input id="organization" maxlength="60" aria-label="机构" placeholder="学校、公司或机构">
+            <input id="exclude" maxlength="180" aria-label="排除词" placeholder="排除词，用空格分隔">
+          </div>
+          <small>这些栏位只在本机比对标题和摘要，不向搜索服务或 AI 发送。</small>
+        </div>
+        <div class="row" id="suggestion" hidden>
+          <label for="qualifier">辅助词</label><input id="qualifier" maxlength="70">
+          <button type="button" id="clearSuggestion">移除</button>
+        </div>
+        <small id="sendNote" hidden>回车后把上方辅助词和关键词一起发送给公开搜索引擎，GitHub 仅接收关键词。</small>
+      </section>
+      <div id="engines"></div>
+      <p id="homeNote">Sherlock 优先匹配主页　·　回车搜索所选来源</p>
+    </div>
+  </form>
+</section>
+<section id="results" hidden>
+  <aside>
+    <div id="filters"></div>
+    <div class="row actions"><button id="profiles">仅主页</button><button id="all">显示全部</button><button id="sourceInfo">来源状态</button></div>
+    <div id="hits"></div>
+    <div class="row actions bottom"><button id="collect" data-icon="tray">加入清单</button><button id="analysis" class="primary" data-icon="report">AI 报告</button><button id="previousReport" hidden>查看报告</button></div>
+  </aside>
+  <section class="reader">
+    <div class="row address"><span data-icon="globe"></span><span id="previewURL">网页预览</span><button id="external" disabled data-icon="open">用浏览器打开</button></div>
+    <div id="preview"><div id="previewHint"><span data-icon="reader"></span><h2>从左侧选择一条结果</h2><p>原网页将在这里打开，目标网站可获知你的访问。</p></div></div>
+  </section>
+</section>
+</main>
+<footer>
+  <button id="import" data-icon="folder">导入文件</button>
+  <button id="paste" data-icon="copy">粘贴链接</button>
+  <button id="guide" data-icon="book">使用指南</button>
+  <button id="update" data-icon="update">检查更新</button>
+  <span id="version"></span>
+</footer>
+
+<dialog id="aiDialog" aria-label="接入 AI">
+  <section id="choice">
+    <div class="row"><img class="badge" src="assets/Detective.png" alt=""><div><h2 id="welcome">欢迎使用雾灯查</h2><p>选择云端服务，按提示接入。可验证多个 AI，搜索时随时切换。</p></div></div>
+    <div id="brands"></div>
+    <div id="connectedList"></div>
+    <div class="dialogFoot"><small data-icon="lock">直接搜索无需 AI，自动分析需另行同意。</small><button id="skip">暂不接入，直接搜索</button></div>
+  </section>
+  <section id="setup" hidden>
+    <div class="row"><button id="pickAgain" data-icon="back">选择其他 AI</button><div class="fill"></div><h2 id="serviceTitle"></h2></div>
+    <form id="aiForm" autocomplete="off">
+      <label id="harnessOption" hidden><input type="checkbox" id="harness"> 使用电脑中的 DeepSeek Harness</label>
+      <p id="serviceHelp"></p>
+      <button type="button" id="portal" data-icon="open">打开官方控制台</button>
+      <div id="credentials" class="stack">
+        <label id="baseRow" hidden>兼容接口<input type="url" id="base" placeholder="https://example.org/v1"></label>
+        <div id="workspaceRow" class="cols" hidden><label>工作空间 ID<input id="workspace" maxlength="64"></label><label>地域<select id="region"><option value="cn-beijing">北京</option><option value="ap-southeast-1">新加坡</option><option value="us-east-1">弗吉尼亚</option><option value="ap-northeast-1">东京</option></select></label></div>
+        <label>模型 ID<input id="model" placeholder="复制控制台提供的模型 ID" maxlength="180"></label>
+        <label>API 密钥<input type="password" id="apiKey" placeholder="本次运行有效，请勿填写账号密码" autocomplete="new-password"></label>
+      </div>
+      <div class="dialogFoot"><small>只发送固定验证短句，可能消耗额度。<br>客户端订阅与 API 额度可能分开计费。</small><button type="submit" class="primary">验证并连接</button></div>
+    </form>
+  </section>
+  <section id="connected" hidden>
+    <h2 id="successLabel">已验证连接</h2>
+    <p>可在顶部选择这次运行中已验证的服务，退出时清除连接密钥。</p>
+    <label><input id="auto" type="checkbox"> 搜索完成后，自动分析公开结果</label>
+    <div class="dialogFoot"><button id="addAI">继续接入其他 AI</button><button class="primary" id="doneAI">开始搜索</button></div>
+  </section>
+</dialog>
+<dialog id="prefs" aria-label="检索与隐私">
+  <h2>检索与隐私</h2>
+  <label><input type="checkbox" id="exact" checked> 查询完整关键词</label>
+  <p>仅勾选的公开来源会收到检索词。访问原网页时，目标网站也会收到请求。搜索历史只保留在当前窗口。</p>
+  <form id="config" autocomplete="off">
+    <label>OpenAlex 密钥（可选）<input id="alexKey" type="password" placeholder="只用于 api.openalex.org"></label>
+    <div id="services"></div>
+    <p>Khoj 和 Monica 接收原关键词，私人内容只在本机显示。Presidio 接收公开标题、摘要，脱敏失败时暂停分析。令牌只在本次运行中保留。</p>
+    <div class="dialogFoot"><button type="button" data-close>关闭</button><button type="submit" class="primary">应用设置</button></div>
+  </form>
+</dialog>
+<dialog id="countries"><h2>电话区号</h2><input id="countryFilter" aria-label="筛选区号" placeholder="输入国家、地区或拨号代码"><div id="countryList"></div><button data-close>关闭</button></dialog>
+<dialog id="statusDialog"><h2>检索来源</h2><div id="statuses"></div><button data-close>关闭</button></dialog>
+<dialog id="listDialog">
+  <h2>我的清单</h2><p>清单保留在本次运行中，退出前请导出 CSV。清单内容不会用于 AI 分析。</p>
+  <input id="filterList" placeholder="按名称、链接或状态筛选" aria-label="筛选清单">
+  <div id="records"></div>
+  <div class="dialogFoot"><button data-close>关闭</button><button id="saveList" class="primary">导出 CSV</button></div>
+</dialog>
+<dialog id="pasteDialog">
+  <h2>粘贴公开链接</h2><p>每行一条 HTTPS 链接，导入时不访问原网页。</p>
+  <textarea rows="7" id="links" placeholder="https://github.com/swiftlang"></textarea>
+  <div class="dialogFoot"><button data-close>取消</button><button id="pasteAdd" class="primary">导入清单</button></div>
+</dialog>
+<dialog id="reportDialog"><h2>公开检索报告</h2><p id="provider"></p><article id="reportBody"></article><div id="references"></div><div class="dialogFoot"><button data-close>关闭</button><button id="export" class="primary">导出 Word</button></div></dialog>
+<dialog id="feedbackDialog"><h2>意见反馈</h2><p>只导出你填写的内容和版本号，不会自动发送。请勿包含密钥或个人隐私。</p><textarea id="feedbackText" rows="7" maxlength="5000" placeholder="哪里不方便？写下操作步骤和希望的改进。"></textarea><div class="dialogFoot"><button data-close>关闭</button><button id="exportFeedback" class="primary">导出反馈</button></div></dialog>
+<dialog id="updateDialog">
+  <div class="row"><img class="badge" src="assets/Detective.png" alt=""><div><h2>检查更新</h2><p id="installed"></p></div></div>
+  <h3 id="updateStatus" role="status">正在检查 GitHub 稳定版…</h3>
+  <progress id="downloadProgress" max="100" hidden></progress>
+  <p>仅在主动检查时访问 GitHub。核对文件大小和 SHA-256 后，请你确认是否安装。</p>
+  <div class="dialogFoot"><button id="releases">打开发布页</button><button id="closeUpdate">关闭</button><button id="install" class="primary" hidden>下载并核验</button></div>
+</dialog>
+<dialog id="help">
+  <h2>使用指南</h2>
+  <h3>输入关键词，按回车</h3><p>点「关联词」可再添加两个词，每个词分别搜索。Sherlock 只匹配已返回的公开链接，不能据同名判断身份。</p>
+  <h3>把说明用在合适的地方</h3><p>直接搜索时方向只参与本机排序。点击「AI 提炼」并确认后，关键词和辅助说明才交给所选服务。检查并编辑辅助词后再搜索。</p>
+  <h3>选择来源，核对报告</h3><p>点击标题查看原网页。勾选左侧条目再点「AI 报告」，未勾选时使用可见结果。报告只依据公开摘要，请按编号核对原文。</p>
+  <p>Ctrl+L 聚焦搜索　Ctrl+, 接入 AI　Ctrl+S 保存清单　Ctrl+U 检查更新</p>
+  <button data-close>关闭</button>
+</dialog>
+<dialog id="busy" aria-live="polite">
+  <div class="row"><div id="detective"></div><div class="fill"><h2 id="stage"></h2><p id="progressNote"></p><progress id="progress" max="100"></progress><span id="percent"></span></div></div>
+  <button id="stop">停止</button>
+</dialog>
+<div id="message" role="status" hidden></div>
+</body></html>

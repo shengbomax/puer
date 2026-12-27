@@ -1,0 +1,331 @@
+'use strict'
+const {app,BrowserWindow,WebContentsView,session,dialog,shell,ipcMain,Menu}=require('electron')
+const fs=require('node:fs')
+const path=require('node:path')
+const os=require('node:os')
+const {pathToFileURL}=require('node:url')
+const {spawn}=require('node:child_process')
+const {clean,terms,normalizedQuery,publicUrl,combine,names,toCSV,result}=require('./core.cjs')
+const {configure,search}=require('./network.cjs')
+const {portals,harnessPath,Connections,verification}=require('./analysis.cjs')
+const {Library,importList}=require('./library.cjs')
+const updater=require('./updater.cjs')
+
+const testing=process.argv.includes('--verify-ui')
+if(testing) {
+  app.setPath('userData',fs.mkdtempSync(path.join(os.tmpdir(),'WudengchaQA-')))
+  app.disableHardwareAcceleration()
+}
+const version=app.getVersion().replace(/^(\d+\.\d+)\.0$/,'$1')
+const entry=pathToFileURL(path.join(__dirname,'index.html')).href
+const assets=path.join(__dirname,'assets')
+const templates=require('./assets/templates.json'),codes=require('./assets/CallingCodes.json')
+const library=new Library()
+const cloud=new Connections(testing ? async(_cfg,prompt)=>prompt===verification?'WUDENGCHA_OK':'检索结果可供核对 [1]' : undefined)
+const firstVisit=path.join(app.getPath('userData'),'welcome-v1')
+let main,preview,current=null,selected='',job=null,config={},offer=null,lastReport=null,forceClose=false
+let rows=[],past=[],future=[],pageData=null
+const notify=value=>{if(main&&!main.isDestroyed())main.webContents.send('desk:notice',value)}
+const running=()=>{if(job)throw Error('请先停止当前任务。')}
+const checked=ids=>rows.filter(r=>Array.isArray(ids)&&ids.includes(r.id))
+function on(name,handler) {
+  ipcMain.handle('desk:'+name,async(event,data)=>{
+    if(event.sender!==main.webContents || !event.senderFrame || event.senderFrame!==main.webContents.mainFrame || event.senderFrame.url!==entry) return {ok:false,note:'已拒绝来自网页的请求。'}
+    try {return {ok:true,value:await handler(data)}}
+    catch(err){
+      const message=String(err.message||'')
+      return {ok:false,note:/^[\u3400-\u9fff]|^(?:GitHub|DeepSeek|Monica|Presidio|OpenAlex) /.test(message)?clean(message,240):'操作未完成，请核对配置并重试。'}
+    }
+  })
+}
+async function task(kind,run) {
+  running()
+  const controller=new AbortController()
+  job={controller,kind}
+  try {
+    const data=await run(controller.signal)
+    if(controller.signal.aborted) throw Error('已停止。')
+    return data
+  } finally {if(job?.controller===controller)job=null}
+}
+function approve(title,detail,button) {
+  return testing || dialog.showMessageBoxSync(main,{type:'question',message:title,detail,
+    buttons:['取消',button],defaultId:0,cancelId:0,noLink:true})===1
+}
+async function saveAs(name,ext,data) {
+  const {filePath,canceled}=await dialog.showSaveDialog(main,{defaultPath:name+'.'+ext,
+    filters:[{name:ext.toUpperCase(),extensions:[ext]}]})
+  if(canceled || !filePath)return false
+  if(path.extname(filePath).toLowerCase()!=='.'+ext)throw Error('请保留文件扩展名。')
+  await fs.promises.writeFile(filePath,data)
+  return true
+}
+function bounds(rect) {
+  if(!preview||!rect)return
+  const [w,h]=main.getContentSize()
+  const {x,y,width,height}=rect
+  if (![x,y,width,height].every(Number.isFinite) || x<230||y<65||width<50||height<50||x+width>w+2||y+height>h+2) {
+    preview.setVisible(false)
+    return
+  }
+  preview.setBounds({x:Math.round(x),y:Math.round(y),width:Math.floor(width),height:Math.floor(height)})
+  preview.setVisible(true)
+}
+function closePreview() {
+  if(!preview)return
+  main.contentView.removeChildView(preview)
+  if(!preview.webContents.isDestroyed())preview.webContents.close({waitForBeforeUnload:false})
+  preview=null
+}
+function pick(id) {
+  const row=rows.find(r=>r.id===id) || library.items.get(id)
+  if(!row || !publicUrl(row.url))throw Error('请选中一条可访问的公开记录。')
+  return row
+}
+function showPreview({id,rect}) {
+  const record=pick(id)
+  closePreview()
+  const view=new WebContentsView({webPreferences:{partition:'wudengcha-web',sandbox:true,contextIsolation:true,nodeIntegration:false,
+    webSecurity:true,allowRunningInsecureContent:false,webviewTag:false,disableDialogs:true,devTools:false,autoplayPolicy:'user-gesture-required'}})
+  preview=view
+  main.contentView.addChildView(view)
+  bounds(rect)
+  const wc=view.webContents
+  wc.setWindowOpenHandler(()=>({action:'deny'}))
+  const check=(event,url)=>{if(!publicUrl(event.url||url))event.preventDefault()}
+  wc.on('will-navigate',check)
+  wc.on('will-redirect',check)
+  wc.on('will-attach-webview',event=>event.preventDefault())
+  wc.on('will-prevent-unload',event=>event.preventDefault())
+  wc.on('did-navigate',(_,url)=>{if(view===preview && publicUrl(url))notify({type:'loaded',url,id})})
+  wc.on('did-fail-load',(_,code,_desc,_url,isMain)=>{
+    if(isMain && code!==-3 && view===preview){closePreview();notify({type:'unavailable',id})}
+  })
+  if(testing) {
+    view.setVisible(false)
+    return {title:record.title,url:record.url}
+  }
+  wc.loadURL(record.url).catch(()=>{if(view===preview){closePreview();notify({type:'unavailable',id})}})
+  return {title:record.title,url:record.url}
+}
+function configureWeb() {
+  const web=session.fromPartition('wudengcha-web')
+  web.setPermissionRequestHandler((_wc,_permission,callback)=>callback(false))
+  web.setPermissionCheckHandler(()=>false)
+  web.setDevicePermissionHandler(()=>false)
+  web.setDisplayMediaRequestHandler((_request,callback)=>callback({}))
+  web.on('will-download',event=>event.preventDefault())
+  web.webRequest.onBeforeRequest((details,callback)=>{
+    const u=publicUrl(details.url)
+    callback({cancel:!u})
+  })
+}
+function snapshot(data) {
+  const {privateRows,...publicData}=data
+  return {...publicData,privateRows:[]}
+}
+function show(data) {
+  closePreview()
+  rows=data.rows;pageData=data
+  return {...data,back:!!past.length,forward:!!future.length}
+}
+function fakeResults(query) {
+  const rows=query.words.map((word,i)=>result({url:'https://github.com/'+word,
+    title:word,snippet:'公开检索样例 '+String(i+1)},'github',word,templates))
+  return {rows:combine(rows,query),privateRows:[],status:[{source:'示例',word:'',message:'测试',ok:true}]}
+}
+function activateHandlers() {
+  on('start',()=>({version,first:!fs.existsSync(firstVisit),codes,names,templates:templates.length,harness:!!harnessPath(),testing}))
+  on('agree',async()=>{await fs.promises.mkdir(app.getPath('userData'),{recursive:true});await fs.promises.writeFile(firstVisit,'1')})
+  on('cancel',()=>{job?.controller.abort()})
+  on('history',direction=>{
+    running()
+    const from=direction==='back'?past:future,to=direction==='back'?future:past
+    if(!from.length)throw Error('没有更多历史记录。')
+    if(pageData)to.push(snapshot(pageData))
+    return show(from.pop())
+  })
+  on('search',input=>task('search',async signal=>{
+    const raw=String(input.words?.[0]||'').trim()
+    let data
+    if(/^https:\/\//i.test(raw) && input.words.slice(1).every(v=>!v)) {
+      const url=publicUrl(raw)
+      if (!url)throw Error('只支持无账号、无端口的公开 HTTPS 地址。')
+      data={rows:[{id:'address',title:url.hostname,url:url.href,kind:'直接预览',engines:[],words:[],snippet:'',direct:true}],privateRows:[],status:[],words:[raw]}
+    } else {
+      const query=normalizedQuery(input)
+      const response=testing?fakeResults(query):await search(query,templates,config,signal,p=>notify({type:'search',...p}))
+      data={...response,words:query.words}
+    }
+    signal.throwIfAborted()
+    if(pageData){past.push(snapshot(pageData));if(past.length>12)past.shift()}
+    future=[]
+    return show(data)
+  }))
+  on('preview',showPreview)
+  on('hide',()=>{closePreview()})
+  on('bounds',bounds)
+  on('openPage',id=>{const row=pick(id);if(!testing)return shell.openExternal(row.url)})
+  on('portal',brand=>{if(!testing && Object.hasOwn(portals,brand))return shell.openExternal(portals[brand])})
+  on('openHarness',async()=>{
+    const tool=harnessPath()
+    if(!tool || await shell.openPath(tool.exe))throw Error('请手动打开官方 DeepSeek Harness 客户端，或切换到 API。')
+  })
+  on('verify',input=>task('ai',async signal=>{
+    const value=await cloud.verify(input,signal);selected=value.id;return value
+  }))
+  on('select',id=>{running();if(id)cloud.get(id);selected=id;return cloud.authorize('')})
+  on('disconnect',id=>{running();if(selected===id)selected='';return cloud.disconnect(id)})
+  on('automatic',enabled=>{
+    running()
+    if(!enabled)return cloud.authorize('')
+    const target=cloud.get(selected).label
+    if(!approve('本次运行自动交给 '+target+' 分析？','每次搜索后发送最多 20 条公开标题、摘要、来源和去参数网址。可能消耗额度。私人来源、清单与本机线索不参与。切换服务或退出时关闭。','同意并启用'))return cloud.list()
+    return cloud.authorize(selected)
+  })
+  on('suggest',input=>task('ai',async signal=>{
+    const words=terms(input.words),target=cloud.get(selected)
+    if(!approve('交给 '+target.label+' 提炼检索词？','发送关键词和辅助说明。请确保说明里没有隐私。提炼可能消耗额度，确认辅助词后才会用于联网搜索。','提炼'))return ''
+    return cloud.suggest(selected,words,input.direction,signal)
+  }))
+  on('configure',input=>{running();config=configure(input);return {hasPrivate:!!(config.monica||config.khoj),redacting:!!config.presidio}})
+  on('report',input=>task('ai',async signal=>{
+    const automatic=input.automatic===true
+    const entries=(automatic?rows.filter(r=>!r.excluded):checked(input.ids)).filter(r=>!r.direct).slice(0,20)
+    if(!entries.length)throw Error('请先搜索并选择公开来源。')
+    const target=cloud.get(selected)
+    if(!automatic && !approve('交给 '+target.label+' 分析？','发送 '+entries.length+' 条公开标题、摘要、来源和去参数网址。不会附带网页全文、清单、私人来源、电话或地区。可能消耗额度。','生成报告'))return null
+    lastReport=await cloud.report(selected,entries,config,signal,automatic)
+    return lastReport
+  }))
+  on('exportDoc',async()=>{
+    if(!lastReport)throw Error('请先生成报告。')
+    return saveAs('雾灯查公开检索报告','docx',await require('./report.cjs').doc(lastReport))
+  })
+  on('library',data=>{
+    if(data?.add)library.add(checked(data.add))
+    return library.list()
+  })
+  on('mark',({id,review})=>{library.change(id,review);return library.list()})
+  on('remove',id=>{library.remove(id);return library.list()})
+  on('importList',async input=>{
+    let data=input?.text
+    if(!data){
+      const r=await dialog.showOpenDialog(main,{properties:['openFile'],filters:[{name:'清单或网址',extensions:['csv','txt']}]})
+      if(r.canceled)return null
+      if((await fs.promises.stat(r.filePaths[0])).size>5000000)throw Error('请选择小于 5 MB 的文件。')
+      data=await fs.promises.readFile(r.filePaths[0],'utf8')
+    }
+    if(typeof data!=='string'||data.length>5000000)throw Error('内容过长。')
+    const entries=importList(data)
+    if(!entries.length)throw Error('未找到可导入的公开 HTTPS 链接。')
+    const added=library.add(entries)
+    return {...library.list(),added}
+  })
+  on('save',async()=>{
+    if(!library.items.size)throw Error('清单还是空的。')
+    if(await saveAs('雾灯查清单','csv',toCSV(library.list().rows)))library.dirty=false
+    return library.list()
+  })
+  on('feedback',async input=>{
+    const note=String(input||'').trim()
+    if(!note||note.length>5000)throw Error('请填写 1 至 5000 字。')
+    return saveAs('雾灯查反馈','txt','\uFEFF雾灯查 '+version+' · Windows\n\n'+note+'\n')
+  })
+  on('update',()=>task('update',async signal=>{
+    offer=null
+    offer=testing?{version,available:false}:await updater.latest(version,signal)
+    return {version:offer.version,available:offer.available,size:offer.size}
+  }))
+  on('install',()=>task('update',async signal=>{
+    if(!offer?.available||testing)throw Error('请重新检查更新。')
+    if(library.dirty)throw Error('请先保存清单，再进行安装。')
+    const pkg=await updater.download(offer,app.getPath('temp'),signal,percent=>notify({type:'download',percent}))
+    let started=false
+    try {
+      if(!approve('退出并安装雾灯查 '+offer.version+'？','已核对 GitHub 发布路径、文件大小和 SHA-256。此安装包没有代码签名，请确认来源。未导出的报告会丢失。','退出并安装'))return false
+      if(!await updater.verifyFile(pkg.file,offer))throw Error('安装包已变化，更新已停止。')
+      signal.throwIfAborted()
+      const installer=spawn(pkg.file,[],{detached:true,stdio:'ignore',shell:false})
+      await new Promise((ok,fail)=>{installer.once('spawn',ok);installer.once('error',fail)})
+      installer.unref();started=true;forceClose=true;app.quit()
+      return true
+    } finally {
+      if(!started)await fs.promises.rm(pkg.folder,{recursive:true,force:true}).catch(()=>{})
+    }
+  }))
+  on('releases',()=>{if(!testing)return shell.openExternal(updater.releases)})
+}
+
+async function smoke() {
+  const run=code=>main.webContents.executeJavaScript(code,true)
+  const assert=require('node:assert/strict')
+  const checks=[]
+  async function waitFor(code,name) {
+    for(let i=0;i<90;i++){
+      if(await run(code)){checks.push(name);return}
+      await new Promise(resolve=>setTimeout(resolve,100))
+    }
+    throw Error(name)
+  }
+  await waitFor("document.querySelector('#aiDialog').open && document.querySelectorAll('[data-brand]').length>=5",'first-run')
+  await run("document.querySelector('#skip').click()")
+  await waitFor("!document.querySelector('#aiDialog').open",'skip')
+  await run("document.querySelector('#keyword').value='swiftlang';document.querySelector('#searchForm').requestSubmit()")
+  await waitFor("document.querySelectorAll('.hit').length===1",'keyword-only')
+  await run("document.querySelector('#related').click();document.querySelector('#word2').value='Swift';document.querySelector('#word3').value='SwiftUI';document.querySelector('#searchForm').requestSubmit()")
+  await waitFor("document.querySelectorAll('.hit').length===3",'multi-term')
+  await run("document.querySelector('.hit .rowTitle').click()")
+  await waitFor("document.querySelector('#previewURL').textContent.includes('github.com')",'preview-intent')
+  await run("document.querySelector('.hit input[type=checkbox]').click();document.querySelector('#collect').click()")
+  await waitFor("document.querySelector('#count').textContent.includes('1')",'save-to-list')
+  await run("document.querySelector('#connect').click();document.querySelector('[data-brand=deepseek]').click();document.querySelector('#model').value='test';document.querySelector('#apiKey').value='fixture';document.querySelector('#aiForm').requestSubmit()")
+  await waitFor("document.querySelector('#connected').hidden===false",'simulated-deepseek')
+  await run("document.querySelector('#doneAI').click();document.querySelector('#analysis').click()")
+  await waitFor("document.querySelector('#reportBody').textContent.includes('[1]')",'report')
+  await run("document.querySelector('#reportDialog').close();document.querySelector('#quickUpdate').click()")
+  await waitFor("document.querySelector('#updateStatus').textContent.includes('最新')",'update-intent')
+  const safe=await run("typeof process==='undefined' && typeof require==='undefined' && typeof window.desk.search==='function'")
+  assert.ok(safe);checks.push('renderer-isolation')
+  assert.ok(templates.length>=400 && Object.keys(codes).length>=240)
+  assert.equal(app.isPackaged,true)
+  checks.push('packaged-resources')
+  const file=path.join(os.tmpdir(),'Wudengcha-verification-'+process.pid+'.json')
+  fs.writeFileSync(file,JSON.stringify({version,checks,arch:process.arch,platform:process.platform}),{flag:'wx'})
+  app.exit(0)
+}
+function createWindow() {
+  Menu.setApplicationMenu(null)
+  main=new BrowserWindow({width:1280,height:820,minWidth:960,minHeight:670,show:!testing,backgroundColor:'#111b1b',
+    title:'雾灯查',icon:path.join(assets,'Detective.png'),autoHideMenuBar:true,
+    webPreferences:{preload:path.join(__dirname,'preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false,
+      webSecurity:true,devTools:false,webviewTag:false,backgroundThrottling:!testing,spellcheck:false}})
+  const wc=main.webContents
+  wc.setWindowOpenHandler(()=>({action:'deny'}))
+  for(const event of ['will-navigate','will-redirect','will-attach-webview'])wc.on(event,e=>e.preventDefault())
+  wc.session.setPermissionRequestHandler((_wc,_p,done)=>done(false))
+  wc.session.setPermissionCheckHandler(()=>false)
+  wc.session.on('will-download',e=>e.preventDefault())
+  wc.on('before-input-event',(event,input)=>{
+    if(input.type==='keyDown'&&input.control&&!input.alt&&['u','l',',','s'].includes(input.key.toLowerCase())) {
+      event.preventDefault();notify({type:'key',key:input.key.toLowerCase()})
+    }
+  })
+  main.on('close',event=>{
+    if(!testing&&!forceClose&&(library.dirty||job||lastReport)&&!approve('确定退出雾灯查？','当前任务将停止，未导出的清单与报告会丢失。','退出')){event.preventDefault();return}
+    job?.controller.abort();closePreview()
+  })
+  main.on('closed',()=>{main=null})
+  if(testing){
+    setTimeout(()=>app.exit(12),75000).unref()
+    wc.once('did-finish-load',()=>smoke().catch(error=>{console.error('Smoke failed:',clean(error.message,115));app.exit(11)}))
+  }
+  main.loadFile(path.join(__dirname,'index.html')).catch(()=>app.exit(13))
+}
+if(!testing && !app.requestSingleInstanceLock())app.quit()
+else {
+  app.on('second-instance',()=>{if(main){if(main.isMinimized())main.restore();main.focus()}})
+  app.on('login',(event,_wc,_details,_auth,callback)=>{event.preventDefault();callback()})
+  app.on('window-all-closed',()=>app.quit())
+  app.whenReady().then(()=>{configureWeb();activateHandlers();createWindow()}).catch(()=>app.exit(10))
+}

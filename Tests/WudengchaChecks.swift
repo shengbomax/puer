@@ -222,7 +222,8 @@ private func sampleHits(_ request:SearchRequest) -> [WebHit] {
 }
 
 @MainActor func checkWudengcha() async {
-    precondition(AppRelease.current==AppRelease(version:"0.1",build:1) && Bundle.main.bundleIdentifier=="app.wudengcha.mac")
+    precondition(AppRelease.current==AppRelease(version:"0.2",build:2) && Bundle.main.bundleIdentifier=="app.wudengcha.mac")
+    await checkUpgradePaths()
     checkChineseSources()
     let results=await checkMultiSearch()
     await checkProviders(results)

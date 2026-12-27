@@ -243,7 +243,7 @@ struct SearchBrowser: View {
         .sheet(item:$support) { page in
             switch page {
             case .feedback:FeedbackSheet(draft:$feedback)
-            case .update:UpdateSheet()
+            case .update:UpdateSheet(allowRestart:!desk.dirty && !desk.busy && !analysis.busy && !analysis.hasReport && !model.running && !self.page)
             }
         }
         .onChange(of:model.revision) { _,value in
@@ -355,6 +355,9 @@ struct SearchBrowser: View {
                 }.buttonStyle(.borderedProminent).controlSize(.large)
                     .help("分析勾选项，未勾选时分析可见结果  ⇧⌘R")
                     .disabled((model.visible.isEmpty || model.address != nil) && !analysis.hasReport && !analysis.busy)
+            }
+            if page {
+                ToolbarIcon("arrow.triangle.2.circlepath","检查更新  ⌘U"){support = .update}
             }
             Menu {
                 Button("登录或接入 AI…"){showAI()}

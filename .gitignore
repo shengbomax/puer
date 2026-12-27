@@ -11,3 +11,7 @@ xcuserdata/
 .env.*
 __pycache__/
 *.pyc
+
+/Windows/node_modules/
+/Windows/assets/
+/Windows/dist/

@@ -31,31 +31,6 @@ enum Distribution {
               let url=URL(string:value),PreviewURL.permits(url),url.query == nil, url.fragment == nil else {return nil}
         return url
     }
-    struct Manifest: Decodable {
-        let release:AppRelease
-        let page:URL
-        let notes:String
-    }
-    static func check(_ address:URL) async throws -> Manifest {
-        guard PreviewURL.permits(address) else {throw AIError("更新地址无效。")}
-        let config=URLSessionConfiguration.ephemeral
-        config.urlCache=nil;config.urlCredentialStorage=nil;config.httpCookieStorage=nil
-        config.timeoutIntervalForResource=16
-        let session=URLSession(configuration:config,delegate:NoRedirect(),delegateQueue:nil)
-        defer {session.invalidateAndCancel()}
-        let (stream,response)=try await session.bytes(from:address)
-        guard (response as? HTTPURLResponse)?.statusCode==200 else {throw AIError("无法连接到更新服务。")}
-        var body=Data()
-        for try await byte in stream {
-            if body.count>=64_000 {throw AIError("版本清单过大。")}
-            body.append(byte)
-        }
-        let value=try JSONDecoder().decode(Manifest.self,from:body)
-        guard value.release.valid,PreviewURL.permits(value.page),value.notes.count<4000 else {
-            throw AIError("版本清单无效。")
-        }
-        return value
-    }
 }
 
 struct LocalUpgrade: Equatable {
@@ -141,88 +116,179 @@ struct LocalUpgrade: Equatable {
     }
 }
 
-struct UpdateSheet:View {
-    @Environment(\.dismiss) private var dismiss
-    @State private var selected:LocalUpgrade?
-    @State private var note=""
-    @State private var confirm=false
-    @State private var backup:URL?
-    @State private var offer: Distribution.Manifest?
-    @State private var checking=false
-    private let remote=Distribution.configured("WudengchaUpdateManifest")
-    var body:some View {
-        VStack(alignment:.leading,spacing:16) {
-            HStack(spacing:12) {
-                Image(nsImage:NSApp.applicationIconImage).resizable().frame(width:62,height:62)
-                VStack(alignment:.leading,spacing:4) {
-                    Text("检查更新").font(.title2.bold())
-                    Text("雾灯查  \(AppRelease.current.label)").foregroundStyle(.secondary)
-                }
-            }
-            Divider()
-            if let backup {
-                Text("新版已安装。保存清单后退出，再次打开雾灯查即可使用。")
-                Button("显示旧版备份"){NSWorkspace.shared.activateFileViewerSelecting([backup])}
-            } else {
-                if let remote {
-                    Button(checking ? "正在检查…":"检查在线版本") {
-                        checking=true
-                        Task {
-                            defer {checking=false}
-                            do {
-                                let result=try await Distribution.check(remote)
-                                if result.release.newer(than:.current) {offer=result;note=""}
-                                else {offer=nil;note="当前已是最新版本。"}
-                            } catch {note="无法检查在线版本，可使用本地更新包。"}
-                        }
-                    }.disabled(checking)
-                    if let offer {
-                        Link("前往 \(offer.release.label) 发布页",destination:offer.page)
-                        Text(verbatim:offer.notes).lineLimit(5)
-                    }
-                } else {
-                    Text("本地更新").font(.headline)
-                    Text("选择新版「雾灯查.app」。安装前会检查版本和签名，并保留旧版备份。此处只安装本地文件。")
-                        .fixedSize(horizontal:false,vertical:true).foregroundStyle(.secondary)
-                    Link("在 GitHub 查看已发布版本 ↗",destination:URL(string:"https://github.com/shengbomax/wudengcha/releases")!)
-                }
-                if let selected {
-                    Text("可更新至 \(selected.release.label)").font(.headline)
-                    Text(verbatim:selected.source.path).lineLimit(2).truncationMode(.middle).textSelection(.enabled)
-                    if selected.team==nil {Text("本机临时签名只能校验完整性，无法验证作者。请仅使用可信来源。").foregroundStyle(.orange)}
-                }
-            }
-            if !note.isEmpty {Text(note).fixedSize(horizontal:false,vertical:true).textSelection(.enabled)}
-            Divider()
-            HStack {
-                if backup == nil {Button("选择新版应用…"){choose()}}
-                Spacer()
-                Button("关闭"){dismiss()}.keyboardShortcut(.cancelAction)
-                if selected != nil && backup==nil {Button("安装更新…"){confirm=true}.buttonStyle(.borderedProminent)}
-            }.controlSize(.large)
-        }.padding(26).frame(width:480).tint(teal)
-            .alert("替换当前应用并备份旧版？",isPresented:$confirm) {
-                Button("取消",role:.cancel){}
-                Button("确认安装") {
-                    do {backup=try selected?.install(over:Bundle.main.bundleURL);note=""}
-                    catch {note=error.localizedDescription}
-                }
-            } message:{Text("将替换 \(Bundle.main.bundlePath)。请确认新版来自可信来源。更新后需手动重新打开。")}
+@MainActor private final class UpdateModel:ObservableObject {
+    @Published var offer:PublishedUpdate?
+    @Published var selected:LocalUpgrade?
+    @Published var backup:URL?
+    @Published var message=""
+    @Published var action=""
+    @Published var progress=0.0
+    @Published var ready=false
+    private var staged:StagedUpdate?
+    private var job:Task<Void,Never>?
+    var busy:Bool {!action.isEmpty}
+    var downloaded:Bool {staged != nil}
+    func stop() {
+        job?.cancel()
+        job=nil
+        action=""
+        staged=nil
+        selected=nil
     }
-    private func choose() {
+    func check() {
+        guard !busy,backup==nil else {return}
+        stop();offer=nil;ready=false;message="";action="正在检查 GitHub 稳定版…"
+        job=Task {
+            do {
+                let published=try await PublishedUpdate.latest()
+                try Task.checkCancellation()
+                if published.newer {offer=published}
+                else {ready=true;message="当前已是最新版本。"}
+            } catch {
+                guard !Task.isCancelled else {return}
+                message=(error as? AIError)?.message ?? "未能连接 GitHub，请稍后重试。也可以选择本地应用。"
+            }
+            action="";job=nil
+        }
+    }
+    func download() {
+        guard !busy,let offer else {return}
+        message="";progress=0;action="正在下载 \(offer.version)"
+        job=Task {
+            do {
+                let data=try await offer.download { [self] value in
+                    Task {@MainActor in self.progress=value}
+                }
+                try Task.checkCancellation()
+                action="正在核验安装包与应用签名…"
+                let stage=Task.detached(priority:.userInitiated) {
+                    try StagedUpdate.unpack(data,from:offer,over:Bundle.main.bundleURL)
+                }
+                let result=try await withTaskCancellationHandler(operation:{try await stage.value},onCancel:{stage.cancel()})
+                try Task.checkCancellation()
+                staged=result;selected=result.candidate
+            } catch {
+                guard !Task.isCancelled else {return}
+                message=(error as? AIError)?.message ?? "下载或验证失败，当前应用未变。请重试或打开发布页。"
+            }
+            action="";job=nil
+        }
+    }
+    func choose() {
         let p=NSOpenPanel()
         p.allowedContentTypes=[.applicationBundle]
-        p.allowsMultipleSelection=false
-        p.canChooseDirectories=false
-        guard p.runModal() == .OK,let url=p.url else {return}
-        selected=nil
+        p.allowsMultipleSelection=false;p.canChooseDirectories=false
+        guard !busy,p.runModal() == .OK,let url=p.url else {return}
+        stop();ready=false
         do {
             let value=try LocalUpgrade.inspect(url)
             try value.validate(against:LocalUpgrade.inspect(Bundle.main.bundleURL))
-            selected=value; note=""
-        } catch {note=error.localizedDescription}
+            selected=value;message=""
+        } catch {message=error.localizedDescription}
+    }
+    func install() {
+        guard let selected,!busy,backup==nil else {return}
+        do {
+            backup=try selected.install(over:Bundle.main.bundleURL)
+            stop();message=""
+        } catch {
+            message=(error as? AIError)?.message ?? "无法替换当前位置的应用。请在可写的「应用程序」目录中安装。"
+        }
     }
 }
+
+struct UpdateSheet:View {
+    var allowRestart=true
+    var online=true
+    @Environment(\.dismiss) private var dismiss
+    @StateObject private var model=UpdateModel()
+    @State private var confirm=false
+    var body:some View {
+        VStack(alignment:.leading,spacing:18) {
+            HStack(spacing:14) {
+                Image(nsImage:NSApp.applicationIconImage).resizable().frame(width:64,height:64)
+                VStack(alignment:.leading,spacing:6) {
+                    Text(model.backup==nil ? "检查更新":"更新已安装").font(.title2.weight(.semibold))
+                    Text("雾灯查  \(AppRelease.current.version)  ·  Mac 版").foregroundStyle(DetectiveTheme.mist)
+                }
+                Spacer()
+                if model.ready || model.backup != nil {
+                    Image(systemName:"checkmark.seal").font(.title).foregroundStyle(DetectiveTheme.brass)
+                }
+            }
+            Divider()
+            if let backup=model.backup {
+                Text(allowRestart ? "重新启动雾灯查，即可使用新版。":"请先保存清单或报告，退出并重新打开雾灯查即可使用新版。")
+                Button("显示旧版备份"){NSWorkspace.shared.activateFileViewerSelecting([backup])}
+            } else if model.busy {
+                HStack(spacing:12) {
+                    ProgressView().controlSize(.small)
+                    Text(model.action)
+                    Spacer()
+                    if model.offer != nil {Text(model.progress,format:.percent.precision(.fractionLength(0))).monospacedDigit()}
+                }
+                if model.offer != nil {ProgressView(value:model.progress)}
+            } else if let item=model.selected {
+                Text("可以安装雾灯查 "+item.release.version).font(.headline)
+                if model.downloaded {
+                    Label("文件大小、SHA-256、版本与应用签名已核对",systemImage:"checkmark.shield")
+                } else {
+                    Text(verbatim:item.source.path).lineLimit(2).truncationMode(.middle).textSelection(.enabled)
+                }
+                if item.team==nil {Text("此版本使用临时签名，只能校验完整性，无法验证作者。请确认来源可信。").foregroundStyle(DetectiveTheme.brass)}
+            } else if let offer=model.offer {
+                Text("发现新版本  "+offer.version).font(.headline)
+                Text("Apple 芯片  ·  "+ByteCountFormatter.string(fromByteCount:Int64(offer.size),countStyle:.file)+"  ·  安装前会再次请你确认。")
+            }
+            if !model.message.isEmpty {
+                Text(model.message).fixedSize(horizontal:false,vertical:true).textSelection(.enabled)
+            }
+            if model.backup==nil {
+                Text("只在你主动检查时连接 GitHub。不会发送搜索记录、清单或 AI 设置。")
+                    .font(.callout).foregroundStyle(DetectiveTheme.mist).fixedSize(horizontal:false,vertical:true)
+                HStack(spacing:18) {
+                    Link("GitHub 发布页 ↗",destination:PublishedUpdate.page)
+                    Button("选择本地应用…"){model.choose()}.buttonStyle(.link).disabled(model.busy)
+                }
+            }
+            Divider()
+            HStack {
+                Spacer()
+                Button(model.busy ? "取消":"关闭"){model.stop();dismiss()}.keyboardShortcut(.cancelAction)
+                if model.backup != nil {
+                    if allowRestart {Button("重新启动"){restart()}.buttonStyle(.borderedProminent)}
+                } else if !model.busy {
+                    if model.selected != nil {
+                        Button("安装更新…"){confirm=true}.buttonStyle(.borderedProminent)
+                    } else if model.offer != nil {
+                        Button("下载并校验"){model.download()}.buttonStyle(.borderedProminent)
+                    } else {
+                        Button("重新检查"){model.check()}
+                    }
+                }
+            }.controlSize(.large)
+        }.padding(26).frame(width:510).background(DetectiveTheme.ink).foregroundStyle(DetectiveTheme.paper)
+            .environment(\.colorScheme,.dark).tint(DetectiveTheme.brass)
+            .onAppear {if online {model.check()}}
+            .onDisappear {model.stop()}
+            .alert("确认安装雾灯查 \(model.selected?.release.version ?? "")？",isPresented:$confirm) {
+                Button("取消",role:.cancel){}
+                Button("确认安装"){model.install()}
+            } message:{Text("将替换 \(Bundle.main.bundlePath)，并保留当前版本的备份。重新打开应用后生效。")}
+    }
+    private func restart() {
+        let configuration=NSWorkspace.OpenConfiguration()
+        configuration.createsNewApplicationInstance=true
+        NSWorkspace.shared.openApplication(at:Bundle.main.bundleURL,configuration:configuration) {app,error in
+            DispatchQueue.main.async {
+                if error==nil,let app,app.processIdentifier != ProcessInfo.processInfo.processIdentifier {
+                    NSApp.terminate(nil)
+                } else {model.message="请退出后手动重新打开雾灯查。"}
+            }
+        }
+    }
+}
+
 
 struct FeedbackDraft {
     var kind="使用建议"

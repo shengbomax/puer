@@ -48,7 +48,7 @@ enum CloudClient: String, CaseIterable, Codable, Identifiable {
         case .gemini:
             return ["-p","仅按标准输入的任务和指定格式作答，不执行任何工具或命令。","--approval-mode","plan","--output-format","json"]
         case .deepSeek:
-            return ["headless","--permission-mode","read-only","--approval-policy","never","-"]
+            return ["--profile","headless","--permission-mode","read-only","--approval-policy","never","-"]
         case .qwen:
             return ["-p","只按标准输入的任务和格式作答，不调用工具。","--approval-mode","plan","--output-format","text"]
         }
@@ -331,6 +331,11 @@ final class CloudRun {
             child.standardInput=FileHandle.nullDevice
         } else {
             guard let exe=config.client.executable else {throw AIError("没有找到客户端配套工具，请更换连接。")}
+            if config.client == .deepSeek {
+                guard await HarnessCheck.available(exe) else {throw AIError(HarnessCheck.incompatible)}
+                try Task.checkCancellation()
+                guard !cancelled else {throw CancellationError()}
+            }
             child.executableURL=exe
             child.arguments=config.client.arguments
             child.standardInput=source
@@ -376,6 +381,9 @@ final class CloudRun {
         if timeout {throw AIError("等待超过 150 秒，已停止本次任务。请检查云端登录和网络。")}
         if cancelled {throw CancellationError()}
         guard child.terminationStatus == 0 else {
+            if config.kind == .client && config.client == .deepSeek {
+                throw AIError("DeepSeek Harness 未返回回复。请在客户端核对云端模型、授权和额度。如独立调用仍不可用，请改用 DeepSeek API。")
+            }
             throw AIError("未收到 \(config.destination) 的回复（退出码 \(child.terminationStatus)）。请先确认配套工具已登录、支持只读模式且网络可用。")
         }
         if config.kind == .shortcut {

@@ -429,7 +429,7 @@ final class Delegate:NSObject, NSApplicationDelegate, NSWindowDelegate {
         appMenu.addItem(withTitle:"关于雾灯查",action:#selector(showGuide),keyEquivalent:"").target=self
         command(appMenu,"AI 连接…","settings",",")
         command(appMenu,"检索与隐私…","sources")
-        command(appMenu,"检查更新…","update")
+        command(appMenu,"检查更新…","update","u")
         command(appMenu,"意见反馈…","feedback")
         appMenu.addItem(.separator())
         appMenu.addItem(withTitle:"隐藏 雾灯查",action:#selector(NSApplication.hide(_:)),keyEquivalent:"h")

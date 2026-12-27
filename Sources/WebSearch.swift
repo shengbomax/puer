@@ -75,15 +75,15 @@ enum SearchEngine: String, CaseIterable, Sendable {
         guard repositories == nil || (self == .github && RepositoryScope.validOwner(term)) else {throw SearchError.unavailable}
         var request = URLRequest(url: repositories?.url(term,browser:false) ?? url(term, exact: exact, qualifier:qualifier))
         if isDomesticWeb {
-            request.setValue("Wudengcha/0.1 (macOS)",forHTTPHeaderField:"User-Agent")
+            request.setValue("Wudengcha/0.2 (macOS)",forHTTPHeaderField:"User-Agent")
             request.setValue("zh-CN,zh;q=0.9",forHTTPHeaderField:"Accept-Language")
         }
         if self == .alex {
-            request.setValue("Wudengcha/0.1",forHTTPHeaderField:"User-Agent")
+            request.setValue("Wudengcha/0.2",forHTTPHeaderField:"User-Agent")
             if !academicKey.isEmpty {request.setValue("Bearer "+academicKey,forHTTPHeaderField:"Authorization")}
         }
         if self == .github {
-            request.setValue("Wudengcha-Mac/0.1", forHTTPHeaderField: "User-Agent")
+            request.setValue("Wudengcha-Mac/0.2", forHTTPHeaderField: "User-Agent")
             request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         }
         let (stream, response) = try await session.bytes(for: request)

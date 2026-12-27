@@ -2,6 +2,11 @@ import Foundation
 @main struct Probe {
     @MainActor static func main() async throws {
         if CommandLine.arguments.contains("--welcome") {checkFirstWindow();return}
+        let args=CommandLine.arguments
+        if args.count==4,["--package","--published"].contains(args[1]) {
+            try await checkPackage(URL(fileURLWithPath:args[2]),URL(fileURLWithPath:args[3]),online:args[1]=="--published")
+            return
+        }
         let port=Int(ProcessInfo.processInfo.environment["WUDENGCHA_TEST_PORT"]!)!
         let loopback="http://127.0.0.1:\(port)"
         let link=ServiceLink(enabled:true,origin:loopback,token:"")

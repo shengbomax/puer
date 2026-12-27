@@ -116,7 +116,8 @@ struct AIHub:View {
                                 }.pickerStyle(.segmented).labelsHidden().controlSize(.large)
                                     .onChange(of:useClient) {_,_ in key="";copied=false;openError="";check.reset()}
                             }
-                            if useClient,let client=service.client {clientSteps(client)}
+                            if useClient,service == .deepSeek {harnessSteps}
+                            else if useClient,let client=service.client {clientSteps(client)}
                             else {apiSteps(service)}
                             if !openError.isEmpty {Text(openError).foregroundStyle(.orange)}
 
@@ -188,6 +189,34 @@ struct AIHub:View {
             Text(String(digit)).font(.callout.weight(.semibold)).foregroundStyle(DetectiveTheme.brass)
                 .frame(width:22,height:22).background(DetectiveTheme.brass.opacity(0.12),in:Circle())
             Text(title).font(.system(size:15,weight:.semibold))
+        }
+    }
+    @ViewBuilder private var harnessSteps:some View {
+        let _=refresh
+        let client=CloudClient.deepSeek
+        let app=client.bundleID.flatMap{NSWorkspace.shared.urlForApplication(withBundleIdentifier:$0)}
+        let found=client.executable != nil
+        step(1,app != nil ? "打开 DeepSeek Harness":found ? "已找到独立命令行工具":"未找到 DeepSeek Harness")
+        HStack(spacing:16) {
+            if let app {
+                Button {openApp(app)} label:{Label("打开 DeepSeek Harness",systemImage:"arrow.up.right.square")}
+                    .controlSize(.large)
+            } else {
+                Link("查看官方安装说明 ↗",destination:client.guide)
+            }
+            Button("重新检测"){refresh+=1}
+            Button("改用 DeepSeek API"){useClient=false}
+        }
+        if found {
+            step(2,"核对云端模型")
+            Text(client.instructions).lineSpacing(4).foregroundStyle(DetectiveTheme.mist)
+                .fixedSize(horizontal:false,vertical:true)
+            step(3,"回到雾灯查，点击「验证并连接」")
+            Text("先检查工具兼容性，再通过只读模式验证。无需打开终端。若工具没有可用的模型，请改用上方 API。")
+                .lineSpacing(3).foregroundStyle(DetectiveTheme.mist).fixedSize(horizontal:false,vertical:true)
+        } else {
+            Text("请安装或更新官方客户端，再点「重新检测」。已有开放平台密钥也可选择 API。")
+                .foregroundStyle(DetectiveTheme.mist).fixedSize(horizontal:false,vertical:true)
         }
     }
     @ViewBuilder private func clientSteps(_ client:CloudClient)->some View {
