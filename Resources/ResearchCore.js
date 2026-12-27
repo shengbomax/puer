@@ -2,7 +2,7 @@
  * and the Electron main process (Windows). No browser or I/O dependencies. */
 'use strict'
 const ResearchCore = (() => {
-  const schema=3,rule='2026.12-r3',day=86400000
+  const schema=3,rule='2026.12-r3.1',day=86400000
   const titles={bing:'必应',duck:'DuckDuckGo',github:'GitHub',alex:'OpenAlex',baidu:'百度',so:'360 搜索',google:'Google 搜索'}
   const relations=['支持','冲突','仅提及','不足']
   const fail=m=>{throw Error(m)}
@@ -96,7 +96,10 @@ const ResearchCore = (() => {
     if(matches.some(t=>title===t))add(45,'标题完全匹配')
     else if(matches.some(t=>title.includes(t)))add(23,'标题含关键词')
     const host=safeOrigin(key).replace(/^www\./,'')
-    if(matches.some(t=>host.split('.')[0]===t||host===t))add(55,'域名匹配')
+    if(matches.some(t=>host.split('.')[0]===t||host===t)){
+      add(55,'域名匹配')
+      if(/^https:\/\/[^/]+\/$/.test(key))add(task==='repository'?50:24,'域名首页')
+    }
     if(/教程|入门|tutorial|beginner/i.test(title)&&!matches.some(t=>/教程|入门|tutorial/.test(t)))add(-40,'教程类页面')
     if(/转载|转自|reposted from/i.test(text))add(-28,'可能是转载')
     if(row.excluded)add(-1000,'命中排除条件')

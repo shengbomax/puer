@@ -18,6 +18,23 @@ python3 Tests/Integration/check_services.py
 
 该脚本建立独立测试应用，确认首次启动、跳过向导和下次打开的行为。随后在随机回环端口模拟 Khoj、Monica 和 Presidio，检查私人结果的隔离、脱敏服务失败处理和请求内容。不会使用用户的真实账号、知识库或联系人。
 
+## 研究项目验证
+
+在项目根目录运行离线测试，输出目录使用单独的空文件夹。Swift 和 Windows 共用 `Tests/Fixtures/` 的公开或合成数据。不要在测试文件中放入个人项目。
+
+```sh
+python3 Tests/Integration/check_services.py --research .build/qa
+```
+
+这会检查 16 个回归样例、来源状态、排序、项目保存与恢复、20 个 WebKit 页面和工作台桥接。生成 10 份 Mac 合成项目。Windows 测试读取仓库内的 Mac 样例，再由独立的内存数据库写出 10 份 Windows 样例。只需下载 `research-exchange` 数据产物，在原命令末尾追加 `WindowsProjects.json` 的路径即可验证反向导入。
+
+只有以下显式选项会在集成测试中访问真实公开来源。运行前请确认网络权限和请求范围。它们均不登录 AI，也不使用真实私人来源。
+
+- `--search-matrix` 以公开项目名查询五个默认来源和 GitHub。遇到验证、授权或限流提示则停用对应来源，直到本轮结束。
+- `--retest-public` 单独验证 React 和 PyTorch 在 GitHub 和 OpenAlex 的返回。
+- `--public-pages .build/qa` 在独立测试项目中核对 Swift 公告及 GitHub 公开发布记录。
+- `--google-once .build/qa` 只在内嵌预览中打开一次 Google 的 swiftlang 结果页，同一输出目录不会重复尝试。
+
 ## 资源
 
 - 图标母版在 `Tools/Artwork/Detective.png`。在项目根目录执行 `swift Tools/Icon.swift` 可重新生成 `Resources/Desk.icns`，随后重新构建并签名。
@@ -36,7 +53,9 @@ npm test
 npm run dist
 ```
 
-维护者先在主分支对应的完整提交上建立 0.2 发布草稿，再手动选择 `attach`。只有校验通过的安装包可以上传到相同提交的草稿。构建任务只有仓库读取权限，上传任务不执行仓库代码，不会自动发布草稿。升级版本时同步修改应用版本、安装包文件名、测试和工作流中的目标标签。
+离线门槛通过后，可选 `public_check` 测试固定的公开示例。单独检查时运行公开检索和订阅样例。和 `attach` 同时开启时只复测两道修正过的题。请查阅各来源日志，流程结束本身不能证明网站返回了有效结果。
+
+维护者先在主分支对应的完整提交上建立 0.3 发布草稿，再手动选择 `attach`。只有校验通过的安装包可以上传到相同提交的草稿。构建任务只有仓库读取权限，上传任务不执行仓库代码，不会自动发布草稿。升级版本时同步修改应用版本、安装包文件名、测试和工作流中的目标标签。
 
 ## 更新与反馈
 
@@ -47,5 +66,5 @@ Mac 可在构建前向 Info.plist 添加 HTTPS 字符串 `WudengchaFeedbackURL` 
 在 Apple 芯片 Mac 上可以对一个旧版副本和新安装包执行集成检查，源应用保持原样。若用 `--published` 替换 `--package`，会额外下载线上 Mac 安装包，与本地 DMG 进行逐字节比对。
 
 ```sh
-python3 Tests/Integration/check_services.py --package "/path/to/old/雾灯查.app" "/path/to/Wudengcha-0.2-macOS-arm64.dmg"
+python3 Tests/Integration/check_services.py --package "/path/to/old/雾灯查.app" "/path/to/Wudengcha-0.3-macOS-arm64.dmg"
 ```

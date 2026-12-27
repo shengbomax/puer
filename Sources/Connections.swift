@@ -32,20 +32,20 @@ extension WebHit {
     }
 }
 
-/// Native equivalent of PyAlex Works().search(term).get(per_page=5).
+/// Native equivalent of PyAlex Works().search(term).get(per_page=10).
 /// The API key, if supplied, is sent as a header only to api.openalex.org.
 enum AcademicIndex {
     static func url(_ term:String,browser:Bool)->URL {
         var parts=URLComponents(string:browser ? "https://openalex.org/works" : "https://api.openalex.org/works")!
         let encoded=term.addingPercentEncoding(withAllowedCharacters:.alphanumerics)!
-        parts.percentEncodedQuery="search="+encoded+(browser ? "" : "&per_page=5&select=id,display_name,publication_year,cited_by_count,doi")
+        parts.percentEncodedQuery="search="+encoded+(browser ? "" : "&per_page=10&select=id,display_name,publication_year,cited_by_count,doi")
         return parts.url!
     }
     static func page(_ data:Data,term:String)throws -> SearchPage {
         struct Work:Decodable {let id:String; let display_name:String?;let publication_year,cited_by_count:Int?;let doi:String?}
         struct Page:Decodable {let results:[Work]}
         let entries=try JSONDecoder().decode(Page.self,from:data).results
-        let hits=entries.prefix(5).compactMap { item -> WebHit? in
+        let hits=entries.prefix(10).compactMap { item -> WebHit? in
             guard let title=item.display_name,!title.isEmpty,
                   item.id.range(of:#"^https://openalex\.org/W[1-9][0-9]{0,19}$"#,options:.regularExpression) != nil,
                   let url=URL(string:item.id) else {return nil}
@@ -55,7 +55,8 @@ enum AcademicIndex {
             return WebHit(title:String(title.prefix(240)),snippet:String(meta.prefix(300)),url:url,id:item.id,
                           evidence:[MatchEvidence(engine:.alex,term:term,level:match == .other ? .candidate:match)],trustedWork:true)
         }
-        return SearchPage(hits:hits,partial:hits.count < min(5,entries.count))
+        if !entries.isEmpty && hits.isEmpty {throw SearchError.unavailable}
+        return SearchPage(hits:hits,partial:hits.count < min(10,entries.count))
     }
 }
 

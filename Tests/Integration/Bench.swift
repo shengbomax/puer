@@ -58,6 +58,14 @@ func sourceChecks()throws{
     let raw=try Data(contentsOf:URL(fileURLWithPath:"Tests/Fixtures/Sources.json"))
     let items=try JSONDecoder().decode([Fixture].self,from:raw)
     precondition(items.count==6)
+    let works=(1...11).map{["id":"https://openalex.org/W\($0)","display_name":"Paper \($0)"]}
+    let ten=try AcademicIndex.page(JSONSerialization.data(withJSONObject:["results":works]),term:"Paper")
+    precondition(ten.hits.count==10 && ten.hits[8].title=="Paper 9")
+    precondition(AcademicIndex.url("Paper",browser:false).absoluteString.contains("per_page=10"))
+    precondition((try? AcademicIndex.page(Data(#"{"results":[{"id":"invalid"}]}"#.utf8),term:"Paper"))==nil)
+    let req=SearchRequest(engine:.github,term:"Example",repositories:.keyword)
+    precondition(req.query=="Example in:name is:public")
+    print("OK ten academic candidates, malformed links and name-focused public repository plan")
     for item in items {
         let engine=SearchEngine.allCases.first{$0.key==item.key}!
         let ok=try engine.page(Data(item.ok.utf8),term:"Swift")

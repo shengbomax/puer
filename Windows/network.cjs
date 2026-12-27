@@ -17,7 +17,7 @@ function requestFor(engine,word,query,repos) {
       set('q',repos+':'+word+' is:public');set('per_page',5);set('sort','stars')
     } else {set('q','"'+word+'" in:login,name');set('per_page',10)}
   } else if (engine==='alex') {
-    set('search',qualified);set('per_page',5);set('select','id,display_name,publication_year,cited_by_count,doi')
+    set('search',qualified);set('per_page',10);set('select','id,display_name,publication_year,cited_by_count,doi')
   } else {
     if (engine==='bing')set('format','rss')
     set(engine==='baidu'?'wd':'q',query.exact ? '"'+word+'"'+(query.qualifier?' '+query.qualifier:'') : qualified)
@@ -88,12 +88,12 @@ function parsePage(data,engine,word,templates,repos) {
   } else if(engine==='alex') {
     const page=json(data)
     if(!Array.isArray(page?.results))throw Error('无法识别文献')
-    for(const p of page.results.slice(0,5)) if(/^https:\/\/openalex\.org\/W[1-9]\d{0,19}$/.test(p?.id)) {
+    for(const p of page.results.slice(0,10)) if(/^https:\/\/openalex\.org\/W[1-9]\d{0,19}$/.test(p?.id)) {
       add({title:p.display_name,url:p.id,trustedWork:true,kind:'学术文献',snippet:[p.publication_year && p.publication_year+' 年',
         Number.isInteger(p.cited_by_count)?'被引 '+p.cited_by_count+' 次':'',p.doi].filter(Boolean).join(' · ')})
     }
     if(page.results.length&&!list.length)throw Error('无法识别文献')
-    if(list.length<Math.min(page.results.length,5))list.partial=true
+    if(list.length<Math.min(page.results.length,10))list.partial=true
   } else {
     if (/<!ENTITY/i.test(data)) throw Error('无法安全读取此页')
     if (/anomaly-modal|challenge-form|百度安全验证|验证您的身份|请完成安全验证|请输入验证码|captcha-container/i.test(data))throw Error('搜索服务要求验证')
@@ -237,7 +237,7 @@ async function search(query,templates,config,signal,onProgress,send=request,retr
         if(category==='需要验证')stopped.add(host)
         detail.message=category+' · '+clean(e.message,70)
         log(attempt,start,detail.message)
-        if(task.private||attempt===2||!/超时|无法访问服务|HTTP 5\d\d|连接中断/.test(e.message))break
+        if(task.private||attempt===2||Date.now()-start>=12000||!/超时|无法访问服务|HTTP 5\d\d|连接中断/.test(e.message))break
         await new Promise(resolve=>setTimeout(resolve,send===request?800:10))
       }
     }

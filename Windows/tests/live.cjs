@@ -9,10 +9,11 @@ const {setTimeout:pause}=require('node:timers/promises')
 const fixtures=require('../../Tests/Fixtures/Ranking.json')
 const comparable=url=>url.toLowerCase().replace(/^https?:\/\/(www\.)?/,'').split(/[?#]/)[0].replace(/\/+$/,'')
 const paper=s=>s.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'')
-async function liveSearch(){
-  const available=new Set([...defaultSources,'github'])
+async function liveSearch(targeted=false){
+  const available=new Set(targeted?['github','alex']:[...defaultSources,'github'])
   const templates=require('../assets/templates.json')
-  const tasks=[{word:'swiftlang',task:'organization'},...fixtures.filter(t=>t.partition==='held-out')]
+  const tasks=targeted?fixtures.filter(t=>['React','PyTorch'].includes(t.word)):
+    [{word:'swiftlang',task:'organization'},...fixtures.filter(t=>t.partition==='held-out')]
   for(const task of tasks){
     if(!available.size)break
     if(task.targets)await pause(7000)
@@ -30,7 +31,10 @@ async function liveSearch(){
     if(task.targets){
       const ranks=task.targets.map((goal,n)=>1+response.rows.findIndex(hit=>n===1&&task.category==='paper'?
         hit.trustedWork&&paper(hit.title)===paper(goal.title):comparable(hit.url)===comparable(goal.url)))
-      console.log('Targets',task.word,ranks)
+      if(targeted){
+        const expected=task.category==='paper'?ranks:ranks.slice(0,1)
+        console.log('Retest',task.word,'matching targets',expected.filter(n=>n>0).length,'of',expected.length)
+      }else console.log('Targets',task.word,ranks)
     }
   }
 }
@@ -70,6 +74,7 @@ async function subscriptions(){
     console.log('Unrequested automatic checks',handle('due').length)
   }finally{monitor.close();session.close()}
 }
-if(require.main===module && process.argv[2]==='--public' && process.platform==='win32'){
-  liveSearch().then(subscriptions).catch(()=>{console.error('Public test did not complete');process.exitCode=1})
+if(require.main===module && ['--public','--retest'].includes(process.argv[2]) && process.platform==='win32'){
+  const targeted=process.argv[2]==='--retest'
+  liveSearch(targeted).then(()=>targeted?undefined:subscriptions()).catch(()=>{console.error('Public test did not complete');process.exitCode=1})
 }

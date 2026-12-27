@@ -89,7 +89,9 @@ enum SearchEngine: String, CaseIterable, Sendable {
         if self != .so {config.httpCookieStorage=nil}
         config.urlCredentialStorage = nil
         config.urlCache = nil
-        config.timeoutIntervalForResource = self == .so ? 42 : 25
+        // Long requests already consumed the wait budget. Keep completed results
+        // available, and leave any further attempt to the user's retry action.
+        config.timeoutIntervalForResource = isDomesticWeb ? 32 : 22
         let session = URLSession(configuration: config, delegate: RedirectPolicy(self), delegateQueue: nil)
         defer { session.invalidateAndCancel() }
         guard repositories == nil || (self == .github && (repositories == .keyword || RepositoryScope.validOwner(term))) else {throw SearchError.unavailable}
@@ -771,7 +773,7 @@ final class SearchModel: ObservableObject {
     var supplements:[SearchRequest] {
         guard !running,!edited,address==nil,supplementCount<2,let first=submittedTerms.first else{return []}
         var offered=[SearchRequest]()
-        let repoOwner=owner.isEmpty ? first:owner
+        let repoOwner=first
         if engines.contains(.github),RepositoryScope.validOwner(repoOwner),!hits.contains(where:{$0.profile=="公开仓库"}){
             offered.append(SearchRequest(engine:.github,term:repoOwner,repositories:.organization))
         }
@@ -864,7 +866,7 @@ final class SearchModel: ObservableObject {
                     case let e as URLError:transient=[.timedOut,.networkConnectionLost,.cannotConnectToHost].contains(e.code)
                     default:transient=false
                     }
-                    guard transient,attempt==1 else{break}
+                    guard transient,attempt==1,Date().timeIntervalSince(start)<12 else{break}
                     status[key] = .loading
                     do{try await Task.sleep(for:.milliseconds(fetch==nil ? 850:10))}catch{return}
                 }

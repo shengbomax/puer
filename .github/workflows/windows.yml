@@ -60,7 +60,9 @@ jobs:
         run: ./tests/installed.ps1
       - name: Public sample search and subscription diagnostics without credentials
         if: inputs.public_check
-        run: node tests/live.cjs --public
+        run: |
+          if ('${{ inputs.attach }}' -eq 'true') { node tests/live.cjs --retest }
+          else { node tests/live.cjs --public }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.3
         if: inputs.attach
         with:

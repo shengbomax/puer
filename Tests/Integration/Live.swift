@@ -160,3 +160,21 @@ import WebKit
     }
     print("PASS completed public sample run; 0 indicates a missing target")
 }
+
+@MainActor func publicRetest()async throws {
+    // Retry only the revised catalogue entry and the paper that fell beyond the first five.
+    // No provider credentials or application settings are used.
+    for task in try BenchTask.tasks() where ["React","PyTorch"].contains(task.word) {
+        let model=SearchModel()
+        model.input=task.word;model.engines=[.github,.alex];model.taskType="repository";model.owner=task.scope
+        model.start()
+        while model.running {try await Task.sleep(for:.milliseconds(40))}
+        let matches=model.hits.filter{hit in
+            let a=hit.title.lowercased().filter{$0.isLetter||$0.isNumber}
+            let b=task.targets[1].title.lowercased().filter{$0.isLetter||$0.isNumber}
+            return hit.url.absoluteString.lowercased()==task.targets[0].url.lowercased() || (task.category=="paper" && hit.trustedWork && a==b)
+        }
+        print("Retest",task.word,"matching targets",matches.count,"of",task.word=="React" ? 1:2,
+              "sources",model.status.values.map(\.label))
+    }
+}

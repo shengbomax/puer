@@ -891,7 +891,7 @@
     "partition": "held-out",
     "category": "website",
     "word": "React",
-    "scope": "facebook",
+    "scope": "react",
     "task": "repository",
     "order": [
       [4,7,1,6,5,0,8,3,2,9],
@@ -900,8 +900,8 @@
     ],
     "targets": [
       {
-        "title": "facebook/react · React",
-        "url": "https://github.com/facebook/react",
+        "title": "react/react · React",
+        "url": "https://github.com/react/react",
         "engine": "github"
       },
       {

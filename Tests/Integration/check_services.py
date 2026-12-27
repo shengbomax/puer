@@ -57,8 +57,8 @@ def main():
         subprocess.run(["swiftc","-swift-version","5","-module-cache-path",str(build / "modules"),
                         "-target","arm64-apple-macos14.0","-parse-as-library",*sources,"-o",str(binary)],check=True)
         subprocess.run(["codesign","--force","--sign","-",str(app)],check=True)
-        if sys.argv[1:]==['--search-matrix']:
-            subprocess.run([str(binary),"--search-matrix"],check=True,timeout=1500)
+        if len(sys.argv)==2 and sys.argv[1] in ('--search-matrix','--retest-public'):
+            subprocess.run([str(binary),sys.argv[1]],check=True,timeout=1500)
             return
         if len(sys.argv)==3 and sys.argv[1] in ('--google-once','--public-pages'):
             subprocess.run([str(binary),*sys.argv[1:]],check=True,timeout=170)

@@ -229,3 +229,21 @@ test('Repository priority is local even when results are sparse',()=>{
   const q=c.normalizedQuery({words:['Swift'],engines:['github'],task:'repository',scope:'example-owner'})
   assert.equal(net.requestFor('github','Swift',q).searchParams.get('q'),'Swift in:name is:public')
 })
+
+test('OpenAlex considers a ninth paper without a second request and rejects unusable identifiers',()=>{
+  const query=c.normalizedQuery({words:['Example']})
+  const results=Array.from({length:11},(_,i)=>({id:'https://openalex.org/W'+(i+1),display_name:'Paper '+(i+1)}))
+  assert.equal(net.requestFor('alex','Example',query).searchParams.get('per_page'),'10')
+  const papers=net.parsePage(JSON.stringify({results}),'alex','Example',[])
+  assert.equal(papers.length,10);assert.equal(papers[8].title,'Paper 9')
+  assert.throws(()=>net.parsePage('{"results":[{"id":"invalid"}]}','alex','Example',[]))
+})
+
+test('A site root does not displace an exact organization matching two keywords',()=>{
+  const query=c.normalizedQuery({words:['swiftlang','Swift','SwiftUI']})
+  const hit=(url,title,word,source)=>c.result({url,title},source,word,[])
+  const rows=c.combine([hit('https://github.com/swiftlang','swiftlang','swiftlang','github'),
+    hit('https://www.swift.org','Swift.org','Swift','bing'),hit('https://github.com/swiftlang','Swift · swiftlang','Swift','so')],query)
+  assert.equal(rows[0].words.length,2)
+  assert.ok(rows[1].reasons.includes('域名首页'))
+})

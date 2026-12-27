@@ -18,3 +18,7 @@
 ## Windows 组件
 
 桌面壳与预览使用 [Electron](https://github.com/electron/electron)，由 [electron-builder](https://github.com/electron-userland/electron-builder) 构建 NSIS 安装包。[Cheerio](https://github.com/cheeriojs/cheerio) 用于读取公开索引的 HTML 和 RSS，[docx](https://github.com/dolanmiu/docx) 用于导出 Word 文件。Windows 区号选择器采用 [flag-icons](https://github.com/lipis/flag-icons) 旗帜，名称由系统语言库提供。上述项目采用 MIT 许可。版本与依赖校验值见 [锁文件](../Windows/package-lock.json)。打包时将所用旗帜许可、Sherlock 和号码数据的声明一起保留。
+
+## 原文与研究项目
+
+项目使用系统 SQLite，Windows 通过 Node.js 的内置 SQLite 访问本机数据。选段保存参考 [W3C 文本引用与位置选择器](https://www.w3.org/TR/annotation-model/#text-quote-selector)。正文读取使用本项目的 DOM 过滤和纯文本预览。Windows 端使用 [fflate](https://github.com/101arrowz/fflate) 打包工作台导出的 Word 文件，许可证随组件提供。演示短引来自 [Swift 官方公告](https://www.swift.org/blog/swiftlang-github/)。
