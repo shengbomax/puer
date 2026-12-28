@@ -1,10 +1,10 @@
 # 普尔查 puer 0.5.2　·　公开信息检索与分析工作台
 
-普尔查采用侦探剪影图标。已安装桌面版的用户请先保存工作，再从应用中检查更新。项目沿用原来的本机目录。
+打开 [普尔查官网](https://shengbomax.top/puer/) 即可免登录下载。已安装桌面版的用户请先保存工作，再从应用中检查更新。项目沿用原来的本机目录。
 
 - Mac 版为 `Puer-0.5.2-macOS-arm64.dmg`。
 - Windows 版为 `Puer-0.5.2-Windows-x64.exe`。
-- 按文件名核对 [两端校验清单](https://github.com/shengbomax/wudengcha/releases/download/0.5.2/Puer-0.5.2-SHA256SUMS.txt)。其余兼容附件供自动更新使用。
+- 按文件名核对 [两端校验清单](https://shengbomax.top/puer/files/SHA256SUMS.txt)。其余兼容附件供自动更新使用。
 
 从零散线索中，找到值得相信的出处。
 
@@ -12,7 +12,7 @@
 
 用一到三个关键词搜索网页、开源项目和学术文献，合并重复命中，在右侧阅读原网页。把值得引用的段落存进本机项目，逐句核对结论，导出带有来源的 Word 报告。可选接入自己的云端 AI，也可以全程手动核对。
 
-[官网下载与两端教程](https://shengbomax.top/wudengcha/) · [最新稳定版和校验文件](https://github.com/shengbomax/wudengcha/releases/latest) · [数据来源与许可](Docs/Credits.md)
+[官网下载与两端教程](https://shengbomax.top/puer/) · [Mac 安装指南](https://shengbomax.top/puer/mac/) · [Windows 安装指南](https://shengbomax.top/puer/windows/) · [数据来源与许可](Docs/Credits.md)
 
 七天来源稳定性观察和 12 人试用尚未完成。请以最新稳定版页面中的实际版本为准。详见[本轮验证和局限](Docs/Validation.md)。
 
@@ -60,7 +60,7 @@
 
 - **Mac** 需要 Apple 芯片与 macOS 14 或更高版本。打开 DMG，将「普尔查」拖到「应用程序」再启动。
 - **Windows** 面向 Windows 10 / 11 x64。运行 EXE 按向导安装，在开始菜单打开「普尔查」。本版没有 Windows 代码签名证书，系统可能显示未知发布者提示，请核对来源及校验值。
-- 已安装 0.2 至 0.5.1 的用户可点「检查更新」。建议先导出项目备份。包含 Crossref 记录的项目请用 0.4 或更高版本打开。
+- 已安装桌面版的用户可点「检查更新」。建议先导出项目备份。包含 Crossref 记录的项目请用 0.4 或更高版本打开。
 - 首次启动可接入 AI，也可点「暂不接入，直接搜索」。文中图片为 Mac 版操作示例，两个平台的操作有少量差别。
 
 **Mac 版使用本机临时签名，未经过 Apple 公证。** 从网上下载时，macOS 可能阻止打开。请先核对下载来源和 SHA-256。参阅 [Apple 的 Mac 应用安全说明](https://support.apple.com/zh-cn/102445)。
