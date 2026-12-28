@@ -1,0 +1,144 @@
+'use strict'
+// Cloud-only check. Do not reuse a logged-in browser profile, a GitHub token,
+// or local build output. The installer copied to dist is the one just downloaded.
+const fs=require('node:fs')
+const path=require('node:path')
+const {pipeline}=require('node:stream/promises')
+const {releases,allowedRedirect,verifyFile}=require('../updater.cjs')
+
+const home='https://shengbomax.top/wudengcha/'
+const origin=new URL(home).origin
+const release=releases+'/download/0.3/'
+const packages=[
+  {platform:'mac',name:'Wudengcha-0.3-macOS-arm64.dmg',hash:process.env.MAC_SHA256?.toLowerCase()},
+  {platform:'windows',name:'Wudengcha-0.3-Windows-x64.exe',hash:process.env.WINDOWS_SHA256?.toLowerCase()}
+]
+const source=process.env.DOWNLOAD_SOURCE
+let stage='configuration'
+class CheckFailure extends Error {}
+function check(ok,message){if(!ok)throw new CheckFailure(message)}
+
+async function getRelease(name){
+  let url=new URL(release+name)
+  for(let i=0;i<5;i++){
+    const reply=await fetch(url,{credentials:'omit',redirect:'manual',cache:'no-store',
+      signal:AbortSignal.timeout(240000),headers:{'Accept-Encoding':'identity'}})
+    if(reply.status===200)return reply
+    await reply.body?.cancel()
+    check([301,302,303,307,308].includes(reply.status)&&reply.headers.has('location'),'Public asset unavailable (HTTP '+reply.status+')')
+    url=new URL(reply.headers.get('location'),url)
+    check(allowedRedirect(url),'Unexpected redirect from public release')
+  }
+  throw new CheckFailure('Too many release redirects')
+}
+async function releaseFiles(root){
+  stage='release SHA256SUMS.txt'
+  const manifest=await getRelease('SHA256SUMS.txt')
+  const lines=(await manifest.text()).trim().split(/\r?\n/).map(line=>line.trim().split(/\s+\*?/))
+  for(const item of packages){
+    const rows=lines.filter(row=>row[1]===item.name)
+    check(rows.length===1&&rows[0].length===2&&rows[0][0].toLowerCase()===item.hash,'Digest manifest differs from verified build')
+  }
+  console.log('PASS anonymous public SHA256SUMS.txt matches both build hashes')
+  for(const item of packages){
+    stage='public release '+item.platform
+    const response=await getRelease(item.name)
+    item.size=Number(response.headers.get('content-length'))
+    check(Number.isSafeInteger(item.size)&&item.size>0&&item.size<=512*1024*1024,'Unexpected release file length')
+    const destination=path.join(root,item.name)
+    await pipeline(response.body,fs.createWriteStream(destination,{flags:'wx'}))
+    check(await verifyFile(destination,item),'Release length or SHA256 mismatch')
+    console.log('PASS anonymous release',item.name,'bytes',item.size,'sha256',item.hash)
+  }
+}
+function classify(raw,item){
+  const url=new URL(raw)
+  if(url.username||url.password||/\/(?:login|signin|sessions?|oauth|authorize|sso)(?:\/|$)/i.test(url.pathname))return 'blocked'
+  if(url.origin===origin&&['https:','blob:'].includes(url.protocol))return 'site'
+  if(url.href===release+item.name||url.href===release+item.name+'?v='+item.hash.slice(0,12)||allowedRedirect(url))return 'fallback'
+  return 'blocked'
+}
+async function clickDownload(browser,root,item,guide){
+  const route=guide?item.platform+'/':''
+  stage='anonymous '+(guide?'guide':'home')+' '+item.platform
+  console.log('Checking',stage)
+  const context=await browser.newContext({acceptDownloads:true,locale:'zh-CN',serviceWorkers:'block'})
+  try{
+    const page=await context.newPage()
+    let fallback=false,blocked=false,parts=0,unexpectedPage=false
+    function observe(raw){
+      const kind=classify(raw,item)
+      if(kind==='fallback')fallback=true
+      if(kind==='blocked')blocked=true
+    }
+    context.on('page',()=>{unexpectedPage=true})
+    context.on('request',request=>{
+      observe(request.url())
+      if(new URL(request.url()).pathname==='/wudengcha/files/windows'&&request.headers().range)parts++
+    })
+    context.on('response',response=>{
+      if([401,407].includes(response.status()))blocked=true
+    })
+    const response=await page.goto(home+route,{waitUntil:'load',timeout:90000})
+    check(response?.status()===200&&page.url()===home+route&&!blocked,'Page unavailable or unexpected redirect')
+    const buttons=page.locator('a.get-app, a.download')
+    check(await buttons.count()===(guide?1:2),'Missing or duplicate download controls')
+    const link=guide?buttons:page.locator('a.get-app#'+item.platform)
+    check(await link.getAttribute('download')===item.name,'Unexpected download filename on page')
+    const href=new URL(await link.getAttribute('href'),page.url())
+    check(href.origin===origin&&href.pathname.startsWith('/wudengcha/files/'),'The button must begin on the official site')
+    if(guide)check((await page.locator('#sha').innerText()).trim().toLowerCase()===item.hash,'Guide checksum differs from verified build')
+    const [download]=await Promise.all([
+      Promise.race([
+        page.waitForEvent('download',{timeout:480000}),
+        page.locator('[data-download-status]').filter({hasText:/下载中断|校验失败/})
+          .waitFor({state:'visible',timeout:480000}).then(()=>{throw new CheckFailure('Site requires another click or reports a checksum failure')})
+      ]),
+      link.click({timeout:30000})
+    ])
+    observe(download.url())
+    check(download.suggestedFilename()===item.name,'Unexpected filename offered by browser')
+    const destination=path.join(root,(guide?'guide-':'home-')+item.name)
+    await download.saveAs(destination)
+    check(await download.failure()===null,'Browser download did not finish')
+    check(await verifyFile(destination,item),'Browser file size or SHA256 differs from public release')
+    check(!blocked&&!unexpectedPage&&page.url()===home+route,'Unexpected site, extra page or authentication step')
+    console.log('PASS',stage,item.name,'bytes',item.size,'sha256',item.hash,
+      fallback?'public-release fallback':parts?'same-origin parts':'same-origin direct','parts',parts,'no login')
+    return destination
+  }finally{await context.close()}
+}
+async function main(){
+  check(process.platform==='win32'&&process.env.GITHUB_ACTIONS==='true','Use a GitHub-hosted Windows runner')
+  check(['website','release'].includes(source)&&packages.every(p=>/^[a-f0-9]{64}$/.test(p.hash)),'Invalid source or SHA256')
+  const root=fs.mkdtempSync(path.join(process.env.RUNNER_TEMP,'wdc-public-'))
+  await releaseFiles(root)
+  const windows=packages.find(item=>item.platform==='windows')
+  let installer=path.join(root,windows.name)
+  if(source==='website'){
+    stage='browser startup'
+    const {chromium}=require('playwright-core')
+    const browser=await chromium.launch({channel:'msedge',headless:true})
+      .catch(()=>chromium.launch({channel:'chrome',headless:true}))
+    try{
+      for(const guide of [false,true]){
+        for(const item of packages){
+          const file=await clickDownload(browser,root,item,guide)
+          if(item===windows)installer=file
+        }
+      }
+    }finally{await browser.close()}
+  }
+  stage='final verified Windows installer'
+  const folder=path.join(__dirname,'..','dist')
+  fs.mkdirSync(folder,{recursive:true})
+  const target=path.join(folder,windows.name)
+  fs.copyFileSync(installer,target,fs.constants.COPYFILE_EXCL)
+  check(await verifyFile(target,windows),'Installer changed before installation')
+  console.log('PASS installation input from',source==='website'?'anonymous Windows guide click':'anonymous GitHub release')
+}
+main().catch(error=>{
+  // Playwright and fetch exceptions can include short-lived signed asset URLs.
+  console.error('FAIL',stage,error instanceof CheckFailure?error.message:[error.name,error.cause?.code||error.code||'Browser or network error'].join(' '))
+  process.exitCode=1
+})

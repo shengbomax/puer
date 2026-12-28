@@ -1,0 +1,71 @@
+name: Verify public 0.3 downloads
+on:
+  workflow_dispatch:
+    inputs:
+      windows_sha256:
+        description: SHA256 of the verified Windows x64 build
+        type: string
+        required: true
+      mac_sha256:
+        description: SHA256 of the verified macOS arm64 build
+        type: string
+        required: true
+      source:
+        description: Install the anonymous release or the file downloaded from the website
+        type: choice
+        options: [website, release]
+        default: website
+        required: true
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'shengbomax/wudengcha' && github.ref == 'refs/heads/main'
+    runs-on: windows-2025
+    timeout-minutes: 35
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: Windows
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install pinned browser driver outside the repository
+        if: inputs.source == 'website'
+        run: |
+          $driver = Join-Path $env:RUNNER_TEMP 'wudengcha-driver'
+          New-Item -ItemType Directory -Path $driver | Out-Null
+          npm install --prefix $driver --no-save --no-audit --no-fund --ignore-scripts --package-lock=false playwright-core@1.62.1
+          if ($LASTEXITCODE -ne 0) { throw 'Browser driver installation failed' }
+          "NODE_PATH=$(Join-Path $driver 'node_modules')" >> $env:GITHUB_ENV
+      - name: Check the release manifest and public downloads without credentials
+        env:
+          DOWNLOAD_SOURCE: ${{ inputs.source }}
+          WINDOWS_SHA256: ${{ inputs.windows_sha256 }}
+          MAC_SHA256: ${{ inputs.mac_sha256 }}
+        run: node tests/download.cjs
+      - name: Install the downloaded Windows x64 application and exercise its UI
+        run: ./tests/installed.ps1
+      - name: Verify normal startup, main window and close
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $target = Join-Path $env:RUNNER_TEMP 'WudengchaInstall'
+          $exe = Get-ChildItem -LiteralPath $target -File -Filter '*.exe' | Where-Object { $_.Name -notmatch '^Uninstall' } | Select-Object -First 1
+          $app = Start-Process -FilePath $exe.FullName -PassThru
+          for ($i = 0; $i -lt 60; $i++) {
+            Start-Sleep -Milliseconds 500
+            $app.Refresh()
+            if ($app.HasExited) { throw "Early exit $($app.ExitCode)" }
+            if ($app.MainWindowHandle -ne 0 -and $app.MainWindowTitle -like '*雾灯查*' -and $app.Responding) { break }
+          }
+          Start-Sleep -Seconds 4
+          $app.Refresh()
+          if ($app.HasExited -or $app.MainWindowHandle -eq 0 -or !$app.Responding -or $app.MainWindowTitle -notlike '*雾灯查*') { throw 'No responsive desktop window' }
+          Write-Output "PASS normal startup and responsive window $($app.MainWindowTitle)"
+          if (!$app.CloseMainWindow() -or !$app.WaitForExit(20000) -or $app.ExitCode -ne 0) { throw 'Normal close failed' }
+          Write-Output "PASS normal exit, Windows $([System.Environment]::OSVersion.Version)"
