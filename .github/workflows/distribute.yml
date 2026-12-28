@@ -1,13 +1,13 @@
-name: Transfer verified 0.5.1 installer to draft
+name: Transfer verified 0.5.2 installer to draft
 on:
   workflow_dispatch:
     inputs:
       draft:
-        description: ID of the existing 0.5.1 draft
+        description: ID of the existing 0.5.2 draft
         type: string
         required: true
 permissions: {}
-concurrency: distribute-windows-051
+concurrency: distribute-windows-052
 jobs:
   transfer:
     if: github.repository == 'shengbomax/wudengcha' && github.ref == 'refs/heads/main' && github.actor == 'shengbomax' && github.triggering_actor == 'shengbomax'
@@ -16,14 +16,14 @@ jobs:
     permissions:
       contents: write
     env:
-      INSTALLER: Wudengcha-0.5.1-Windows-x64.exe
-      SHA256: 0ae661901b068342b14f43a8432281a0a79cd810fb8418232ed490588d32a1c6
+      INSTALLER: Wudengcha-0.5.2-Windows-x64.exe
+      SHA256: d424b5488c28ebbe7e65a6a2e55f3840289816989c6a276992ea47fe65f8542e
     steps:
       # Do not check out any code, follow redirects, or execute the received file.
       - name: Fetch exactly one temporary artifact and verify both digests
         shell: python
         env:
-          TEMPORARY_DOWNLOAD: ${{ secrets.WD_TRANSFER_051_D035BA }}
+          TEMPORARY_DOWNLOAD: ${{ secrets.PUER_TRANSFER_052_7B343BD1B0 }}
         run: |
           import hashlib, http.client, os, sys, urllib.parse, zipfile
           from pathlib import Path
@@ -42,7 +42,7 @@ jobs:
               conn.request('GET', uri.path + '?' + uri.query, headers={'Accept-Encoding':'identity'})
               response = conn.getresponse()
               valid(response.status == 200)
-              limit = 129704706
+              limit = 129683540
               archive = Path(os.environ['RUNNER_TEMP']) / 'transfer.zip'
               with archive.open('xb') as out:
                   while chunk := response.read(1024 * 1024):
@@ -51,7 +51,7 @@ jobs:
               conn.close()
               stage = 'archive digest'
               valid(archive.stat().st_size == limit)
-              valid(hashlib.sha256(archive.read_bytes()).hexdigest() == 'f5a3235e76fa6a934100c647eaa79f58a9120b633be8e4030b6b8a823a7b483e')
+              valid(hashlib.sha256(archive.read_bytes()).hexdigest() == 'd12e61affb338b630bc506b088182a8c5460b06a992e20388dd1575e61b0ceaa')
               stage = 'installer digest'
               name = os.environ['INSTALLER']
               with zipfile.ZipFile(archive) as z:
@@ -75,10 +75,10 @@ jobs:
           if ($env:DRAFT -notmatch '^[1-9][0-9]{1,14}$') { throw 'Invalid draft ID' }
           $endpoint = "repos/$env:GITHUB_REPOSITORY/releases/$env:DRAFT"
           $draft = gh api $endpoint | ConvertFrom-Json
-          if ($LASTEXITCODE -ne 0 -or !$draft.draft -or $draft.tag_name -ne '0.5.1' -or $draft.target_commitish -ne $env:GITHUB_SHA) { throw 'Unrecognized draft' }
+          if ($LASTEXITCODE -ne 0 -or !$draft.draft -or $draft.tag_name -ne '0.5.2' -or $draft.target_commitish -ne $env:GITHUB_SHA) { throw 'Unrecognized draft' }
           if ($draft.assets.name -contains $env:INSTALLER) { throw 'Asset already exists' }
           if ((Get-FileHash -Algorithm SHA256 -LiteralPath $env:INSTALLER).Hash -ne $env:SHA256) { throw 'Unexpected installer' }
-          gh release upload 0.5.1 $env:INSTALLER --repo $env:GITHUB_REPOSITORY
+          gh release upload 0.5.2 $env:INSTALLER --repo $env:GITHUB_REPOSITORY
           if ($LASTEXITCODE -ne 0) { throw 'Upload failed' }
           $result = gh api $endpoint | ConvertFrom-Json
           $asset = @($result.assets | Where-Object name -eq $env:INSTALLER)
