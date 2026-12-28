@@ -1,14 +1,28 @@
-# 构建与离线验证
+# 普尔查 0.5.2 发布与验证
 
-在 Apple 芯片 Mac 上使用 Xcode 的 macOS SDK，部署目标为 macOS 14。命令行构建在 Swift 5 语言模式下启用优化，生成本机临时签名的应用。也可以直接打开 `雾灯查.xcodeproj`。
+使用 [普尔查官网](https://puer.shengbomax.top/) 或 [官网下载页](https://shengbomax.top/puer/) 的系统按钮。两份分步教程分别适用于 [Mac](https://shengbomax.top/puer/mac/) 和 [Windows](https://shengbomax.top/puer/windows/)。请按实际文件名核对 [校验清单](https://shengbomax.top/puer/files/SHA256SUMS.txt)。
+
+当前桌面端由私有源码构建。这个仓库负责公开分发、校验和安装验证。旧版更新使用兼容附件，文件名可能和新装包不同。安装前先保存项目，更新完成后检查版本号和已有资料。
+
+维护者可手动运行 `verify-download.yml`。选择 `website` 可以验证官网入口、匿名下载、文件校验、无脚本直链和 Windows 安装。选择 `release` 可核对公开附件和更新通道。两种模式采用独立的云端 Windows 环境，均需填入已经验证的 Mac、Windows SHA-256。
+
+## 早期版本的构建记录
+
+以下开发记录只适用于对应历史代码，无法用来生成当前正式版。
+
+### 构建与离线验证
+
+在 Apple 芯片 Mac 上使用 Xcode 的 macOS SDK，部署目标为 macOS 14。命令行构建在 Swift 5 语言模式下启用优化，生成本机临时签名的应用。也可以直接打开源码根目录里的 Xcode 工程。
 
 ```sh
 ./build.sh
-codesign --verify --deep --strict .build/雾灯查.app
-.build/雾灯查.app/Contents/MacOS/雾灯查 --verify
+# APP 指向这次生成的 .app 包
+codesign --verify --deep --strict "$APP"
+binary=$(plutil -extract CFBundleExecutable raw "$APP/Contents/Info.plist")
+"$APP/Contents/MacOS/$binary" --verify
 ```
 
-自检在本机启动短暂的测试窗口，使用虚构的报告、搜索页面、服务响应和示例链接。界面截图与示例 CSV 只写到系统临时目录，以 `Wudengcha-进程号-` 开头。出现 `PASS` 即为完成。本流程不访问示例中的第三方网站，不登录 AI。
+自检在本机启动短暂的测试窗口，使用虚构的报告、搜索页面、服务响应和示例链接。界面截图与示例 CSV 只写到系统临时目录，按进程号区分。出现 `PASS` 即为完成。本流程不访问示例中的第三方网站，不登录 AI。
 
 安装 Python 3 后，还可运行以下集成检查。
 
@@ -71,8 +85,8 @@ npm run dist
 
 Mac 可在构建前向 Info.plist 添加 HTTPS 字符串 `WudengchaFeedbackURL` 作为额外反馈页面。默认仅导出本机文件。Mac 临时签名不能认证发布者身份，参见 [Apple 的分发和公证说明](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution)。
 
-在 Apple 芯片 Mac 上可以对一个旧版副本和新安装包执行集成检查，源应用保持原样。若用 `--published` 替换 `--package`，会额外下载线上 Mac 安装包，与本地 DMG 进行逐字节比对。
+在 Apple 芯片 Mac 上设置 `APP_COPY` 和 `DMG`，分别指向旧版副本和新安装包，执行集成检查，源应用保持原样。若用 `--published` 替换 `--package`，会额外下载线上 Mac 安装包，与本地 DMG 进行逐字节比对。
 
 ```sh
-python3 Tests/Integration/check_services.py --package "/path/to/old/雾灯查.app" "/path/to/Wudengcha-0.5-macOS-arm64.dmg"
+python3 Tests/Integration/check_services.py --package "$APP_COPY" "$DMG"
 ```

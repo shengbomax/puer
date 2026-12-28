@@ -6,6 +6,7 @@ const path=require('node:path')
 const {pipeline}=require('node:stream/promises')
 const {releases,allowedRedirect,verifyFile}=require('../updater.cjs')
 
+const product='https://puer.shengbomax.top/'
 const home='https://shengbomax.top/puer/'
 const origin=new URL(home).origin
 const release=releases+'/download/0.5.2/'
@@ -51,6 +52,27 @@ async function releaseFiles(root){
     console.log('PASS anonymous release',item.name,'bytes',item.size,'sha256',item.hash)
   }
 }
+// The updater is unchanged from 0.5.1. Check its real public metadata and
+// download the compatibility asset only on the disposable Windows runner.
+async function checkWindowsUpdate(root,windows){
+  stage='anonymous Windows update from 0.5.1'
+  const {latest,download}=require('../updater.cjs')
+  const {request}=require('../network.cjs')
+  let metadata
+  const send=async (url,options)=>{
+    if(metadata===undefined)metadata=await request(url,options)
+    return metadata
+  }
+  const signal=AbortSignal.timeout(600000)
+  const update=await latest('0.5.1',signal,send)
+  check(update.available&&update.version==='0.5.2'&&update.size===windows.size&&update.hash===windows.hash,
+    'Published upgrade does not match the verified Windows build')
+  const current=await latest('0.5.2',signal,send)
+  check(current.version==='0.5.2'&&!current.available,'Installed version would repeat the upgrade')
+  const result=await download(update,root,signal,()=>{})
+  check(await verifyFile(result.file,windows),'Updater download differs from the Puer installer')
+  console.log('PASS Windows 0.5.1 finds 0.5.2, compatibility bytes match, current version remains current')
+}
 function classify(raw,item){
   const url=new URL(raw)
   if(url.username||url.password||/\/(?:login|signin|sessions?|oauth|authorize|sso)(?:\/|$)/i.test(url.pathname))return 'blocked'
@@ -65,7 +87,7 @@ async function clickDownload(browser,root,item,guide){
   const context=await browser.newContext({acceptDownloads:true,locale:'zh-CN',serviceWorkers:'block'})
   try{
     const page=await context.newPage()
-    let fallback=false,blocked=false,parts=0,unexpectedPage=false
+    let fallback=false,blocked=false,parts=0,unexpectedPage=false,entering=true
     // Edge may create a browser-owned download surface with no initial URL.
     // Reject any website popup, external navigation or authentication challenge.
     page.on('popup',()=>{unexpectedPage=true})
@@ -94,6 +116,9 @@ async function clickDownload(browser,root,item,guide){
       // These browser-internal resources are requested by Edge's download UI.
       // They never carry website downloads. Still check every web URL.
       if(url.protocol==='edge:'&&['downloads-hub','resources','fileicon'].includes(url.hostname))return
+      if(entering && url.origin===new URL(product).origin && !url.username && !url.password &&
+         !request.headers().authorization && request.method()==='GET' &&
+         /^\/(?:|[a-z]+[.](?:css|js|png)|fonts\/[a-z0-9-]+[.]woff2|screens\/[A-Za-z]+[.](?:jpg|png))$/.test(url.pathname))return
       observe(request.url())
       if(url.pathname==='/puer/files/windows'&&request.headers().range)parts++
     })
@@ -105,7 +130,22 @@ async function clickDownload(browser,root,item,guide){
       if(new URL(response.url()).pathname==='/puer/files/windows')
         console.log('Website response',response.status(),response.headers()['content-range']||'-',response.headers()['content-length']||'stream',response.headers()['x-puer-delivery']||'')
     })
-    const response=await page.goto(home+route,{waitUntil:'load',timeout:90000})
+    const landing=await page.goto(product,{waitUntil:'load',timeout:90000})
+    check(landing?.status()===200&&page.url()===product&&!blocked,'Independent homepage unavailable')
+    const intro=await page.locator('body').innerText()
+    check(intro.includes('普尔查')&&intro.includes('0.5.2')&&!/雾灯查|归一查|wudengcha/i.test(intro),
+      'Unexpected product branding on independent homepage')
+    await page.locator('a.primary[href="#get"]').click()
+    await page.waitForURL(product+'#get')
+    const entry=page.locator('#get a[href="'+home+route+'"]')
+    check(await entry.count()===1,'Missing independent homepage link')
+    const [response]=await Promise.all([
+      page.waitForResponse(r=>r.url()===home+route&&r.request().isNavigationRequest(),{timeout:90000}),
+      entry.click({timeout:90000})
+    ])
+    await page.waitForLoadState('load',{timeout:90000})
+    entering=false
+    console.log('Checked independent entry',guide?item.platform:'download page')
     check(response?.status()===200&&page.url()===home+route&&!blocked,'Page unavailable or unexpected redirect')
     const buttons=page.locator('a.get-app, a.download')
     const visible=await page.locator('body').innerText()
@@ -142,7 +182,8 @@ async function clickDownload(browser,root,item,guide){
     for(const extra of context.pages())if(extra!==page)checkExtraPage(extra.url())
     check(!unexpectedPage,'Website opened another page')
     check(page.url()===home+route,'Page changed after click')
-    if(item.platform==='windows')check(!fallback&&parts>0,'Expected same-site Windows transfer')
+    if(item.platform==='windows')check(!fallback&&parts>0,
+      'Expected same-site Windows transfer. fallback='+fallback+' parts='+parts)
     console.log('PASS',stage,item.name,'bytes',item.size,'sha256',item.hash,
       fallback?'public-release fallback':parts?'same-origin parts':'same-origin direct','parts',parts,'no login')
     return destination
@@ -154,6 +195,7 @@ async function main(){
   const root=fs.mkdtempSync(path.join(process.env.RUNNER_TEMP,'wdc-public-'))
   await releaseFiles(root)
   const windows=packages.find(item=>item.platform==='windows')
+  if(source==='release')await checkWindowsUpdate(root,windows)
   if(source==='direct'){
     stage='same-origin Windows direct link'
     const direct=await fetch(home+'files/windows?v='+windows.hash.slice(0,12),{
