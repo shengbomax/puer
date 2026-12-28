@@ -262,10 +262,11 @@ function updateActions() {
 }
 click('profiles',()=>{profiles=!profiles;drawRows()})
 click('all',()=>{includeExcluded=!includeExcluded;drawRows()})
+click('connectionDetails',()=>{$('statusDialog').close();return api.studio('connections')})
 click('sourceInfo',()=>{
   $('statuses').replaceChildren(...states.map(s=>make('p',s.source+' · '+s.word+'　'+s.message,s.ok?'':'gold')))
   if(!states.length)text('statuses','当前直接预览网址，未请求搜索服务。')
-  show('retry',states.some(o=>!o.private&&!o.extra&&!o.ok&&!/验证|限流/.test(o.message)))
+  show('retry',states.some(o=>!o.private&&!o.extra&&!o.ok&&o.retryable===true))
   show('supplement',states.some(o=>['bing','duck','baidu','so'].includes(o.engine)))
   show('repositorySearch',states.some(o=>o.engine==='github')&&!entries.some(r=>r.kind==='公开仓库'))
   modal('statusDialog')

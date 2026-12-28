@@ -192,7 +192,7 @@ const ResearchCore = (() => {
       started:plain(d.started,36)||time(),when:time(),rule,scope:plain(d.scope,50),attempts:[],sources:[],supplement:!!d.supplement}
     for(const a of values(d.attempts).filter(a=>isEngine(a.engine)).slice(0,60)){
       r.attempts.push({engine:a.engine,word:plain(a.word,140),status:plain(a.status,90),count:Number(a.count)||0,
-        attempt:Math.max(1,Number(a.attempt)||1),elapsed:Math.max(0,Number(a.elapsed)||0),when:plain(a.when,36)||time()})
+        ...(a.perSource===true?{perSource:true}:{}),attempt:Math.max(1,Number(a.attempt)||1),elapsed:Math.max(0,Number(a.elapsed)||0),when:plain(a.when,36)||time()})
     }
     for(const row of values(d.rows)){
       if(row.private||row.local||row.direct)continue

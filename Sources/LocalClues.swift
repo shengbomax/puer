@@ -63,17 +63,35 @@ struct LocalClues:Equatable {
         return nil
     }
     private static let phonePattern=try! NSRegularExpression(pattern:#"\+?[ (]{0,5}\d(?:[ ().\t-]{0,5}\d)*"#)
-    private static let ipv4=try! NSRegularExpression(pattern:#"^(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)$"#)
+    private static let ipv4=try! NSRegularExpression(pattern:#"(?<![A-Za-z0-9_.])(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?![A-Za-z0-9_.])"#)
+    // Recognise complete repeated numbers only when the digit groups have
+    // whitespace at every boundary. Never split a longer ID into substrings.
+    private static func repeats(_ value:String,in part:String,digits:String)->Bool {
+        let width=value.count
+        guard digits.count>width,digits.count%width==0,
+              digits==String(repeating:value,count:digits.count/width) else {return false}
+        var count=0,space=false
+        for c in part {
+            if c==" " || c=="\t" {space=true}
+            if c.wholeNumberValue != nil {
+                if count>0 && count%width==0 && !space {return false}
+                count+=1
+                space=false
+            }
+        }
+        return true
+    }
     func containsPhone(_ text:String)->Bool {
         guard let local=localPhone else {return false}
-        let text=text.precomposedStringWithCompatibilityMapping
+        let normalized=text.precomposedStringWithCompatibilityMapping
+        let text=Self.ipv4.stringByReplacingMatches(in:normalized,range:NSRange(normalized.startIndex...,in:normalized),withTemplate:",")
         let code=CallingCode.find(country).code
         let international=code+local
         for result in Self.phonePattern.matches(in:text,range:NSRange(text.startIndex...,in:text)) {
             guard let range=Range(result.range,in:text) else {continue}
             let part=String(text[range]).trimmingCharacters(in:.whitespaces), n=Self.digits(part)
-            if Self.ipv4.firstMatch(in:part,range:NSRange(part.startIndex...,in:part)) != nil {continue}
-            if n==international || (!part.hasPrefix("+") && (n==local || n=="00"+international)) {return true}
+            let candidates=part.hasPrefix("+") ? [international]:[local,international,"00"+international]
+            if candidates.contains(where:{n==$0 || Self.repeats($0,in:part,digits:n)}) {return true}
         }
         return false
     }

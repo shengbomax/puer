@@ -31,3 +31,7 @@
 .schSource p {color:var(--muted);margin:5px 0}
 #scholarCitation {font-size:14px;line-height:1.7;user-select:text;-webkit-user-select:text}
 @media(max-height:660px){#scholarFilters{gap:10px}#scholarStatus{margin-bottom:10px}.schDesk .titlebar{padding-bottom:7px}}
+.schProgress{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.schProgress #scholarStatus{margin-bottom:0;white-space:normal;line-height:1.6}
+#scholarRetry{display:flex;gap:8px;flex-shrink:0}
+.schDesk .titlebar #scholarConnections{padding-inline:12px}

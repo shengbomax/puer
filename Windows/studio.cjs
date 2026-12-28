@@ -15,6 +15,32 @@ function createStudio({parent,cloud,settings,preview,testing,notify,revisit}){
   const clues=new Set(),phones=new Set()
   const protectedClues=()=>[...clues,...phones]
   let win=null,route='',controller=null,provider=null,captured=null,scholarJob=null
+  let exitCheck=null
+  function stopExit(){
+    exitCheck?.abort()
+    exitCheck=null
+  }
+  async function checkExit(confirmed){
+    if(testing||confirmed!==true||exitCheck)throw Error('请先确认本次出口检测。')
+    const task=new AbortController()
+    exitCheck=task
+    const signal=AbortSignal.any([AbortSignal.timeout(10000),task.signal])
+    try{
+      const isolated=require('electron').session.fromPartition('wudengcha-exit',{cache:false})
+      const reply=await isolated.fetch('https://api64.ipify.org/',{method:'GET',redirect:'error',
+        credentials:'omit',cache:'no-store',signal,headers:{Accept:'text/plain'}})
+      if(reply.status!==200||reply.redirected){await reply.body?.cancel();throw Error()}
+      let answer=''
+      for await(const part of reply.body){
+        if(answer.length+part.length>64)throw Error()
+        answer+=Buffer.from(part).toString('latin1')
+      }
+      const ip=answer.trim()
+      if(signal.aborted||task!==exitCheck||!/^[0-9a-f:.]{2,45}$/i.test(ip)||!require('node:net').isIP(ip))throw Error()
+      return ip
+    }catch{throw Error('无法检测本次出口。')}
+    finally{if(exitCheck===task)exitCheck=null}
+  }
   const alert=()=>{
     const {projects,summary}=desktop('view')
     notify({type:'research',name:summary.id?summary.name:'',alerts:projects.reduce((sum,x)=>sum+(x.alerts||0),0)})
@@ -65,19 +91,44 @@ function createStudio({parent,cloud,settings,preview,testing,notify,revisit}){
     handle('scholarClear')
     return true
   }
-  async function searchScholar(query){
-    cancelScholar()
-    if(testing)throw Error('离线自检不访问学术来源。')
-    // The privileged process constructs the complete request. No credentials,
-    // arbitrary URLs, search history or local clues come from the renderer.
-    const plan=handle('scholarPlan',{query})
-    const task=new AbortController()
-    scholarJob=task
-    try{
-      const responses=await Promise.all(plan.requests.map(item=>scholarResponse(item,task.signal)))
-      if(task.signal.aborted||scholarJob!==task)throw Error('已取消学术检索。')
-      return handle('scholarResults',{plan,responses,token:randomUUID()})
-    }finally{if(scholarJob===task)scholarJob=null}
+  async function scholarStep(action,data){
+    if(action==='scholarBegin'){
+      cancelScholar()
+      if(testing&&data.query!=='Offline study')throw Error('离线自检不访问学术来源。')
+      const token=randomUUID()
+      scholarJob=Object.assign(new AbortController(),{token})
+      return handle('scholarBegin',{token,query:data.query})
+    }
+    const task=scholarJob
+    if(!task||task.token!==data.token||task.signal.aborted)throw Error('本次检索已停止。')
+    const token=task.token
+    if(action==='scholarStop'){
+      task.abort()
+      return handle('scholarSnapshot',{token,stop:true})
+    }
+    const item=handle('scholarTake',{token,engine:data.engine,retry:data.retry===true})
+    if(!item)return handle('scholarSnapshot',{token})
+    if(testing){
+      const doi='10.1234/example'
+      const fast=item.engine==='crossref'
+      if(!fast&&!data.retry)await new Promise(resolve=>setTimeout(resolve,1050))
+      task.signal.throwIfAborted()
+      const sample=fast?{body:{message:{items:[{DOI:doi,title:['Offline test'],type:'journal-article'}]}}}:
+        data.retry?{body:{results:[{title:'Offline test',doi,type:'article',id:'https://openalex.org/W123456'}]}}:{error:'连接超时'}
+      return handle('scholarOne',{token,response:{engine:item.engine,elapsed:fast?800:data.retry?310:6500,...sample}})
+    }
+    let received
+    const start=performance.now()
+    const response=await scholarResponse(item,task.signal,async(...args)=>{
+      const text=await require('./network.cjs').request(...args)
+      received=performance.now()
+      return text
+    })
+    const end=performance.now()
+    if(task.signal.aborted||scholarJob!==task)throw Error('已取消学术检索。')
+    response.elapsed=Math.round((received??end)-start)
+    response.local=Math.round(end-(received??end))
+    return handle('scholarOne',{token,response})
   }
   async function show(page=''){
     if(win){win.focus();return true}
@@ -92,7 +143,7 @@ function createStudio({parent,cloud,settings,preview,testing,notify,revisit}){
     wc.setWindowOpenHandler(()=>({action:'deny'}))
     for(const name of ['will-navigate','will-redirect','will-attach-webview'])wc.on(name,e=>e.preventDefault())
     studio.on('closed',()=>{
-      if(win===studio){win=null;cancelScholar();cancel();captured=null;alert()}
+      if(win===studio){win=null;stopExit();cancelScholar();cancel();captured=null;alert()}
     })
     try{await studio.loadFile(file)}
     catch{studio.destroy();throw Error('本机工作台加载失败，请重新安装。')}
@@ -142,14 +193,21 @@ function createStudio({parent,cloud,settings,preview,testing,notify,revisit}){
   }
   async function act(action,data){
     const {selected,config}=settings()
-    if(action==='view')return {...desktop('view'),route,codes,provider:selected?cloud.get(selected).label:'',
+    if(action==='view')return {...desktop('view'),route,codes,directory:data?.directory?require('./assets/Maigret.json'):undefined,provider:selected?cloud.get(selected).label:'',
       presidio:config.presidio?new URL(config.presidio.url).host:''}
-    if(action==='exit'){cancelScholar();setImmediate(()=>win?.close());return true}
-    if(action==='scholarSearch')return searchScholar(data.query)
+    if(action==='connections')return handle('connections')
+    if(action==='runtimeStats'){
+      const cpu=process.cpuUsage()
+      return {time:performance.now()/1000,cpu:(cpu.user+cpu.system)/1000000,rss:process.memoryUsage.rss()}
+    }
+    if(action==='checkExit')return checkExit(data.confirmed)
+    if(action==='diagnosticClose'){stopExit();return true}
+    if(action==='exit'){stopExit();cancelScholar();setImmediate(()=>win?.close());return true}
+    if(['scholarBegin','scholarOne','scholarStop'].includes(action))return scholarStep(action,data)
     if(action==='scholarCancel')return cancelScholar()
-    if(action==='scholarAdd')return handle('scholarAdd',{token:data.token,index:data.index})
+    if(action==='scholarAdd')return handle('scholarAdd',{token:data.token,index:data.index,id:data.id})
     if(action==='scholarOpen'){
-      const link=handle('scholarLink',{token:data.token,index:data.index})
+      const link=handle('scholarLink',{token:data.token,index:data.index,id:data.id})
       const url=publicUrl(link)
       if(!url||!core.work.test(link)&&!(url.hostname==='doi.org'&&/^\/10\.\d{4,9}\/.+/.test(url.pathname)&&!url.search&&!url.hash))
         throw Error('无法打开该文献地址，请重新检索。')
@@ -190,6 +248,6 @@ function createStudio({parent,cloud,settings,preview,testing,notify,revisit}){
     catch(e){return {ok:false,error:/^[\u3400-\u9fff]|^(AI|CSV|Presidio) /.test(e.message)?clean(e.message):'操作未完成。请检查本机项目文件、可用空间和连接。'}}
   })
   return {session,record,show,schedule,forgetPhone(){phones.clear()},get protectedClues(){return protectedClues()},get window(){return win},
-    close(){clearInterval(timer);monitor.close();cancelScholar();cancel();phones.clear();session.close()}}
+    close(){clearInterval(timer);stopExit();monitor.close();cancelScholar();cancel();phones.clear();session.close()}}
 }
 module.exports={createStudio}

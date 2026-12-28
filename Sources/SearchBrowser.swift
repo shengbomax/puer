@@ -386,6 +386,7 @@ struct SearchBrowser: View {
             Menu {
                 Button("隐私自查…"){research.open("privacy")}.disabled(model.running)
                 Button("学术检索…"){research.open("scholar")}.disabled(model.running)
+                Button("来源状态…"){research.open("connections")}.disabled(model.running)
                 Divider()
                 Button("登录或接入 AI…"){showAI()}
                 Button("自动分析与高级设置…"){configureAI()}
@@ -624,7 +625,14 @@ struct SearchBrowser: View {
     }
     private var sources: some View {
         VStack(alignment:.leading,spacing:10) {
-            Text("本次搜索 · 点检索词前往原站").font(.headline)
+            HStack {
+                Text("本次搜索 · 点检索词前往原站").font(.headline)
+                Spacer()
+                Button("来源状态与耗时"){
+                    details=false
+                    research.open("connections")
+                }.disabled(model.running)
+            }
             ScrollView {
             VStack(spacing:8) {
             ForEach(model.submitted,id:\.self) { key in

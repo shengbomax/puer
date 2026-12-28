@@ -90,3 +90,31 @@
   .privacyAction{padding-top:2px}
   .privacyFileRow{gap:7px}
 }
+.privacyDesk [hidden]{display:none!important}
+.privacyModes{display:flex;align-items:center;gap:3px;padding:3px;border-radius:11px;background:var(--panel);margin-bottom:14px;border:1px solid var(--line)}
+.privacyModes button{flex:1;background:transparent;box-shadow:none;border-color:transparent;color:var(--muted);font-size:13px}
+.privacyModes button[aria-pressed=true]{background:var(--surface);border-color:var(--line);color:var(--fg);font-weight:600}
+#privacyOwner,#privacyChanges{display:flex;flex-direction:column;gap:14px}
+#privacyCompare,#accountPick{align-self:flex-start}
+#privacyChanges{padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--surface);margin-bottom:18px;gap:6px;font-size:14px}
+#privacyChanges strong{font-variant-numeric:tabular-nums}
+#privacyReports{padding:18px 0}
+#accountSummary,.ownedRow{font-size:14px;overflow-wrap:anywhere}
+#accountShow{flex-shrink:0}
+#accountRows{margin:14px auto}
+.ownedRow{display:grid;grid-template-columns:minmax(0,1fr) 110px;align-items:start;padding:15px 0;gap:12px;border-top:1px solid var(--line)}
+.ownedRow small{display:block}
+.ownedRow p{font-size:13px;color:var(--muted);margin:4px 0;direction:ltr}
+.ownedRow summary{font-size:12px}
+.ownedRow select{font-size:13px;width:100%}
+#privacyScroll{min-height:0;overflow:auto;overscroll-behavior:contain;padding-right:4px}
+.privacyModes,.privacyAction{flex-shrink:0}
+@media(max-height:810px){
+  .privacyModes{margin-bottom:9px}
+  .privacyModes button{padding:5px 9px}
+  .privacyInputs fieldset{gap:8px}
+  .privacyInputs .rule{margin:3px 0}
+  .privacyInputs textarea{height:52px;min-height:50px}
+  .privacyInputs label>input:not([type=checkbox]),.privacyInputs label>select,.privacyInputs textarea{margin-top:3px}
+}
+@media(max-width:760px){#privacyScroll{overflow:visible;flex:none}}

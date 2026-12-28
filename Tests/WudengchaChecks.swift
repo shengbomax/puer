@@ -97,6 +97,17 @@ private func sampleHits(_ request:SearchRequest) -> [WebHit] {
     precondition(blocked.error != nil && !blocked.containsPhone(data.phone))
     precondition(LocalClues(country:"CN",phone:"00442025550143",phoneConsent:true).error != nil)
     precondition(!LocalClues(country:"US",phone:"1920210",phoneConsent:true).containsPhone("192.0.2.10"))
+    for number in ["2025550143","202-555-0143","(202) 555-0143","+1 202 555 0143","001 202 555 0143"] {
+        for gap in [" ","\t","　"] {
+            precondition(data.containsPhone(number+gap+"192.0.2.10"))
+            precondition(data.containsPhone("192.0.2.10"+gap+number))
+            precondition(data.containsPhone(number+gap+number))
+        }
+    }
+    for wrong in ["20255501432025550143","2025550143-2025550143","2025550143 0","+44 2025550143","2025550143 20255501430"] {
+        precondition(!data.containsPhone(wrong))
+    }
+    print("OK phone and adjacent IPv4, repeated phone fields, no fragments of longer IDs")
     model.details=data
     precondition(data.error==nil && data.count==4 && model.valid && before==model.requests)
     precondition(data.containsPhone("Info +1 (202) 555-0143") && data.containsPhone("202 555 0143"))
@@ -235,7 +246,8 @@ private func sampleHits(_ request:SearchRequest) -> [WebHit] {
 }
 
 @MainActor func checkWudengcha() async {
-    precondition(AppRelease.current==AppRelease(version:"0.4",build:4) && Bundle.main.bundleIdentifier=="app.wudengcha.mac")
+    precondition(AppRelease.current==AppRelease(version:"0.5",build:6) && Bundle.main.bundleIdentifier=="app.wudengcha.mac")
+    precondition(AppRelease.current.newer(than:.init(version:"0.4",build:4)))
     await checkUpgradePaths()
     checkChineseSources()
     let results=await checkMultiSearch()

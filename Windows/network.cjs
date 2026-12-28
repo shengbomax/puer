@@ -25,7 +25,7 @@ function requestFor(engine,word,query,repos) {
   return url
 }
 async function request(url,{method='GET',token='',body,signal,timeout=18000,limit=4000000,accept='application/json'}={}) {
-  const headers={'Accept':accept,'User-Agent':'Wudengcha-Windows/0.4'}
+  const headers={'Accept':accept,'User-Agent':'Wudengcha-Windows/0.5'}
   if(token)headers.Authorization='Bearer '+token
   if(body)headers['Content-Type']='application/json'
   const deadline=AbortSignal.timeout(timeout)
@@ -58,7 +58,8 @@ async function request(url,{method='GET',token='',body,signal,timeout=18000,limi
   } catch(e) {
     if(signal?.aborted)throw Error('已停止')
     if(deadline.aborted)throw Error('连接超时')
-    if(/^(请核对|请求过多|需要验证|服务返回 HTTP |响应过大)/.test(e.message))throw e
+    if(/^(请核对|请求过多|需要验证|服务返回 HTTP |响应过大)/.test(e.message))
+      throw Object.assign(e,{httpStatus:reply?.status})
     throw Error('无法访问服务，请检查网络与连接设置')
   }
 }
@@ -80,7 +81,8 @@ async function scholarResponse({engine,url},signal,send=request){
     signal.throwIfAborted()
     const error=/^服务返回 HTTP \d{3}$/.test(e.message)||['需要验证或发生跳转','请核对授权和可用额度','请求过多或额度不足','连接超时','服务响应格式错误','响应过大'].includes(e.message)
       ?e.message:'连接失败，请稍后重试'
-    return {engine,error}
+    const status=e.httpStatus
+    return Number.isInteger(status)&&status>=100&&status<=599?{engine,error,httpStatus:status,...(Number.isSafeInteger(e.until)?{until:e.until}:{})}:{engine,error}
   }
 }
 function parsePage(data,engine,word,templates,repos) {
@@ -202,6 +204,7 @@ function classify(err){
 }
 async function search(query,templates,config,signal,onProgress,send=request,retry=null) {
   const rows=[],privateRows=[],status=[],attempts=[],queues=new Map(),started=new Date().toISOString()
+  const origin=performance.now()
   let done=0,total=0
   function enqueue(task){
     const {word,engine}=task
@@ -221,9 +224,18 @@ async function search(query,templates,config,signal,onProgress,send=request,retr
     const {engine,word,host}=task
     const source=names[engine]||(engine==='khoj'?'Khoj':'Monica')
     const detail={source,word,engine,ok:false,count:0,private:!!task.private}
-    const log=(attempt,start,state,count=0)=>{if(!task.private)attempts.push({engine,word,attempt,elapsed:Date.now()-start,status:state,count,when:new Date().toISOString()})}
+    let previous
     for(let attempt=1;attempt<=2&&!signal.aborted;attempt++){
-      const start=Date.now()
+      const start=performance.now()
+      let sent=false,received
+      const log=(attempt,start,state,count=0)=>{
+        if(task.private)return
+        const end=performance.now()
+        attempts.push({engine,word,attempt,sent,ok:detail.ok,offset:Math.round(start-origin),
+          elapsed:Math.round((received??end)-start),local:Math.round(end-(received??end)),
+          ...(previous?{wait:Math.round(start-previous)}:{}),status:state,count,when:new Date().toISOString()})
+        previous=end
+      }
       try{
         if(stopped.has(host))throw Error('服务需要验证，已暂停本轮')
         if(Date.now()<(cooldowns.get(host)||0))throw Error('服务限流，稍后再查')
@@ -237,14 +249,19 @@ async function search(query,templates,config,signal,onProgress,send=request,retr
           if(item)rows.push(item)
           detail.browserOnly=true
         }else{
-          const get=async repos=>parsePage(await send(requestFor(engine,word,query,repos),{
+          const get=async repos=>{
+            sent=true
+            const text=await send(requestFor(engine,word,query,repos),{
             token:engine==='alex'?config.alex:'',signal,accept:['github','alex'].includes(engine)?'application/json':engine==='bing'?'application/rss+xml, application/xml':'text/html'
-          }),engine,word,templates,repos)
+            })
+            received=performance.now()
+            return parsePage(text,engine,word,templates,repos)
+          }
           const found=await get(engine==='github'&&query.task==='repository'?'repository':null)
           rows.push(...found)
           detail.count=found.length;detail.partial=!!found.partial
         }
-        detail.ok=true
+        detail.ok=true;detail.retryable=false
         detail.message=detail.browserOnly?'打开官方结果页':(detail.partial?'部分返回 · ':'')+(detail.count?detail.count+' 条':'有效空结果')
         log(attempt,start,detail.message,detail.count)
         break
@@ -255,7 +272,8 @@ async function search(query,templates,config,signal,onProgress,send=request,retr
         if(category==='需要验证')stopped.add(host)
         detail.message=category+' · '+clean(e.message,70)
         log(attempt,start,detail.message)
-        if(task.private||attempt===2||Date.now()-start>=12000||!/超时|无法访问服务|HTTP 5\d\d|连接中断/.test(e.message))break
+        detail.retryable=sent&&!task.private&&/超时|无法访问服务|HTTP 5\d\d|连接中断/.test(e.message)
+        if(!detail.retryable||attempt===2||performance.now()-start>=12000)break
         await new Promise(resolve=>setTimeout(resolve,send===request?800:10))
       }
     }

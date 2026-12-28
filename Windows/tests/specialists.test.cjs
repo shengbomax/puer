@@ -48,6 +48,10 @@ test('Only the two anonymous literature endpoints are contacted and raw network 
   assert.equal(calls,1)
   const failure=await scholarResponse(item,signal,async()=>{throw Error('test-only request details')})
   assert.ok(failure.error&&!failure.error.includes('test-only'))
+  const limited=await scholarResponse(item,signal,async()=>{
+    throw Object.assign(Error('请求过多或额度不足'),{httpStatus:429,body:'test-only response details'})
+  })
+  assert.deepEqual(limited,{engine:'crossref',error:'请求过多或额度不足',httpStatus:429})
   await assert.rejects(scholarResponse(item,AbortSignal.abort(),send))
   assert.equal(calls,1)
 })

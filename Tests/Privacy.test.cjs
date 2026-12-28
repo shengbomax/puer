@@ -27,6 +27,28 @@ test('country codes, international prefixes, punctuation and full-width digits a
   assert.equal(phoneMatcher({...tel,phone:'920210'})('192.0.2.10'),false)
 })
 
+test('space-separated IPs and repeated phone fields keep their own spans without matching longer numbers',async()=>{
+  const ip=synthetic.ip
+  for(const phone of ['2025550142','(202) 555-0142','+1 202-555-0142','001 202 555 0142','２０２５５５０１４２']){
+    for(const gap of [' ','\t','　','   ']){
+      for(const paste of [phone+gap+ip,ip+gap+phone,phone+gap+phone+gap+ip]){
+        const out=scan({...tel,ip,paste})
+        assert.deepEqual(out.results.map(row=>row.count),[1,1],paste)
+        assert.deepEqual(out.priority.locations,[{label:'粘贴文本 · 第 1 行',keys:['phone','ip']}],paste)
+      }
+    }
+  }
+  const session=fileSession(()=>true)
+  await session.select([new File(['2025550142 2025550142\n192.0.2.10 2025550142\n202 555 0142 192.0.2.10'],'test.txt')])
+  const out=session.scan({...tel,ip})
+  assert.deepEqual(out.results.map(row=>row.count),[3,2])
+  assert.equal(out.priority.count,2)
+  for(const invalid of ['20255501422025550142','2025550142-2025550142','2025550142 0','+44 2025550142','2025550142 20255501420','2025550142 20255501422025550142']){
+    assert.equal(phoneMatcher(tel)(invalid),false,invalid)
+  }
+  assert.equal(phoneMatcher({...tel,phone:'920210'})('192.0.2.10 192.0.2.10'),false)
+})
+
 test('rejects missing, malformed and overly large inputs without echoing them',()=>{
   assert.throws(()=>scan({consent:true,paste:'text'}),/至少/)
   assert.throws(()=>scan({...tel,useProject:true}),/粘贴/)

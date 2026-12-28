@@ -42,16 +42,18 @@ const ResearchLiterature=(()=>{
   function mount(root,changed){
     let active=true,generation=0,loading=false,adding=false,data=null,current=null
     const added=new Map()
+    let token='',lastQuery=''
     const host=document.createElement('section')
     host.className='schDesk'
     host.innerHTML=`<div class="titlebar">
         <h1>学术检索</h1>
         <div class="row fill" role="search">
           <input id="scholarQuery" maxlength="280" aria-label="题名、主题、作者或 DOI" placeholder="输入论文题名、主题、作者或 DOI" autocomplete="off" spellcheck="false">
+          <button id="scholarConnections" data-do="connections">来源状态</button>
           <button class="primary" id="scholarSubmit">${icon('search')}查文献</button>
         </div>
       </div>
-      <p id="scholarStatus" role="status" aria-live="polite">点击检索后，仅将检索词发送给 Crossref 和 OpenAlex。每个来源最多取前 20 条，不调用 AI。</p>
+      <div class="schProgress"><p id="scholarStatus" role="status" aria-live="polite">点击检索后，仅将检索词发送给 Crossref 和 OpenAlex。每个来源最多取前 20 条，不调用 AI。</p><div id="scholarRetry"></div></div>
       <div id="scholarResults" class="schBody">
         <section class="schIntro">
           <div class="stack">
@@ -70,15 +72,21 @@ const ResearchLiterature=(()=>{
     const q=id=>host.querySelector('#scholar'+id)
     const query=q('Query'),submit=q('Submit'),area=q('Results'),state=q('Status')
     const show=(message,error=false)=>{state.textContent=message;state.classList.toggle('warn',error)}
+    function updateRetry(){
+      q('Retry').innerHTML=loading||query.value!==lastQuery?'':(data?.statuses||[]).filter(s=>s.retryable)
+        .map(s=>'<button class="small" data-engine="'+s.engine+'">补查 '+sourceNames[s.engine]+'</button>').join('')
+    }
     const setLoading=on=>{
       loading=on
       query.disabled=on
+      updateRetry()
+      if(q('Add'))q('Add').disabled=on
       submit.innerHTML=on?icon('close')+'停止':icon('search')+'查文献'
       area.setAttribute('aria-busy',String(on))
     }
     const emptyState=(head,hint)=>{area.innerHTML='<div class="schBlank">'+empty('book',head,hint)+'</div>'}
-    const statuses=()=>data.statuses.map(s=>sourceNames[s.engine]+'　'+s.status).join('　 /　 ')
-    const params=()=>({token:data.token,index:data.papers.indexOf(current)})
+    const statuses=()=>data.statuses.map(s=>sourceNames[s.engine]+'　'+s.status+(s.perSource?' · '+s.elapsed+' ms':'')).join('　 /　 ')
+    const params=()=>({token:data.token,index:data.papers.indexOf(current),id:current.id})
     function select(paper){
       current=paper
       const detail=q('Detail')
@@ -95,6 +103,7 @@ const ResearchLiterature=(()=>{
         note(copied?'已复制参考文献草稿。':'已选中引用，请按 ⌘C 或 Ctrl+C 复制。')
       }
       const add=q('Add')
+      if(add)add.disabled=loading
       if(add)add.onclick=async()=>{
         if(adding||!active)return
         adding=true;add.disabled=true;submit.disabled=true
@@ -107,7 +116,12 @@ const ResearchLiterature=(()=>{
         finally{adding=false;add.disabled=false;submit.disabled=false}
       }
     }
-    function redraw(){
+    function redraw(keep=false){
+      const preserve=keep===true&&current
+      const detail=q('Detail'),oldScroll=detail.scrollTop
+      const opened=Array.from(detail.querySelectorAll('details[open] summary'),el=>el.textContent.split('　')[0])
+      const activeItem=q('List').querySelector('[aria-pressed=true]')
+      const relative=activeItem?activeItem.offsetTop-q('List').scrollTop:0
       const txt=id=>q(id).value.trim()
       const options={from:txt('From'),to:txt('To'),author:txt('Author'),type:txt('Type'),sort:txt('Sort'),
         oa:q('Oa').checked,hideRetracted:q('Exclude').checked}
@@ -125,17 +139,31 @@ const ResearchLiterature=(()=>{
       current=null
       if(!list.length){q('Detail').innerHTML=empty('search','没有符合筛选条件的文献','试试清除筛选或放宽年份范围。');return}
       for(const [i,button] of Array.from(container.children).entries())button.onclick=()=>select(list[i])
-      select(list[0])
+      const saved=preserve&&list.find(p=>p.id===preserve.id)
+      select(saved||list[0])
+      if(saved){
+        for(const el of detail.querySelectorAll('details'))if(opened.includes(el.querySelector('summary')?.textContent.split('　')[0]))el.open=true
+        detail.scrollTop=oldScroll
+        const chosen=container.querySelector('[aria-pressed=true]')
+        if(chosen)container.scrollTop=chosen.offsetTop-relative
+      }
     }
-    function display(){
+    function display(keep=false){
       const papers=data.papers
       const any=data.statuses.some(s=>s.ok)
-      show('“'+data.query+'”　·　'+statuses(),!data.statuses.every(s=>s.ok))
+      show(statuses(),data.statuses.some(s=>!s.ok&&!s.pending))
+      if(!papers.length&&data.statuses.some(s=>s.pending)){emptyState('正在等待另一来源','已有来源先返回，稍后会更新这一页。');return}
       if(!papers.length){
         emptyState(any?'没有找到匹配的文献':'暂时无法核对文献',any?'换一个关键词或检查 DOI 拼写。未收录不代表论文不存在。':'请检查网络或稍后重试。来源未返回有效数据，无法判断是否存在匹配。')
         return
       }
       const types=[...new Set(papers.map(p=>p.type))]
+      if(keep===true&&q('Filters')){
+        const type=q('Type')
+        for(const name of types)if(!Array.from(type.options).some(o=>o.value===name))type.add(new Option(name,name))
+        redraw(true)
+        return
+      }
       area.innerHTML=`<div class="schGrid">
         <aside id="scholarFilters" class="stack">
           <div class="between"><h3>筛选本批结果</h3><button id="scholarReset" class="inline small">重置</button></div>
@@ -154,30 +182,61 @@ const ResearchLiterature=(()=>{
       q('Reset').onclick=display
       redraw()
     }
-    async function search(){
+    function accept(reply,ticket){
+      if(!active||generation!==ticket||reply.token!==token||reply.version<=(data?.version??0))return
+      data=reply
+      display(true)
+      if(typeof ResearchDiagnostic!=='undefined')ResearchDiagnostic.refresh()
+    }
+    async function search(retry=''){
       if(adding)return
       if(loading){
-        generation++;setLoading(false)
-        show('已停止检索。')
-        emptyState('检索已停止','可以修改检索词后重试。')
-        await call('scholarCancel').catch(()=>{})
+        const ticket=++generation
+        submit.disabled=true
+        try{if(token)accept(await call('scholarStop',{token}),ticket)
+          else await call('scholarCancel')
+        }catch{}
+        finally{
+          if(active&&ticket===generation){
+            setLoading(false);submit.disabled=false
+            if(data?.papers.length)show('已停止。保留已返回的书目。　'+statuses())
+            else{show('已停止检索。');emptyState('检索已停止','可以修改检索词后重试。')}
+          }
+        }
         return
       }
-      try{ResearchScholar.plan({query:query.value})}catch(err){note(err.message);query.focus();return}
+      if(!retry){
+        try{ResearchScholar.plan({query:query.value})}catch(err){note(err.message);query.focus();return}
+        data=null;current=null;token='';added.clear()
+        emptyState('正在核对书目','任一来源受限时，仍会显示另一来源的结果。')
+      }else if(!data||query.value!==lastQuery)return
       const ticket=++generation
-      data=null;current=null;added.clear()
       setLoading(true)
-      show('正在查询 Crossref 和 OpenAlex…')
-      emptyState('正在核对书目','任一来源受限时，仍会显示另一来源的结果。')
+      show(retry?'仅补查 '+sourceNames[retry]+'，保留其他来源…':'正在查询 Crossref 和 OpenAlex…')
       try{
-        const reply=await call('scholarSearch',{query:query.value})
-        if(active&&generation===ticket){data=reply;display()}
+        let engines=[retry]
+        if(!retry){
+          lastQuery=query.value
+          const batch=await call('scholarBegin',{query:lastQuery})
+          if(!active||generation!==ticket)return
+          token=batch.token;engines=batch.engines
+        }
+        const settled=await Promise.allSettled(engines.map(async engine=>{
+          const response=await call('scholarOne',{token,engine,retry:!!retry})
+          accept(response,ticket)
+        }))
+        if(settled.some(r=>r.status==='rejected'))throw Error('部分来源未能完成，已保留可用结果。')
       }catch(err){
-        if(active&&generation===ticket){show(err.message,true);emptyState('检索未完成','请检查检索条件，稍后重试。')}
+        if(active&&generation===ticket){
+          show(err.message,true)
+          if(!data?.papers.length)emptyState('检索未完成','请检查检索条件，稍后重试。')
+        }
       }finally{if(active&&generation===ticket)setLoading(false)}
     }
+    query.oninput=updateRetry
+    q('Retry').onclick=ev=>{if(sourceNames[ev.target.dataset.engine])search(ev.target.dataset.engine)}
     q('Example').onclick=()=>{query.value='10.7717/peerj.4375';query.focus()}
-    submit.onclick=search
+    submit.onclick=()=>search()
     query.onkeydown=event=>{if(event.key==='Enter'&&!event.isComposing){event.preventDefault();search()}}
     query.focus()
     return ()=>{active=false;generation++;if(loading||data)call('scholarCancel').catch(()=>{});host.remove()}

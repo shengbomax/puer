@@ -76,7 +76,7 @@ function modal(name,body,buttons='',wide=false){
   box.scrollTop=0
 }
 async function loadState(){
-  vm=await call('view')
+  vm=await call('view',{directory:!vm?.directory}).then(next=>({...next,directory:next.directory??vm?.directory??[]}))
   p=vm.project
   picked=new Set([...picked].filter(id=>p.quotes.some(q=>q.id===id&&q.state==='current'&&q.remote)))
   if(vm.summary.alerts>0&&tab==='subscriptions')selected.subscriptions=selected.subscriptions||p.changes.find(n=>!n.read)?.sub
@@ -102,7 +102,7 @@ function render(){
   if(tab==='privacy'){
     $('connection').textContent='仅本机'
     $('footer').innerHTML='<span>离开本页会清空本次自查信息</span><span>当前项目　'+e(p.name)+'</span>'
-    cleanup=ResearchPrivacy.mount(main,p,vm.codes)
+    cleanup=ResearchPrivacy.mount(main,p,vm.codes,vm.directory)
     return
   }
   if(tab==='scholar'){
@@ -121,7 +121,7 @@ function render(){
     <div class="actions">${btn('manage','项目库','','','files')}${btn('batch',picked.size?'选段分析 '+picked.size:'选段分析','','','spark')}${btn('report','预览报告','gold','','file')}</div>
     </section>
     <div class="workspace"><aside>${view[0]}</aside><section><div class="panel">${view[1]}</div></section><section><div class="panel">${view[2]}</div></section></div>`
-  $('footer').innerHTML=`<div class="row">${icon(p.id?'save':'clock')} ${p.id?'已保存在本机':'临时研究，退出前请保存'}<span class="sep"></span>${btn('rounds','检索记录 '+p.rounds.length,'inline')}${btn('history','历史报告 '+p.reports.length,'inline')}</div>
+  $('footer').innerHTML=`<div class="row">${icon(p.id?'save':'clock')} ${p.id?'已保存在本机':'临时研究，退出前请保存'}<span class="sep"></span>${btn('connections','来源状态','inline')}${btn('rounds','检索记录 '+p.rounds.length,'inline')}${btn('history','历史报告 '+p.reports.length,'inline')}</div>
   <div class="row">${p.objective?'<span class="truncate">'+e(p.objective.slice(0,44))+'</span>':''}${btn('library','查找与复用','inline','','search')}</div>`
   if($('narrow'))$('narrow').oninput=()=>{let term=val('narrow').toLowerCase();all('.list .item').forEach(el=>{el.hidden=!el.textContent.toLowerCase().includes(term)})}
   $('main').querySelector('.active')?.scrollIntoView({block:'nearest'})
@@ -382,7 +382,7 @@ function importDialog(result){
 function rounds(){
   const list=p.rounds.slice().reverse().map(r=>`<details class="entry"><summary>${e(r.words.join(' / '))}　·　${r.sources.length} 份资料  ${r.supplement?' · 补查':''}</summary>
   <small>${e(when(r.started))}　·　${e(r.rule)}　·　${e(({general:'综合',organization:'组织',repository:'仓库',academic:'学术'})[r.task])}</small>
-  ${r.attempts.map(a=>`<div class="entry"><b>${e(titles[a.engine])}</b>　${e(a.word)}　${e(a.status)}<br><small>第 ${e(a.attempt)} 次　·　${e(a.elapsed)} ms</small></div>`).join('')}</details>`).join('')
+  ${r.attempts.map(a=>`<div class="entry"><b>${e(titles[a.engine])}</b>　${e(a.word)}　${e(a.status)}<br><small>第 ${e(a.attempt)} 次　·　${r.task==='academic'&&!a.perSource?'旧记录 · 整轮耗时 ':''}${e(a.elapsed)} ms</small></div>`).join('')}</details>`).join('')
   modal('已确认的检索记录',list||'<p>暂无检索记录。</p>',btn('close','返回'))
 }
 function historyDialog(){
@@ -399,6 +399,7 @@ async function execute(action,id){
     return value
   }
   switch(action){
+    case 'connections':if(tab!=='privacy')ResearchDiagnostic.open();return
     case 'tab':if(id===tab)return;return go(id)
     case 'choose':return go(tab,id)
     case 'goClaim':return go('claims',id)
@@ -526,7 +527,7 @@ document.addEventListener('click',event=>{
 })
 $('dialog').addEventListener('cancel',event=>{event.preventDefault();run('close')})
 document.addEventListener('keydown',event=>{
-  if(event.isComposing)return
+  if(event.isComposing||$('connections').open)return
   if(event.key==='Escape'&&!$('dialog').open){event.preventDefault();run('exit')}
   if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='s'&&!$('dialog').open){event.preventDefault();if(tab!=='privacy'&&tab!=='scholar')run('name')}
   if(event.key==='Enter'&&event.target.id==='keyword'){event.preventDefault();run('searchLib')}
@@ -537,6 +538,7 @@ async function start(){
   if(!vm.capture&&['privacy','scholar'].includes(vm.route))tab=vm.route
   render()
   if(vm.capture)captureDialog()
+  else if(vm.route==='connections')ResearchDiagnostic.open()
   else if(vm.route==='manage')await manage()
   else if(vm.route==='subscriptions'){tab='subscriptions';render()}
   else if(vm.route==='claims'){tab='claims';render()}

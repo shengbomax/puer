@@ -27,6 +27,13 @@ func checkUpgradePaths() async {
         let raw:[String:Any]=["tag_name":tag,"draft":draft,"prerelease":preview,"assets":Array(repeating:asset,count:count)]
         return try? PublishedUpdate.parse(JSONSerialization.data(withJSONObject:raw))
     }
+    let v05Name="Wudengcha-0.5-macOS-arm64.dmg"
+    let v05:[String:Any]=["tag_name":"0.5","draft":false,"prerelease":false,"assets":[
+        ["name":v05Name,"browser_download_url":"https://github.com/shengbomax/wudengcha/releases/download/0.5/"+v05Name,
+         "state":"uploaded","digest":"sha256:"+digest,"size":3] as [String:Any]]]
+    let offer=try! PublishedUpdate.parse(JSONSerialization.data(withJSONObject:v05))
+    for older in ["0.3","0.4","0.4.1"]{precondition(offer.isNewer(than:.init(version:older,build:5)))}
+    precondition(!offer.isNewer(than:.init(version:"0.5",build:6)))
     let result=sample()!
     precondition(result.version=="0.10" && result.isNewer(than:.init(version:"0.9",build:55)))
     precondition(!result.isNewer(than:.init(version:"0.10.0",build:1)))

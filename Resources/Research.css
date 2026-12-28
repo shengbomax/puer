@@ -161,3 +161,20 @@ progress{width:100%;height:6px;accent-color:var(--gold)}
 header>button,header strong,.section {white-space:nowrap}
 @media(max-width:1190px){header .section,header .sep{display:none}#connection{max-width:130px}}
 @media(max-width:970px){#tabs button{padding-inline:10px}header{padding-inline:16px}}
+#connections .diagSection{border:1px solid var(--line);background:var(--surface);padding:17px 19px;border-radius:12px}
+#connections h4{font-size:14px;margin:16px 0 7px}
+#connections p{font-size:13px;margin-top:7px;line-height:1.65}
+#connections .timeHead,#connections .timeItem{display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:13px;align-items:center}
+#connections .timeHead{color:var(--muted);padding:6px 0}
+#connections .timeItem{font-size:13px;padding:10px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+#connections .timeItem small{display:block;margin-top:3px;font-size:12px;overflow-wrap:anywhere}
+.timeItem svg{width:100%;height:9px;border-radius:6px;background:var(--line)}
+.barGood{fill:var(--jade)}
+.barWarn{fill:var(--rust)}
+#diagConfirm{max-width:45em}
+#diagConfirm .actions{margin-top:12px}
+#diagStats,#diagIP:not(:empty){padding-top:7px;color:var(--gold);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#diagReveal{flex-shrink:0}
+#diagDetails summary{font-size:15px;font-weight:600}
+#connections[open]{animation:none}
+#connections .diagSection{flex:none}

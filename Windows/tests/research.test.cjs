@@ -248,3 +248,25 @@ test('A site root does not displace an exact organization matching two keywords'
   assert.equal(rows[0].words.length,2)
   assert.ok(rows[1].reasons.includes('域名首页'))
 })
+test('Migration of a project produced on 0.4 retains evidence, reviews, subscriptions and report snapshots on two opens',()=>{
+  const {DatabaseSync}=require('node:sqlite')
+  const old=require('../../Tests/Fixtures/Upgrade04.json')
+  const folder=fs.mkdtempSync(path.join(os.tmpdir(),'wudengcha-test-')),file=path.join(folder,'old.sqlite')
+  try{
+    const database=new DatabaseSync(file)
+    database.exec('CREATE TABLE projects(id TEXT PRIMARY KEY,body TEXT NOT NULL,previous TEXT,archived INTEGER NOT NULL DEFAULT 0)')
+    database.prepare('INSERT INTO projects(id,body) VALUES(?,?)').run(old.id,JSON.stringify(old))
+    database.close()
+    for(let pass=1;pass<=2;pass++){
+      const session=openDesk(file)
+      try{
+        session.desktop('open',{id:old.id})
+        const state=session.desktop('view')
+        for(const key of ['sources','rounds','quotes','claims','subscriptions','reports'])assert.deepEqual(state.project[key],old[key])
+        assert.equal(state.summary.confirmed,1)
+        assert.ok(session.handle('word').parts['word/document.xml'].includes('第四次核对'))
+        if(pass===1)session.desktop('save',{name:'升级核对 0.5'})
+      }finally{session.close()}
+    }
+  }finally{fs.rmSync(folder,{recursive:true,force:true})}
+})

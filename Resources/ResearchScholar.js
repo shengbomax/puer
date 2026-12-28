@@ -191,6 +191,72 @@ const ResearchScholar=(()=>{
       snippet:[...r.warnings,r.doi&&r.engine==='alex'?r.url:'',cite(r)].filter(Boolean).join(' ')}))
     return {url:paper.url,title:paper.title,snippet,engine:paper.engine,trustedWork:paper.engine==='alex',word,observations}
   }
-  return {plan,combine,filter,cite,row}
+  // Only the privileged process owns this session. Each call returns a snapshot
+  // with a monotonically increasing revision. Renderer arguments never supply a URL.
+  function session(now=Date.now){
+    const until=new Map()
+    let job=null
+    function current(token){
+      if(!job||job.token!==token)throw Error('本次检索已停止。')
+      return job
+    }
+    function start(request,token){
+      const spec=plan(request)
+      if(!token)throw Error('检索标识无效。')
+      job={spec,token,started:now(),version:0,pending:new Map(),finished:new Map(),history:[],blocked:new Map(),stopped:false}
+      for(const {engine} of spec.requests){
+        if(until.get(engine)>job.started)job.blocked.set(engine,until.get(engine))
+      }
+      return {token,engines:spec.requests.map(r=>r.engine)}
+    }
+    function take({token,engine,retry}){
+      const j=current(token)
+      const request=j.spec.requests.find(r=>r.engine===engine)
+      const previous=j.finished.get(engine)
+      if(!request||j.stopped||j.pending.has(engine)||Boolean(retry)!==!!previous||
+          (previous&&(!previous.retryable||previous.attempt>=2)))throw Error('当前来源不可补查。')
+      if(j.blocked.has(engine))return null
+      j.pending.set(engine,{offset:Math.max(0,now()-j.started),attempt:previous?2:1})
+      return request
+    }
+    function complete({token,response}){
+      const j=current(token),engine=response?.engine,attempt=j.pending.get(engine)
+      if(!attempt||j.stopped)throw Error('来源已停止或结果已过期。')
+      const end=now()
+      const elapsed=Number.isSafeInteger(response.elapsed)&&response.elapsed>=0?response.elapsed:Math.max(0,end-j.started-attempt.offset)
+      const code=response.httpStatus,limited=code===429||/过多|限流|额度不足/.test(response.error||'')
+      if(limited)until.set(engine,Math.max(end+60000,Number.isSafeInteger(response.until)?response.until:0))
+      const retryable=!!response.error&&!limited&&(code>=500&&code<=599||!code&&/连接失败|超时|无法访问服务|网络连接失败/.test(response.error))
+      const err=limited?'来源限流，冷却中':code===404?'未找到该文献':code===401||code===403?'访问受限，请稍后再试':response.error
+      const parsed={engine,body:response.body,error:err}
+      const check=combine(j.spec,[parsed]).statuses.find(s=>s.engine===engine)
+      const at=now()
+      const entry={...check,...attempt,elapsed,when:new Date(end).toISOString(),perSource:true,
+        local:Math.max(0,at-end)+(Number.isSafeInteger(response.local)?Math.max(0,response.local):0),retryable}
+      j.history.push(entry)
+      j.finished.set(engine,{...entry,parsed})
+      j.pending.delete(engine)
+      return snapshot(token)
+    }
+    function snapshot(token,stop=false){
+      const j=current(token)
+      if(stop){j.stopped=true;j.pending.clear()}
+      const papers=combine(j.spec,Array.from(j.finished.values(),v=>v.parsed)).papers
+      const statuses=j.spec.requests.map(({engine})=>{
+        const done=j.finished.get(engine)
+        if(done&&!j.pending.has(engine)){
+          const {parsed,...entry}=done
+          return {...entry,retryable:entry.retryable&&entry.attempt===1&&!j.stopped}
+        }
+        const limited=j.blocked.has(engine)
+        const status=limited?'冷却中，未发送':j.stopped?'已停止':done?'正在补查':'等待返回'
+        return {engine,status,ok:false,count:0,pending:!limited&&!j.stopped}
+      })
+      return {token,query:j.spec.query,papers,statuses,version:++j.version,attempts:j.history.slice(),
+        started:new Date(j.started).toISOString(),ended:new Date(now()).toISOString()}
+    }
+    return {start,take,complete,snapshot,clear:()=>{job=null}}
+  }
+  return {plan,combine,filter,cite,row,session}
 })()
 if(typeof module!=='undefined')module.exports=ResearchScholar

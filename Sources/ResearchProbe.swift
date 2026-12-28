@@ -47,7 +47,7 @@ enum ResearchProbe {
         let session=URLSession(configuration:config,delegate:NoRedirect(),delegateQueue:nil)
         defer {session.invalidateAndCancel()}
         var request=URLRequest(url:url)
-        request.setValue("Wudengcha-Mac/0.4",forHTTPHeaderField:"User-Agent")
+        request.setValue("Wudengcha-Mac/0.5",forHTTPHeaderField:"User-Agent")
         request.setValue(github ? "application/vnd.github+json":"text/html",forHTTPHeaderField:"Accept")
         for (key,field) in [("etag","If-None-Match"),("modified","If-Modified-Since")] {
             if let value=job[key] as? String,!value.isEmpty,!value.contains(where:\.isNewline) {request.setValue(value,forHTTPHeaderField:field)}
@@ -119,7 +119,8 @@ enum ScholarIndex {
     }
     private static func fetch(_ item:[String:String]) async -> [String:Any] {
         let engine=item["engine"] ?? ""
-        func failed(_ message:String)->[String:Any]{ ["engine":engine,"error":message] }
+        var status=0,retry=0
+        func failed(_ message:String)->[String:Any]{ ["engine":engine,"error":message,"httpStatus":status,"until":retry] }
         guard !Task.isCancelled,let address=item["url"],let url=URL(string:address),
               accepts(url,engine:engine) else{return failed("请求已取消或地址不可用")}
         let config=URLSessionConfiguration.ephemeral
@@ -133,10 +134,20 @@ enum ScholarIndex {
         defer {session.invalidateAndCancel()}
         var request=URLRequest(url:url)
         request.setValue("application/json",forHTTPHeaderField:"Accept")
-        request.setValue("Wudengcha-Mac/0.4 (https://github.com/shengbomax/wudengcha)",forHTTPHeaderField:"User-Agent")
+        request.setValue("Wudengcha-Mac/0.5 (https://github.com/shengbomax/wudengcha)",forHTTPHeaderField:"User-Agent")
         do {
             let (stream,response)=try await session.bytes(for:request)
             guard let http=response as? HTTPURLResponse else{return failed("响应无效")}
+            status=http.statusCode
+            if status==429,let value=http.value(forHTTPHeaderField:"Retry-After"){
+                if let seconds=Int(value),(1...86400).contains(seconds){retry=Int(Date().timeIntervalSince1970+Double(seconds))*1000}
+                else{
+                    let formatter=DateFormatter()
+                    formatter.locale=Locale(identifier:"en_US_POSIX")
+                    formatter.dateFormat="EEE',' dd MMM yyyy HH':'mm':'ss z"
+                    if let date=formatter.date(from:value){retry=Int(date.timeIntervalSince1970)*1000}
+                }
+            }
             switch http.statusCode {
             case 200:break
             case 404:return failed("未找到该文献")
@@ -150,18 +161,79 @@ enum ScholarIndex {
                 if data.count % 16384 == 0 {try Task.checkCancellation()}
                 data.append(byte)
             }
+            let parseStart=ProcessInfo.processInfo.systemUptime
             guard let body=try JSONSerialization.jsonObject(with:data) as? [String:Any] else{return failed("书目格式异常")}
-            return ["engine":engine,"body":body]
+            return ["engine":engine,"body":body,"local":Int((ProcessInfo.processInfo.systemUptime-parseStart)*1000)]
         } catch let error as URLError {
             return failed(error.code == .timedOut ? "连接超时，请重试":"网络连接失败，请重试")
         } catch {return failed("未能读取书目数据")}
     }
     static func search(_ requests:[[String:String]]) async -> [[String:Any]] {
         await withTaskGroup(of:[String:Any].self) { group in
-            for request in requests {group.addTask {await fetch(request)}}
+            for request in requests {
+                group.addTask {
+                    let start=ProcessInfo.processInfo.systemUptime
+                    var response=await fetch(request)
+                    let duration=Int((ProcessInfo.processInfo.systemUptime-start)*1000)
+                    response["elapsed"]=max(0,duration-(response["local"] as? Int ?? 0))
+                    return response
+                }
+            }
             var responses=[[String:Any]]()
             for await value in group {responses.append(value)}
             return responses
         }
+    }
+}
+
+/// On demand only. A monotonic clock and process CPU time have the same units.
+enum WorkbenchDiagnostics {
+    static func stats()->[String:Any] {
+        var info=mach_task_basic_info()
+        var count=mach_msg_type_number_t(MemoryLayout<mach_task_basic_info>.stride/MemoryLayout<integer_t>.stride)
+        let capacity=Int(count)
+        let result=withUnsafeMutablePointer(to:&info){pointer in
+            pointer.withMemoryRebound(to:integer_t.self,capacity:capacity){
+                task_info(mach_task_self_,task_flavor_t(MACH_TASK_BASIC_INFO),$0,&count)
+            }
+        }
+        var value:[String:Any]=["time":ProcessInfo.processInfo.systemUptime]
+        var cpu=timespec()
+        if clock_gettime(CLOCK_PROCESS_CPUTIME_ID,&cpu)==0{
+            value["cpu"]=Double(cpu.tv_sec)+Double(cpu.tv_nsec)/1e9
+        }
+        if result==KERN_SUCCESS{value["rss"]=info.resident_size}
+        return value
+    }
+    static func valid(_ address:String)->Bool{
+        guard !address.isEmpty,address.utf8.count<=45,!address.utf8.contains(0) else{return false}
+        var v4=in_addr(),v6=in6_addr()
+        return inet_pton(AF_INET,address,&v4)==1 || inet_pton(AF_INET6,address,&v6)==1
+    }
+    static func check()async throws->String {
+        let error=AIError("无法检测本次出口。")
+        let config=URLSessionConfiguration.ephemeral
+        config.httpCookieStorage=nil
+        config.urlCredentialStorage=nil
+        config.httpShouldSetCookies=false
+        config.urlCache=nil
+        config.timeoutIntervalForRequest=8
+        config.timeoutIntervalForResource=10
+        let session=URLSession(configuration:config,delegate:NoRedirect(),delegateQueue:nil)
+        defer{session.invalidateAndCancel()}
+        var req=URLRequest(url:URL(string:"https://api64.ipify.org/")!)
+        req.setValue("text/plain",forHTTPHeaderField:"Accept")
+        do {
+            let (stream,reply)=try await session.bytes(for:req)
+            guard let http=reply as? HTTPURLResponse,http.statusCode==200,http.url==req.url else{throw error}
+            var bytes=Data()
+            for try await byte in stream{
+                guard bytes.count<64 else{throw error}
+                bytes.append(byte)
+            }
+            let address=String(decoding:bytes,as:UTF8.self).trimmingCharacters(in:.whitespacesAndNewlines)
+            guard valid(address),!Task.isCancelled else{throw error}
+            return address
+        }catch{throw AIError("无法检测本次出口。")}
     }
 }

@@ -106,15 +106,15 @@ enum SearchEngine: String, CaseIterable, Sendable {
         guard repositories == nil || (self == .github && (repositories == .keyword || RepositoryScope.validOwner(term))) else {throw SearchError.unavailable}
         var request = URLRequest(url: repositories?.url(term,browser:false) ?? url(term, exact: exact, qualifier:qualifier))
         if isDomesticWeb {
-            request.setValue("Wudengcha/0.4 (macOS)",forHTTPHeaderField:"User-Agent")
+            request.setValue("Wudengcha/0.5 (macOS)",forHTTPHeaderField:"User-Agent")
             request.setValue("zh-CN,zh;q=0.9",forHTTPHeaderField:"Accept-Language")
         }
         if self == .alex {
-            request.setValue("Wudengcha/0.4",forHTTPHeaderField:"User-Agent")
+            request.setValue("Wudengcha/0.5",forHTTPHeaderField:"User-Agent")
             if !academicKey.isEmpty {request.setValue("Bearer "+academicKey,forHTTPHeaderField:"Authorization")}
         }
         if self == .github {
-            request.setValue("Wudengcha-Mac/0.4", forHTTPHeaderField: "User-Agent")
+            request.setValue("Wudengcha-Mac/0.5", forHTTPHeaderField: "User-Agent")
             request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         }
         let (stream, response) = try await session.bytes(for: request)
@@ -133,8 +133,10 @@ enum SearchEngine: String, CaseIterable, Sendable {
             throw error
         }
         try Task.checkCancellation()
-        if repositories != nil {return try RepositoryScope.page(data,owner:term,keyword:repositories == .keyword)}
-        return try page(data, term: term)
+        let parsing=ProcessInfo.processInfo.systemUptime
+        var result=try repositories != nil ? RepositoryScope.page(data,owner:term,keyword:repositories == .keyword) : page(data,term:term)
+        result.parseMS=Int((ProcessInfo.processInfo.systemUptime-parsing)*1000)
+        return result
     }
 
     func checkResponse(_ http:HTTPURLResponse)throws {
@@ -243,6 +245,7 @@ private final class RedirectPolicy: NSObject, URLSessionTaskDelegate {
 struct SearchPage: Sendable {
     let hits: [WebHit]
     var partial = false
+    var parseMS=0
 }
 
 enum NameMatch: Int, Comparable, Sendable {
@@ -492,6 +495,7 @@ final class SearchModel: ObservableObject {
     @Published var owner=""
     @Published private(set) var supplementCount=0
     var submittedTask="general",submittedOwner=""
+    private var roundStart:TimeInterval=0
     private var startTime="",rateDates=[SearchEngine:Date]()
     private(set) var attempts=[[String:Any]]()
     var roundSink: (([String:Any])->Void)?
@@ -823,6 +827,7 @@ final class SearchModel: ObservableObject {
         if withExtras {for src in plan.enabled {privateStatus[src]="查询中…"}}
         running = true
         attempts=[]
+        roundStart=ProcessInfo.processInfo.systemUptime
         startTime=ISO8601DateFormatter().string(from:Date())
         for key in pending { status[key] = .loading }
         // Schedule public and private sources together. One worker per host.
@@ -858,20 +863,30 @@ final class SearchModel: ObservableObject {
     private func run(_ queue: [SearchRequest]) async {
         for key in queue {
             guard !Task.isCancelled else { return }
+            var previous:TimeInterval?
             for attempt in 1...2 {
-                let start=Date()
-                func record(_ count:Int) {
+                let start=ProcessInfo.processInfo.systemUptime
+                var sent=false
+                func record(_ count:Int,ok:Bool=false,local:Int=0) {
                     let label=status[key]?.label(for:key) ?? ""
-                    attempts.append(["engine":key.engine.key,"word":key.query,"status":label,"count":count,"attempt":attempt,
-                                     "elapsed":Int(Date().timeIntervalSince(start)*1000),"when":ISO8601DateFormatter().string(from:Date())])
+                    let end=ProcessInfo.processInfo.systemUptime
+                    var entry:[String:Any]=["engine":key.engine.key,"word":key.query,"status":label,"count":count,"attempt":attempt,
+                      "offset":Int((start-roundStart)*1000),"elapsed":max(0,Int((end-start)*1000)-local),"sent":sent,
+                      "ok":ok,"local":local,"when":ISO8601DateFormatter().string(from:Date())]
+                    if let previous {entry["wait"]=Int((start-previous)*1000)}
+                    previous=end
+                    attempts.append(entry)
                 }
                 do {
                     if let date=rateDates[key.engine],date>Date(){throw SearchError.rate(date)}
+                    sent=key.engine != .google
                     let page:SearchPage
                     if let fetch {page=try await fetch(key)}
                     else {page=try await key.engine.search(key.term,exact:key.exact,academicKey:key.engine == .alex ? extras.alexToken:"",qualifier:key.qualifier,repositories:key.repositories)}
                     guard !Task.isCancelled else { return }
-                    apply(page,to:key);record(key.engine == .google ? 0:page.hits.count)
+                    let received=ProcessInfo.processInfo.systemUptime
+                    apply(page,to:key)
+                    record(key.engine == .google ? 0:page.hits.count,ok:true,local:page.parseMS+Int((ProcessInfo.processInfo.systemUptime-received)*1000))
                     break
                 } catch {
                     guard !Task.isCancelled else { return }
@@ -888,7 +903,7 @@ final class SearchModel: ObservableObject {
                     case let e as URLError:transient=[.timedOut,.networkConnectionLost,.cannotConnectToHost].contains(e.code)
                     default:transient=false
                     }
-                    guard transient,attempt==1,Date().timeIntervalSince(start)<12 else{break}
+                    guard transient,attempt==1,ProcessInfo.processInfo.systemUptime-start<12 else{break}
                     status[key] = .loading
                     do{try await Task.sleep(for:.milliseconds(fetch==nil ? 850:10))}catch{return}
                 }

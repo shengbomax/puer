@@ -111,7 +111,7 @@ final class ResearchRuntime {
     init(url:URL=ResearchStore.location) throws {
         guard let js=JSContext() else {throw AIError("无法启动工作台。")}
         context=js
-        for name in ["ResearchCore","ResearchScholar","ResearchWord","ResearchDesk"]{
+        for name in ["ResearchCore","ResearchScholar","ResearchDiagnostic","ResearchWord","ResearchDesk"]{
             js.evaluateScript(try Self.script(name))
             guard js.exception==nil else {throw AIError("工作台脚本载入失败。")}
         }

@@ -63,7 +63,7 @@ final class PageReader: NSObject, ObservableObject, WKNavigationDelegate, WKUIDe
         config.websiteDataStore = .nonPersistent()
         config.preferences.javaScriptCanOpenWindowsAutomatically = false
         config.mediaTypesRequiringUserActionForPlayback = .all
-        config.applicationNameForUserAgent = "Wudengcha/0.4"
+        config.applicationNameForUserAgent = "Wudengcha/0.5"
         web = WKWebView(frame:.zero, configuration:config)
         super.init()
         web.navigationDelegate = self

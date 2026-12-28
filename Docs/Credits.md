@@ -39,3 +39,7 @@
 ## 0.4 专用检索
 
 隐私自查参考了 [GhostTrack 实测](https://www.youtube.com/watch?v=tyf-Gjp2Y7I) 所讨论的公开信息边界，独立实现本机核对，没有嵌入 GhostTrack 代码或数据。学术检索使用 [Crossref REST API](https://www.crossref.org/documentation/retrieve-metadata/rest-api/)、[更正与撤稿元数据](https://www.crossref.org/documentation/retrieve-metadata/retraction-watch/) 以及 [OpenAlex Works](https://help.openalex.org/data/works/)。只展示索引返回的书目信息与状态，论文版权和访问条件由权利人或原站决定。
+
+## 0.5 新增功能
+
+本人报告使用现有 Maigret 平台目录，Mac 和 Windows 安装包都随附目录许可。来源状态、进程统计和复查界面为雾灯查独立实现，不包含 Sniffnet、gping、MyIP 或 macmon 的程序。可选出口检测连接 [ipify](https://www.ipify.org/)，默认不启用，不需要 API 密钥。

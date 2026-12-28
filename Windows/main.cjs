@@ -150,7 +150,7 @@ function activateHandlers() {
   on('start',()=>({version,defaultSources,first:!fs.existsSync(firstVisit),codes,names,templates:templates.length,harness:!!harnessPath(),testing}))
   on('agree',async()=>{await fs.promises.mkdir(app.getPath('userData'),{recursive:true});await fs.promises.writeFile(firstVisit,'1')})
   on('cancel',()=>{job?.controller.abort()})
-  on('studio',async page=>{running();return studio.show(['selection','body','manage','claims','subscriptions','privacy','scholar'].includes(page)?page:'')})
+  on('studio',async page=>{running();return studio.show(['selection','body','manage','claims','subscriptions','privacy','scholar','connections'].includes(page)?page:'')})
   on('forgetPhone',()=>{
     if(job?.kind==='search')job.controller.abort()
     if(lastQuery){
@@ -228,7 +228,7 @@ function activateHandlers() {
       if(!approve('补查'+(repo?'主仓库':'官网')+'？','向 '+names[engine]+' 发送「'+(params.get('q')||params.get('wd'))+'」，保留现有结果。','补查'))return null
       retry=[{engine,word:q.words[0]}];supplementCount++
     }else {
-      retry=pageData.status.filter(x=>!x.ok&&!x.private&&!/验证|限流/.test(x.message)&&!x.extra)
+      retry=pageData.status.filter(x=>!x.ok&&!x.private&&x.retryable===true&&!x.extra)
       if(!retry.length)throw Error('没有可重试的失败项。')
     }
     const response=testing?fakeResults(q):await search(q,templates,config,signal,p=>notify({type:'search',...p}),undefined,retry)
@@ -236,7 +236,7 @@ function activateHandlers() {
     studio.record(q,response,true)
     const merged=combine([...rows,...response.rows],lastQuery)
     const old=pageData.status.filter(s=>extra||!retry.some(r=>r.engine===s.engine&&r.word===s.word))
-    return show({...pageData,rows:merged,status:[...old,...response.status.map(o=>({...o,extra}))]})
+    return show({...pageData,rows:merged,status:[...old,...response.status.map(o=>({...o,extra,retryable:false}))]})
   }))
   on('preview',showPreview)
   on('hide',()=>{closePreview()})
@@ -430,6 +430,7 @@ async function smoke() {
     await new Promise(r=>setTimeout(r,100))
   assert.ok(await inDesk("typeof window.studio.call==='function'&&typeof process==='undefined'&&typeof require==='undefined'&&typeof desk==='undefined'&&document.body.dataset.ready==='true'"))
   checks.push('studio-isolation')
+  const beforePrivacy=studio.session.handle('json')
   assert.ok(await inDesk(`(()=>{
     const g=id=>document.getElementById(id)
     if(g('privacyConsent').checked||!g('privacyPhone').matches(':disabled')||!g('privacyRun').disabled)return false
@@ -442,11 +443,41 @@ async function smoke() {
     return text.includes('第 1 行')&&!text.includes('0143')
   })()`))
   checks.push('privacy-local')
+  assert.ok(await inDesk(`(()=>{
+    const g=id=>document.getElementById(id)
+    const phone='+1 202 555 0143',ip='192.0.2.10'
+    g('privacyUseProject').checked=false
+    g('privacyIP').value=ip
+    for(const text of [phone+' '+ip,ip+' '+phone]){
+      g('privacyPaste').value=text
+      g('privacyRun').click()
+      const priority=g('privacyPriority')?.querySelectorAll('li')
+      if(priority?.length!==1||!priority[0].textContent.includes('第 1 行')||
+        !priority[0].textContent.includes('手机号')||!priority[0].textContent.includes('IP 地址'))return false
+      const result=g('privacyResults').textContent
+      if(result.includes('0143')||result.includes(ip))return false
+    }
+    g('privacyPaste').value=[phone,ip].join(String.fromCharCode(10))
+    g('privacyRun').click()
+    return !g('privacyPriority')&&document.querySelectorAll('.privacyFinding li').length===2
+  })()`))
+  checks.push('privacy-mixed-row')
+  assert.ok(await inDesk(`(()=>{
+    const g=id=>document.getElementById(id)
+    g('privacyIP').value=''
+    g('privacyPaste').value='2025550143 2025550143'
+    g('privacyRun').click()
+    const hits=document.querySelectorAll('.privacyFinding li')
+    return !g('privacyPriority')&&hits.length===1&&hits[0].textContent.includes('第 1 行')&&
+      g('privacyResults').textContent.includes('1 处匹配')&&!g('privacyResults').textContent.includes('0143')
+  })()`))
+  checks.push('privacy-dedup')
   assert.ok(await inDesk(`(async()=>{
     const g=id=>document.getElementById(id),files=new DataTransfer()
     files.items.add(new File(['demo@example.org,+1 202-555-0143'],'synthetic.csv',{type:'text/csv'}))
     g('privacyFile').files=files.files
     g('privacyEmail').value='demo@example.org'
+    g('privacyIP').value='192.0.2.10'
     g('privacyFile').dispatchEvent(new Event('change',{bubbles:true}))
     for(let i=0;i<30&&g('privacyRun').disabled;i++)await new Promise(r=>setTimeout(r,50))
     g('privacyRun').click()
@@ -455,19 +486,81 @@ async function smoke() {
       !document.body.innerText.includes('synthetic.csv')&&!g('privacyResults').textContent.includes('demo@example.org')
   })()`))
   checks.push('privacy-file')
+  assert.ok(await inDesk(`(async()=>{
+    const g=id=>document.getElementById(id),next=async(id,text,name)=>{
+      const transfer=new DataTransfer()
+      transfer.items.add(new File([text],name))
+      g(id).files=transfer.files
+      g(id).dispatchEvent(new Event('change',{bubbles:true}))
+      await new Promise(r=>setTimeout(r,200))
+    }
+    g('privacyPaste').value=''
+    g('privacyRun').click()
+    if(!g('privacyCompare'))return false
+    await next('privacyRevision',String.fromCharCode(10).repeat(7)+'demo@example.org','modified.txt')
+    const changes=g('privacyChanges')?.textContent
+    if(!changes?.includes('1 → 0')||!changes.includes('1 → 1')||
+       document.querySelectorAll('.privacyFinding li').length!==1||
+       !document.querySelector('.privacyFinding li').textContent.includes('第 8 行')||g('privacyRevision').value)return false
+    g('privacyAccount').click()
+    if(g('privacyConsent').checked||!g('accountPick').disabled||g('privacyChanges')||g('privacyPhone').value)return false
+    g('privacyConsent').click()
+    await next('accountFile',JSON.stringify([
+      {url_user:'https://github.com/owner-canary/',exists:true},
+      {url_user:'https://GITHUB.com/owner-canary',exists:false},
+      {url_user:'https://github.com/other-canary',exists:true}
+    ]),'private-name.json')
+    if(g('accountRows').querySelectorAll('article').length!==2||!g('accountRows').textContent.includes('记录冲突')||
+      g('accountRows').textContent.includes('canary')||g('accountRows').querySelector('a')||g('accountFile').value)return false
+    const mark=g('accountRows').querySelector('select')
+    mark.value='本人确认';mark.dispatchEvent(new Event('change',{bubbles:true}))
+    g('accountFilter').value='本人确认';g('accountFilter').dispatchEvent(new Event('change'))
+    return g('accountRows').querySelectorAll('article').length===1&&g('accountSummary').textContent.includes('已核对 1')
+  })()`))
+  checks.push('privacy-comparison','owner-report')
   assert.ok(await inDesk(`(()=>{
     const g=id=>document.getElementById(id)
     g('privacyConsent').click()
-    return g('privacyPhone').matches(':disabled')&&!g('privacyPhone').value&&!g('privacyPaste').value&&!g('privacyResults').textContent
+    return g('privacyPhone').matches(':disabled')&&g('privacyRun').disabled&&
+      ['privacyPhone','privacyIP','privacyEmail','privacyPaste','privacyFile'].every(id=>!g(id).value)&&
+      g('privacyRemove').hidden&&!g('privacyResults').textContent&&!g('accountRows').textContent&&g('accountPick').disabled
   })()`))
   checks.push('privacy-revoke')
+  assert.ok(studio.session.handle('json')===beforePrivacy)
+  checks.push('privacy-project-isolation')
   await inDesk("document.querySelector('[data-do=tab][data-id=scholar]').click()")
   for(let i=0;i<60&&!await inDesk("!!document.getElementById('scholarQuery')");i++)
     await new Promise(r=>setTimeout(r,100))
   assert.ok(await inDesk("!document.getElementById('privacyPhone')&&!!document.getElementById('scholarQuery')"))
-  const blocked=await inDesk("window.studio.call({action:'scholarSearch',data:{query:'synthetic'}})")
+  const blocked=await inDesk("window.studio.call({action:'scholarBegin',data:{query:'synthetic'}})")
   assert.ok(!blocked.ok&&blocked.error.includes('离线自检'))
   checks.push('scholar-offline')
+  assert.ok(await inDesk(`(async()=>{
+    const g=id=>document.getElementById(id)
+    const until=async test=>{for(let n=0;n<100;n++){if(test())return true;await new Promise(r=>setTimeout(r,40))}return false}
+    g('scholarQuery').value='Offline study';g('scholarSubmit').click()
+    if(!await until(()=>g('scholarAdd')&&g('scholarStatus').textContent.includes('等待返回')))return false
+    g('scholarSort').value='year'
+    if(!await until(()=>g('scholarRetry').querySelector('button')))return false
+    if(!g('scholarStatus').textContent.includes('6500 ms')||document.querySelectorAll('#scholarList button').length!==1)return false
+    g('scholarRetry').querySelector('button').click()
+    if(!await until(()=>document.querySelectorAll('.schSource').length===2))return false
+    if(g('scholarSort').value!=='year'||document.querySelectorAll('#scholarList button').length!==1||g('scholarRetry').firstChild)return false
+    g('scholarConnections').click()
+    if(!await until(()=>g('diagRows')?.textContent.includes('api.openalex.org')))return false
+    const timeline=g('diagRows').textContent
+    if(!timeline.includes('800 ms')||!timeline.includes('6500 ms')||!timeline.includes('310 ms')||timeline.includes('Offline study'))return false
+    g('diagAsk').click();g('diagNo').click()
+    if(!g('diagConfirm').hidden||g('diagIP').textContent)return false
+    g('diagDetails').open=true
+    if(!await until(()=>g('diagStats').textContent.includes('%')&&g('diagStats').textContent.includes('MiB')))return false
+    g('diagDetails').open=false
+    if(!await until(()=>!g('diagStats').textContent))return false
+    g('diagClose').click()
+    return !g('connections').open&&!g('diagRows')
+  })()`))
+  assert.equal((await inDesk("window.studio.call({action:'checkExit',data:{confirmed:false}})")).ok,false)
+  checks.push('progressive-results','retry-source','connection-timeline','exit-cancel','process-counters')
   const {handle,desktop}=studio.session
   const project=desktop('save',{name:'公开项目 · 离线验证',objective:'安装测试'})
   const result=await inDesk("window.studio.call({action:'view'})")

@@ -721,6 +721,8 @@
 				<string>8053DB4623ECDE303B1DE97C</string>
 				<string>56C936B02D82A7AAD320052D</string>
 				<string>2447E49DB2D9A7176435544D</string>
+				<string>A60F78D09BD62A93340D8855</string>
+				<string>441D18D134ABF064E6A654CB</string>
 			</array>
 			<key>isa</key>
 			<string>PBXGroup</string>
@@ -901,6 +903,8 @@
 				<string>BAEEFB34FC2B8031466A14CD</string>
 				<string>22D2C4EBD7EC8DF40E37E939</string>
 				<string>490912DA2F18C9D240553F2D</string>
+				<string>00C5C17C400D807EB9A89039</string>
+				<string>911E5EB16FB826DD7B015557</string>
 			</array>
 			<key>isa</key>
 			<string>PBXResourcesBuildPhase</string>
@@ -1704,6 +1708,42 @@
 		<dict>
 			<key>fileRef</key>
 			<string>2447E49DB2D9A7176435544D</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+		</dict>
+		<key>A60F78D09BD62A93340D8855</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<string>sourcecode.javascript</string>
+			<key>path</key>
+			<string>ResearchSelf.js</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
+		<key>00C5C17C400D807EB9A89039</key>
+		<dict>
+			<key>fileRef</key>
+			<string>A60F78D09BD62A93340D8855</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+		</dict>
+		<key>441D18D134ABF064E6A654CB</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<string>sourcecode.javascript</string>
+			<key>path</key>
+			<string>ResearchDiagnostic.js</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
+		<key>911E5EB16FB826DD7B015557</key>
+		<dict>
+			<key>fileRef</key>
+			<string>441D18D134ABF064E6A654CB</string>
 			<key>isa</key>
 			<string>PBXBuildFile</string>
 		</dict>

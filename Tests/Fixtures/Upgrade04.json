@@ -1,0 +1,249 @@
+{
+  "format": "wudengcha.research",
+  "schema": 3,
+  "rule": "2026.12-r3.1",
+  "seq": 8,
+  "id": "1205a090-5b3e-40d8-a07f-2a162b29a994",
+  "name": "旧项目验证 0.4",
+  "objective": "保留原有引用和订阅",
+  "created": "2026-12-28T10:45:20.304Z",
+  "updated": "2026-12-28T10:45:20.326Z",
+  "rounds": [
+    {
+      "id": "R1",
+      "task": "general",
+      "words": [
+        "Example"
+      ],
+      "started": "2026-12-28T10:45:20.314Z",
+      "when": "2026-12-28T10:45:20.314Z",
+      "rule": "2026.12-r3.1",
+      "scope": "",
+      "attempts": [],
+      "sources": [
+        "S2"
+      ],
+      "supplement": false
+    },
+    {
+      "id": "R6",
+      "task": "academic",
+      "words": [
+        "Sample history"
+      ],
+      "started": "2026-12-28T10:45:20.321Z",
+      "when": "2026-12-28T10:45:20.326Z",
+      "rule": "2026.12-r3.1",
+      "scope": "",
+      "attempts": [
+        {
+          "engine": "crossref",
+          "word": "Sample history",
+          "status": "收到 1 条",
+          "count": 1,
+          "attempt": 1,
+          "elapsed": 5,
+          "when": "2026-12-28T10:45:20.326Z"
+        },
+        {
+          "engine": "alex",
+          "word": "Sample history",
+          "status": "未检索到结果",
+          "count": 0,
+          "attempt": 1,
+          "elapsed": 5,
+          "when": "2026-12-28T10:45:20.326Z"
+        }
+      ],
+      "sources": [
+        "S7"
+      ],
+      "supplement": false
+    }
+  ],
+  "sources": [
+    {
+      "id": "S2",
+      "url": "https://example.org/version04",
+      "key": "https://example.org/version04",
+      "kind": "web",
+      "title": "版本历史示例",
+      "snippet": "",
+      "site": "example.org",
+      "externalID": "",
+      "trustedWork": false,
+      "created": "2026-12-28T10:45:20.318Z",
+      "origin": "public",
+      "observations": [
+        {
+          "round": "R1",
+          "engine": "bing",
+          "word": "Example",
+          "rank": 1,
+          "title": "版本历史示例",
+          "snippet": "",
+          "url": "https://example.org/version04",
+          "when": "2026-12-28T10:45:20.314Z",
+          "event": "",
+          "score": 55,
+          "reasons": [
+            "域名匹配"
+          ],
+          "rule": "2026.12-r3.1"
+        }
+      ],
+      "legacy": [],
+      "note": "",
+      "review": "未标记"
+    },
+    {
+      "id": "S7",
+      "url": "https://doi.org/10.1234/old.04",
+      "key": "https://doi.org/10.1234/old.04",
+      "kind": "doi",
+      "title": "Example history",
+      "snippet": "Example history. https://doi.org/10.1234/old.04",
+      "site": "doi.org",
+      "externalID": "",
+      "trustedWork": false,
+      "created": "2026-12-28T10:45:20.326Z",
+      "origin": "public",
+      "observations": [
+        {
+          "round": "R6",
+          "engine": "crossref",
+          "word": "Sample history",
+          "rank": 1,
+          "title": "Example history",
+          "snippet": "Example history. https://doi.org/10.1234/old.04",
+          "url": "https://doi.org/10.1234/old.04",
+          "when": "2026-12-28T10:45:20.326Z",
+          "event": "",
+          "score": 0,
+          "reasons": [
+            "检索索引候选"
+          ],
+          "rule": "2026.12-r3.1"
+        }
+      ],
+      "legacy": [],
+      "note": "",
+      "review": "未标记",
+      "bibliography": "Example history. https://doi.org/10.1234/old.04"
+    }
+  ],
+  "quotes": [
+    {
+      "id": "E3",
+      "source": "S2",
+      "url": "https://example.org/version04",
+      "exact": "合成旧版内容 · 第四次核对",
+      "prefix": "",
+      "suffix": "",
+      "start": 0,
+      "end": 14,
+      "when": "2026-12-28T10:45:20.320Z",
+      "version": 1,
+      "previous": "",
+      "superseded": "",
+      "state": "current",
+      "remote": true
+    }
+  ],
+  "claims": [
+    {
+      "id": "C5",
+      "versions": [
+        {
+          "rev": 1,
+          "text": "合成旧版内容 · 第四次核对",
+          "when": "2026-12-28T10:45:20.321Z",
+          "date": "",
+          "reason": "",
+          "links": [
+            {
+              "quote": "E3",
+              "version": 1,
+              "relation": "支持"
+            }
+          ],
+          "ai": false,
+          "blocked": ""
+        }
+      ],
+      "confirmed": 1,
+      "recheck": "",
+      "decisions": [
+        {
+          "status": "人工采用",
+          "when": "2026-12-28T10:45:20.321Z",
+          "rev": 1
+        }
+      ]
+    }
+  ],
+  "relations": [],
+  "subscriptions": [
+    {
+      "id": "W4",
+      "source": "S2",
+      "quote": "E3",
+      "type": "web",
+      "endpoint": "https://example.org/version04",
+      "frequency": "manual",
+      "prerelease": false,
+      "state": "监测中",
+      "when": "2026-12-28T10:45:20.320Z",
+      "revision": 1,
+      "failures": 0,
+      "seen": [],
+      "lastSuccess": "",
+      "lastAttempt": "",
+      "next": 0,
+      "etag": "",
+      "modified": "",
+      "lastState": "未检查",
+      "baseline": false,
+      "lastEvent": ""
+    }
+  ],
+  "changes": [],
+  "reports": [
+    {
+      "name": "旧项目验证 0.4",
+      "objective": "保留原有引用和订阅",
+      "when": "2026-12-28T10:45:20.326Z",
+      "accepted": [
+        {
+          "id": "C5",
+          "rev": 1,
+          "text": "合成旧版内容 · 第四次核对",
+          "date": "",
+          "numbers": [
+            1
+          ],
+          "unavailable": false,
+          "confirmed": "2026-12-28T10:45:20.321Z"
+        }
+      ],
+      "refs": [
+        {
+          "source": "S2",
+          "quote": "E3",
+          "title": "版本历史示例",
+          "version": 1,
+          "exact": "合成旧版内容 · 第四次核对",
+          "url": "https://example.org/version04",
+          "when": "2026-12-28T10:45:20.320Z",
+          "lastCheck": "",
+          "unavailable": false,
+          "first": 1
+        }
+      ],
+      "questions": [],
+      "materials": [],
+      "id": "H8"
+    }
+  ],
+  "imports": []
+}

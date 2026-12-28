@@ -22,13 +22,35 @@ const ResearchPrivacy=(()=>{
     const local=full.slice(code.length)
     safe(/^[1-9]\d{0,2}$/.test(code)&&/^\+?[0-9 ().-]+$/.test(phone)&&full.startsWith(code)&&local.length>=5&&full.length<=15,
       '请检查区号与号码。国际号码需带 + 或 00，本地号码至少 5 位。')
+    // Spaces can separate digits within one number. Only split on them when
+    // every group is the same complete number, never a prefix of a longer ID.
+    function repeatedEnd(part,n,value){
+      if(n.length<=value.length||n.length%value.length||!n.startsWith(value)||
+         n!==value.repeat(n.length/value.length))return 0
+      let count=0,last=0,end=0
+      for(const digit of part.matchAll(/\d/g)){
+        if(count&&count%value.length===0){
+          if(!/[ \t]/.test(part.slice(last,digit.index)))return 0
+          if(!end)end=last
+        }
+        count++
+        last=digit.index+1
+      }
+      return end
+    }
     return text=>{
-      // Compare complete number tokens. Never treat a longer number's suffix as a hit.
-      for(const item of text.normalize('NFKC').matchAll(/\+?[ (]{0,5}\d(?:[ ().\t-]{0,5}\d)*/g)){
+      // Standalone IPv4 addresses are not part of a neighbouring number.
+      // Preserve offsets for the overlap check without changing the user's text.
+      const line=text.normalize('NFKC').replace(/(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?![\w.])/g,
+        token=>ipv4(token)?','.repeat(token.length):token)
+      for(const item of line.matchAll(/\+?[ (]{0,5}\d(?:[ ().\t-]{0,5}\d)*/g)){
         const part=item[0].trim(),n=digitString(part)
-        if(!ipv4(part)&&(n===full||!part.startsWith('+')&&(n===local||n==='00'+full))){
-          const start=item.index+item[0].length-part.length
-          return [start,start+part.length]
+        if(ipv4(part))continue
+        const start=item.index+item[0].length-part.length
+        for(const value of part.startsWith('+')?[full]:[local,full,'00'+full]){
+          if(n===value)return [start,start+part.length]
+          const end=repeatedEnd(part,n,value)
+          if(end)return [start,start+end]
         }
       }
       return null
@@ -221,7 +243,17 @@ const ResearchPrivacy=(()=>{
         <ul>${locations.map(s=>'<li>'+e(s)+'</li>').join('')}</ul></details>`:''}
       </article>`).join('')}`
   }
-  function mount(root,project,codes){
+  function counts(data){
+    return Object.fromEntries([...data.results.map(r=>[r.key,r.count]),['priority',data.priority.count]])
+  }
+  function changes(before,data){
+    const after=counts(data)
+    const row=(key,label,unit)=>'<div class="between"><span>'+label+'</span><strong>'+before[key]+' → '+after[key]+' '+unit+'</strong></div>'
+    return '<section id="privacyChanges"><h3>复查 · 上一稿 → 修改稿</h3>'+
+      data.results.map(r=>row(r.key,fields[r.key][0],'处')).join('')+row('priority','多项同现','行')+
+      '<small>同一字段每行只计一次。次数相同，内容或位置仍可能改变。下方只列修改稿中的位置。</small></section>'
+  }
+  function mount(root,project,codes,directory=[]){
     const host=document.createElement('section')
     const count=project.sources.length
     host.className='privacyDesk'
@@ -235,6 +267,22 @@ const ResearchPrivacy=(()=>{
     </div>
     <div class="privacyWorkspace">
       <div class="privacyInputs">
+        <div class="privacyModes" role="group" aria-label="自查方式">
+          <button id="privacyText" aria-pressed="true">本人信息</button>
+          <button id="privacyAccount" aria-pressed="false">本人账号报告</button>
+        </div>
+        <section id="privacyOwner" hidden>
+          <h2>本人账号报告</h2>
+          <p class="caption">仅供核对你已有的 Maigret 报告。支持 UTF-8 CSV、JSON、JSONL 和 NDJSON，最多 1 MB 或 5,000 条。</p>
+          <input hidden type="file" id="accountFile" accept=".csv,.json,.jsonl,.ndjson" autocomplete="off">
+          <button class="primary" id="accountPick" disabled>选择本人报告</button>
+          <label>按核对状态筛选<select id="accountFilter" disabled>
+            <option value="all">全部主页</option><option value="conflict">记录冲突</option>
+            <option>待核对</option><option>本人确认</option><option>已排除</option>
+          </select></label>
+          <p class="caption">同一主页的记录会合并，冲突项排在最前。同名的不同主页独立保留。标记只代表你的判断。切换方式会清空本次内容。</p>
+        </section>
+        <div id="privacyScroll">
         <fieldset id="privacyFields" disabled>
           <legend>我的信息 <small>至少填一项</small></legend>
           <div class="privacyPair">
@@ -258,6 +306,8 @@ const ResearchPrivacy=(()=>{
             <button id="privacyRemove" class="inline small" type="button" hidden>移除</button>
           </div>
         </fieldset>
+        </div>
+        <input hidden type="file" id="privacyRevision" accept=".txt,.csv" autocomplete="off" aria-label="修改稿">
         <div class="privacyAction">
           <button class="primary" id="privacyRun" disabled>${icon('search')}开始本机自查</button>
           <span id="privacyError" class="warn" role="alert"></span>
@@ -273,6 +323,10 @@ const ResearchPrivacy=(()=>{
         </details>
         <label class="check"><input id="privacyConsent" type="checkbox" autocomplete="off">我已阅读并同意隐私保护协议，确认只核对本人信息且有权使用所选资料。</label>
         <div id="privacyResults" aria-live="polite"></div>
+        <section id="privacyReports" hidden>
+          <div class="between"><p id="accountSummary" role="status"></p><button class="small" id="accountShow" hidden></button></div>
+          <div id="accountRows"></div><div class="between" id="accountNav"></div>
+        </section>
       </div>
     </div>`
     root.replaceChildren(host)
@@ -280,7 +334,22 @@ const ResearchPrivacy=(()=>{
     const consent=by('Consent'),scope=by('UseProject'),fields=by('Fields'),run=by('Run'),clear=by('Clear')
     const result=by('Results'),error=by('Error')
     const reveal=by('Reveal'),file=by('File'),pick=by('Pick'),remove=by('Remove'),status=by('FileStatus')
-    const session=fileSession(()=>consent.checked)
+    let account=false,baseline=null,generation=0
+    const revision=by('Revision')
+    const resetReport=ResearchSelf.mount(host,()=>consent.checked&&account,directory)
+    const session=fileSession(()=>consent.checked&&!account)
+    function mode(next){
+      if(account===next)return
+      account=next
+      by('Scroll').hidden=fields.hidden=host.querySelector('.privacyAction').hidden=result.hidden=account
+      by('Owner').hidden=by('Reports').hidden=!account
+      by('Text').setAttribute('aria-pressed',String(!account))
+      by('Account').setAttribute('aria-pressed',String(account))
+      revoke()
+      result.parentElement.scrollTop=0
+    }
+    by('Text').onclick=()=>mode(false)
+    by('Account').onclick=()=>mode(true)
     const fileHint=status.textContent
     function showFile(){
       run.disabled=!consent.checked||session.busy
@@ -309,6 +378,21 @@ const ResearchPrivacy=(()=>{
         if(consent.checked){showFile();error.textContent=err.message}
       }
     }
+    revision.onchange=async()=>{
+      const items=Array.from(revision.files||[])
+      revision.value=''
+      if(!consent.checked||account||!items.length||!baseline)return
+      const previous=baseline
+      invalidate()
+      const id=generation
+      const reading=session.select(items)
+      showFile()
+      try{
+        if(await reading&&id===generation)check(previous)
+      }catch(err){
+        if(id===generation&&consent.checked)error.textContent=err.message
+      }finally{showFile()}
+    }
     result.onchange=()=>{
       const list=by('Tasks')
       if(list)by('Progress').textContent='已完成 '+list.querySelectorAll('input:checked').length+' / '+list.querySelectorAll('input').length
@@ -320,17 +404,23 @@ const ResearchPrivacy=(()=>{
     }
     reveal.onclick=()=>shield(!fields.classList.contains('privacyShield'))
     function invalidate(){
+      generation++
+      baseline=null
+      revision.value=''
       result.replaceChildren()
       error.textContent=''
     }
     function sync(){
       invalidate()
+      resetReport()
       shield(false)
       reveal.hidden=true
-      fields.disabled=run.disabled=clear.disabled=!consent.checked
+      fields.disabled=run.disabled=account||!consent.checked
+      clear.disabled=!consent.checked
       by('Policy').open=!consent.checked
       by('PolicyTitle').hidden=consent.checked
-      scope.checked=consent.checked&&count>0
+      scope.checked=!account&&consent.checked&&count>0
+      by('Scroll').scrollTop=0
       if(!consent.checked){
         dropFile()
         for(const el of fields.querySelectorAll('input:not([type=checkbox]),textarea'))el.value=''
@@ -341,7 +431,8 @@ const ResearchPrivacy=(()=>{
       consent.checked=false
       sync()
     }
-    function check(){
+    function check(previous=null){
+      if(account||!consent.checked)return
       invalidate()
       try{
         const data=session.scan({
@@ -349,7 +440,23 @@ const ResearchPrivacy=(()=>{
           phone:by('Phone').value,email:by('Email').value,username:by('Username').value,
           ip:by('IP').value,paste:by('Paste').value
         },project)
-        result.innerHTML=report(data)
+        result.innerHTML=(previous?changes(previous,data):'')+report(data)
+        if(data.file&&!data.pasted&&!scope.checked){
+          baseline=counts(data)
+          const compare=document.createElement('button')
+          compare.id='privacyCompare'
+          compare.className='primary small'
+          compare.textContent='选择修改版复查'
+          compare.onclick=()=>{if(baseline&&consent.checked&&!account)revision.click()}
+          const list=by('Tasks')
+          if(list)list.append(compare)
+          else result.append(compare)
+        }else if(data.file){
+          const hint=document.createElement('p')
+          hint.className='caption'
+          hint.textContent='只检查一份文件，取消项目资料并清空粘贴文本后，可选择修改版复查。'
+          result.querySelector('h2').after(hint)
+        }
         reveal.hidden=false
         shield(true)
         by('Policy').open=false
@@ -358,7 +465,7 @@ const ResearchPrivacy=(()=>{
     }
     consent.onchange=sync
     clear.onclick=()=>{revoke();consent.focus()}
-    run.onclick=check
+    run.onclick=()=>check()
     fields.oninput=invalidate
     fields.onkeydown=event=>{
       if(event.key==='Enter'&&!event.isComposing&&event.target.tagName==='INPUT'){
@@ -374,6 +481,6 @@ const ResearchPrivacy=(()=>{
       host.remove()
     }
   }
-  return {mount,scan,phoneMatcher,fileSession}
+  return {mount,scan,phoneMatcher,fileSession,counts,changes}
 })()
 if(typeof module!=='undefined'&&module.exports)module.exports=ResearchPrivacy

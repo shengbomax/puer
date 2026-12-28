@@ -21,7 +21,9 @@ import UniformTypeIdentifiers
     private var cloudPlan:AIConnection?
     private var generationKey=""
     private var sessionClues=Set<String>()
-    private var scholarTask:Task<[[String:Any]],Never>?
+    private var scholarTasks=[String:Task<[[String:Any]],Never>]()
+    private var exitJob:Task<String,Error>?
+    private func closeDiagnostics(){exitJob?.cancel();exitJob=nil}
     private var scholarID=""
     var scholarFixture:(([[String:String]]) async -> [[String:Any]])?
     var isQA:Bool {CommandLine.arguments.contains("--verify") || Bundle.main.bundleIdentifier=="app.wudengcha.mac.qa"}
@@ -109,6 +111,7 @@ import UniformTypeIdentifiers
         }
     }
     func dismiss(){
+        closeDiagnostics()
         stopScholar()
         stopAI()
         reader=nil;captured=nil;nav=""
@@ -119,31 +122,41 @@ import UniformTypeIdentifiers
         generation?.cancel();generation=nil
         cloud?.cancel();cloud=nil;cloudPlan=nil;generationKey=""
     }
-    func stop(){schedule?.cancel();schedule=nil;stopAI();stopScholar()}
+    func stop(){schedule?.cancel();schedule=nil;stopAI();stopScholar();closeDiagnostics()}
     private func stopScholar(){
         scholarID=""
-        scholarTask?.cancel()
-        scholarTask=nil
+        for task in scholarTasks.values {task.cancel()}
+        scholarTasks.removeAll()
         _=try? runtime?.call("scholarClear")
     }
-    private func searchScholar(_ data:[String:Any],_ service:ResearchRuntime)async throws->Any{
-        stopScholar()
-        guard let plan=try service.call("scholarPlan",data) as? [String:Any],
-              let requests=plan["requests"] as? [[String:String]],requests.count==2 else{
-            throw AIError("无法生成学术检索请求。")
+    private func scholarStep(_ action:String,_ data:[String:Any],_ service:ResearchRuntime)async throws->Any{
+        if action=="scholarBegin"{
+            stopScholar()
+            if isQA && scholarFixture==nil {throw AIError("离线自检不访问学术来源。")}
+            scholarID=UUID().uuidString
+            return try service.call("scholarBegin",["token":scholarID,"query":data["query"] as? String ?? ""])
         }
-        let token=UUID().uuidString
-        scholarID=token
+        guard let token=data["token"] as? String,!token.isEmpty,token==scholarID else{throw AIError("本次检索已停止。")}
+        if action=="scholarStop"{
+            for task in scholarTasks.values {task.cancel()}
+            scholarTasks.removeAll()
+            return try service.call("scholarSnapshot",["token":token,"stop":true])
+        }
+        guard let engine=data["engine"] as? String,scholarTasks[engine]==nil else{throw AIError("来源正在检索。")}
+        guard let request=try service.call("scholarTake",data) as? [String:String] else{
+            return try service.call("scholarSnapshot",["token":token])
+        }
         let qa=isQA,fixture=scholarFixture
         let task=Task { () -> [[String:Any]] in
-            if qa {return await fixture?(requests) ?? []}
-            return await ScholarIndex.search(requests)
+            if qa {return await fixture?([request]) ?? []}
+            return await ScholarIndex.search([request])
         }
-        scholarTask=task
+        scholarTasks[engine]=task
         let responses=await task.value
         guard token==scholarID,!task.isCancelled else{throw AIError("本次检索已停止。")}
-        scholarTask=nil
-        return try service.call("scholarResults",["plan":plan,"responses":responses,"token":token])
+        scholarTasks[engine]=nil
+        let response=responses.first{$0["engine"] as? String==engine} ?? ["engine":engine,"error":"未收到响应"]
+        return try service.call("scholarOne",["token":token,"response":response])
     }
     private func files(_ op:String,_ data:[String:Any],_ service:ResearchRuntime)async throws->Any{
         if op=="pickFile" {
@@ -207,12 +220,24 @@ import UniformTypeIdentifiers
         case "view":
             var view=try service.desktop("view") as? [String:Any] ?? [:]
             view["route"]=route
+            if data["directory"] as? Bool == true {view["directory"]=Index.rows("Maigret")}
             view["codes"]=Dictionary(uniqueKeysWithValues:CallingCode.list.map{($0.id,$0.code)})
             if let analysis,analysis.known(analysis.config) {view["provider"]=analysis.config.destination}
             if let link=model?.extras.presidio,link.enabled{view["presidio"]=link.address?.host ?? "已配置的服务"}
             return view
-        case "exit":stopScholar();presented=false;return true
-        case "scholarSearch":return try await searchScholar(data,service)
+        case "connections":return try service.call(action)
+        case "runtimeStats":return WorkbenchDiagnostics.stats()
+        case "diagnosticClose":closeDiagnostics();return true
+        case "checkExit":
+            guard !isQA,data["confirmed"] as? Bool==true,exitJob==nil else{throw AIError("请先确认本次出口检测。")}
+            let task=Task {try await WorkbenchDiagnostics.check()}
+            exitJob=task
+            defer{if !task.isCancelled{exitJob=nil}}
+            let ip=try await task.value
+            guard !task.isCancelled else{throw AIError("检测已取消。")}
+            return ip
+        case "exit":closeDiagnostics();stopScholar();presented=false;return true
+        case "scholarBegin","scholarOne","scholarStop":return try await scholarStep(action,data,service)
         case "scholarCancel":stopScholar();return true
         case "scholarAdd":return try service.call(action,data)
         case "scholarOpen":
@@ -278,10 +303,10 @@ struct ResearchSurface:NSViewRepresentable {
             let panel=NSOpenPanel()
             panel.canChooseDirectories=false
             panel.allowsMultipleSelection=false
-            panel.allowedContentTypes=[.plainText,.commaSeparatedText]
-            panel.message="选择本人有权使用的 UTF-8 TXT 或 CSV，仅在本机检查，最大 1 MB。"
+            panel.allowedContentTypes=[.plainText,.commaSeparatedText,.json]+["jsonl","ndjson"].compactMap{UTType(filenameExtension:$0)}
+            panel.message="选择本人资料（TXT、CSV）或本人报告（CSV、JSON、JSONL、NDJSON）。仅在本机读取 UTF-8 文件，最大 1 MB。"
             panel.beginSheetModal(for:window){result in
-                guard result == .OK,let file=panel.url,["txt","csv"].contains(file.pathExtension.lowercased()),
+                guard result == .OK,let file=panel.url,["txt","csv","json","jsonl","ndjson"].contains(file.pathExtension.lowercased()),
                       let flags=try? file.resourceValues(forKeys:[.isRegularFileKey]),flags.isRegularFile==true else {
                     completionHandler(nil);return
                 }
