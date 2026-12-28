@@ -1,12 +1,14 @@
 # 普尔查 puer 0.5.2　·　公开信息检索与分析工作台
 
-雾灯查已更名为普尔查，换用侦探剪影图标。请先保存工作，再从原应用中检查更新。项目沿用原来的本机目录。
+普尔查采用侦探剪影图标。已安装桌面版的用户请先保存工作，再从应用中检查更新。项目沿用原来的本机目录。
 
-Mac 新装请选择 `Puer-0.5.2-macOS-arm64.dmg`。同版本的 `Wudengcha` 磁盘映像为旧版更新器保留。Windows 安装包仍以 `Wudengcha` 开头，安装后显示普尔查。
+- Mac 版为 `Puer-0.5.2-macOS-arm64.dmg`。
+- Windows 版为 `Puer-0.5.2-Windows-x64.exe`。
+- 按文件名核对 [两端校验清单](https://github.com/shengbomax/wudengcha/releases/download/0.5.2/Puer-0.5.2-SHA256SUMS.txt)。其余兼容附件供自动更新使用。
 
 从零散线索中，找到值得相信的出处。
 
-本仓库提供安装包、校验值及公开验收流程。下文的源码构建说明对应此前公开的版本。
+本仓库提供安装包、校验值及公开验收流程。当前桌面程序的源码存放于私有仓库。
 
 用一到三个关键词搜索网页、开源项目和学术文献，合并重复命中，在右侧阅读原网页。把值得引用的段落存进本机项目，逐句核对结论，导出带有来源的 Word 报告。可选接入自己的云端 AI，也可以全程手动核对。
 
@@ -46,7 +48,7 @@ Mac 新装请选择 `Puer-0.5.2-macOS-arm64.dmg`。同版本的 `Wudengcha` 磁�
 
 ## 来源状态
 
-从综合检索的来源列表点「来源状态与耗时」，或从「学术检索」进入「来源状态」。各组时间条从该轮开始计算，区分请求、排队、重试和本机处理。时间条仅列出雾灯查发出的公开检索请求，显示初始域名。不会汇总网页预览、AI 或私人来源的连接，也不能据此推算网络丢包。
+从综合检索的来源列表点「来源状态与耗时」，或从「学术检索」进入「来源状态」。各组时间条从该轮开始计算，区分请求、排队、重试和本机处理。时间条仅列出普尔查发出的公开检索请求，显示初始域名。不会汇总网页预览、AI 或私人来源的连接，也不能据此推算网络丢包。
 
 - 「检查我的出口」需单独确认，随后向 `https://api64.ipify.org/` 请求一次纯文本地址。ipify 会看到这次请求的出口 IP 和常规请求头。结果默认遮盖，可临时查看。分流环境下其他请求可能走不同出口。
 - 「运行详情」仅在展开时采样主进程的 CPU 和常驻内存，收起或关闭即停止。无须管理员权限。关闭面板会清掉检测结果。
@@ -59,7 +61,7 @@ Mac 新装请选择 `Puer-0.5.2-macOS-arm64.dmg`。同版本的 `Wudengcha` 磁�
 - **Mac** 需要 Apple 芯片与 macOS 14 或更高版本。打开 DMG，将「普尔查」拖到「应用程序」再启动。
 - **Windows** 面向 Windows 10 / 11 x64。运行 EXE 按向导安装，在开始菜单打开「普尔查」。本版没有 Windows 代码签名证书，系统可能显示未知发布者提示，请核对来源及校验值。
 - 已安装 0.2 至 0.5.1 的用户可点「检查更新」。建议先导出项目备份。包含 Crossref 记录的项目请用 0.4 或更高版本打开。
-- 首次启动可接入 AI，也可点「暂不接入，直接搜索」。文中图片为改名前的 Mac 版示例，两个平台的操作有少量差别。
+- 首次启动可接入 AI，也可点「暂不接入，直接搜索」。文中图片为 Mac 版操作示例，两个平台的操作有少量差别。
 
 **Mac 版使用本机临时签名，未经过 Apple 公证。** 从网上下载时，macOS 可能阻止打开。请先核对下载来源和 SHA-256。参阅 [Apple 的 Mac 应用安全说明](https://support.apple.com/zh-cn/102445)。
 
@@ -101,11 +103,11 @@ Mac 新装请选择 `Puer-0.5.2-macOS-arm64.dmg`。同版本的 `Wudengcha` 磁�
 
 点击顶部「接入 AI」或按 ⌘,（Windows 用 Ctrl+,）。按照所选服务的指引在官方工具中授权，或在官方平台取得 API 密钥及模型 ID。安装了聊天客户端不一定代表配套工具已经登录。客户端订阅与 API 用量可能分开计费。
 
-**DeepSeek Harness** 直接打开官方客户端，在模型设置中配置云端服务并按提示授权，再回来点「验证并连接」。雾灯查先检查 [headless 支持](https://github.com/deepseek-ai/deepseek-harness/tree/master/packages/bundle/headless)，不需要复制命令到终端。Windows 会检测标准目录里的官方客户端。若独立调用没有可用模型，请切换到 DeepSeek API。
+**DeepSeek Harness** 直接打开官方客户端，在模型设置中配置云端服务并按提示授权，再回来点「验证并连接」。普尔查先检查 [headless 支持](https://github.com/deepseek-ai/deepseek-harness/tree/master/packages/bundle/headless)，不需要复制命令到终端。Windows 会检测标准目录里的官方客户端。若独立调用没有可用模型，请切换到 DeepSeek API。
 
 两个平台都支持以下五家云端 API 和自定义兼容接口。Mac 和 Windows 均支持 Antigravity CLI 和 DeepSeek Harness。Mac 还可选 Codex、Qwen Code 和快捷指令。
 
-**接入 Gemini**　选择「Gemini」下的「Antigravity CLI」。首次使用先按 [Google 官方说明](https://antigravity.google/docs/cli/) 安装命令行工具，在 Mac 终端或 Windows PowerShell 执行 `agy login`。已登录可直接点「验证并连接」。雾灯查使用该工具当前选择的模型和账号，每次通过标准输入发起独立请求。请留意模型、用量与工具的会话保留设置。Mac 上原有的 Gemini CLI 选项会自动迁移，需重新验证。Windows 检测官方默认安装位置 `%LOCALAPPDATA%\agy\bin\agy.exe`。如当前系统不支持工具的受限模式，或使用 Google AI Studio 密钥，请选「Gemini API」。
+**接入 Gemini**　选择「Gemini」下的「Antigravity CLI」。首次使用先按 [Google 官方说明](https://antigravity.google/docs/cli/) 安装命令行工具，在 Mac 终端或 Windows PowerShell 执行 `agy login`。已登录可直接点「验证并连接」。普尔查使用该工具当前选择的模型和账号，每次通过标准输入发起独立请求。请留意模型、用量与工具的会话保留设置。Mac 上原有的 Gemini CLI 选项会自动迁移，需重新验证。Windows 检测官方默认安装位置 `%LOCALAPPDATA%\agy\bin\agy.exe`。如当前系统不支持工具的受限模式，或使用 Google AI Studio 密钥，请选「Gemini API」。
 
 | 入口 | 可用方式 |
 | --- | --- |
@@ -147,14 +149,3 @@ Windows 支持 Ctrl+L 聚焦，Ctrl+, 接入 AI，Ctrl+S 保存清单，Ctrl+U �
 | 导入 / 保存完整清单 | ⌘O / ⌘S |
 | 使用指南 | ⌘/ |
 | 检查更新 | ⌘U |
-
-## 从源码运行
-
-在安装了 Xcode 或兼容 Swift 工具链的 Apple 芯片 Mac 上执行以下命令。
-
-```sh
-./build.sh
-open .build/雾灯查.app
-```
-
-也可以打开 `雾灯查.xcodeproj`。原生应用使用 SwiftUI、AppKit 与 WebKit。独立安装不需要 Python 或本地大模型。[构建与离线验证](Docs/Build.md)列出了自检、模拟服务与图标生成方法。

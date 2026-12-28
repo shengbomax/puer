@@ -6,12 +6,12 @@ const path=require('node:path')
 const {pipeline}=require('node:stream/promises')
 const {releases,allowedRedirect,verifyFile}=require('../updater.cjs')
 
-const home='https://shengbomax.top/wudengcha/'
+const home='https://shengbomax.top/puer/'
 const origin=new URL(home).origin
 const release=releases+'/download/0.5.2/'
 const packages=[
   {platform:'mac',name:'Puer-0.5.2-macOS-arm64.dmg',hash:process.env.MAC_SHA256?.toLowerCase()},
-  {platform:'windows',name:'Wudengcha-0.5.2-Windows-x64.exe',hash:process.env.WINDOWS_SHA256?.toLowerCase()}
+  {platform:'windows',name:'Puer-0.5.2-Windows-x64.exe',hash:process.env.WINDOWS_SHA256?.toLowerCase()}
 ]
 const source=process.env.DOWNLOAD_SOURCE
 let stage='configuration'
@@ -32,14 +32,14 @@ async function getRelease(name){
   throw new CheckFailure('Too many release redirects')
 }
 async function releaseFiles(root){
-  stage='release SHA256SUMS.txt'
-  const manifest=await getRelease('SHA256SUMS.txt')
+  stage='release Puer-0.5.2-SHA256SUMS.txt'
+  const manifest=await getRelease('Puer-0.5.2-SHA256SUMS.txt')
   const lines=(await manifest.text()).trim().split(/\r?\n/).map(line=>line.trim().split(/\s+\*?/))
   for(const item of packages){
     const rows=lines.filter(row=>row[1]===item.name)
     check(rows.length===1&&rows[0].length===2&&rows[0][0].toLowerCase()===item.hash,'Digest manifest differs from verified build')
   }
-  console.log('PASS anonymous public SHA256SUMS.txt matches both build hashes')
+  console.log('PASS anonymous public Puer-0.5.2-SHA256SUMS.txt matches both build hashes')
   for(const item of packages){
     stage='public release '+item.platform
     const response=await getRelease(item.name)
@@ -95,24 +95,26 @@ async function clickDownload(browser,root,item,guide){
       // They never carry website downloads. Still check every web URL.
       if(url.protocol==='edge:'&&['downloads-hub','resources','fileicon'].includes(url.hostname))return
       observe(request.url())
-      if(url.pathname==='/wudengcha/files/windows'&&request.headers().range)parts++
+      if(url.pathname==='/puer/files/windows'&&request.headers().range)parts++
     })
     context.on('response',response=>{
       if([401,407].includes(response.status())){
         blocked=true
         console.log('Authentication required',response.status())
       }
-      if(new URL(response.url()).pathname==='/wudengcha/files/windows')
-        console.log('Website response',response.status(),response.headers()['content-range']||'-',response.headers()['content-length']||'stream')
+      if(new URL(response.url()).pathname==='/puer/files/windows')
+        console.log('Website response',response.status(),response.headers()['content-range']||'-',response.headers()['content-length']||'stream',response.headers()['x-puer-delivery']||'')
     })
     const response=await page.goto(home+route,{waitUntil:'load',timeout:90000})
     check(response?.status()===200&&page.url()===home+route&&!blocked,'Page unavailable or unexpected redirect')
     const buttons=page.locator('a.get-app, a.download')
+    const visible=await page.locator('body').innerText()
+    check(visible.includes('普尔查') && visible.includes('0.5.2') && !/雾灯查|wudengcha/i.test(visible),'Stale product branding or version')
     check(await buttons.count()===(guide?1:2),'Missing or duplicate download controls')
     const link=guide?buttons:page.locator('a.get-app#'+item.platform)
     check(await link.getAttribute('download')===item.name,'Unexpected download filename on page')
     const href=new URL(await link.getAttribute('href'),page.url())
-    check(href.origin===origin&&href.pathname.startsWith('/wudengcha/files/'),'The button must begin on the official site')
+    check(href.origin===origin&&href.pathname.startsWith('/puer/files/'),'The button must begin on the official site')
     if(guide){
       const panel=page.locator('#verify')
       if(await panel.getAttribute('open')===null)await panel.locator('summary').click()
@@ -157,7 +159,7 @@ async function main(){
     const direct=await fetch(home+'files/windows?v='+windows.hash.slice(0,12),{
       redirect:'error',credentials:'omit',signal:AbortSignal.timeout(600000)
     })
-    console.log('Website direct response',direct.status,direct.headers.get('content-length')||'stream')
+    console.log('Website direct response',direct.status,direct.headers.get('content-length')||'stream',direct.headers.get('x-puer-delivery')||'')
     check(direct.status===200&&direct.headers.get('content-disposition')?.includes(windows.name),'Invalid direct download')
     const target=path.join(root,'direct-'+windows.name)
     let received=0, progress=0

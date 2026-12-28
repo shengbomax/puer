@@ -1,86 +1,48 @@
-name: Transfer verified 0.5.2 installer to draft
+name: Add the verified Puer 0.5.2 download names
 on:
   workflow_dispatch:
-    inputs:
-      draft:
-        description: ID of the existing 0.5.2 draft
-        type: string
-        required: true
 permissions: {}
-concurrency: distribute-windows-052
+concurrency: distribute-puer-052
 jobs:
-  transfer:
+  publish:
     if: github.repository == 'shengbomax/wudengcha' && github.ref == 'refs/heads/main' && github.actor == 'shengbomax' && github.triggering_actor == 'shengbomax'
     runs-on: windows-2025
-    timeout-minutes: 10
+    timeout-minutes: 12
     permissions:
       contents: write
-    env:
-      INSTALLER: Wudengcha-0.5.2-Windows-x64.exe
-      SHA256: d424b5488c28ebbe7e65a6a2e55f3840289816989c6a276992ea47fe65f8542e
     steps:
-      # Do not check out any code, follow redirects, or execute the received file.
-      - name: Fetch exactly one temporary artifact and verify both digests
-        shell: python
-        env:
-          TEMPORARY_DOWNLOAD: ${{ secrets.PUER_TRANSFER_052_7B343BD1B0 }}
-        run: |
-          import hashlib, http.client, os, sys, urllib.parse, zipfile
-          from pathlib import Path
-
-          def valid(condition):
-              if not condition:
-                  raise ValueError()
-
-          stage = 'temporary link'
-          try:
-              uri = urllib.parse.urlsplit(os.environ.pop('TEMPORARY_DOWNLOAD'))
-              valid(uri.scheme == 'https' and uri.query and not uri.fragment and uri.netloc == uri.hostname)
-              valid(uri.hostname.endswith(('.blob.core.windows.net', '.actions.githubusercontent.com')))
-              stage = 'artifact retrieval'
-              conn = http.client.HTTPSConnection(uri.hostname, timeout=80)
-              conn.request('GET', uri.path + '?' + uri.query, headers={'Accept-Encoding':'identity'})
-              response = conn.getresponse()
-              valid(response.status == 200)
-              limit = 129683540
-              archive = Path(os.environ['RUNNER_TEMP']) / 'transfer.zip'
-              with archive.open('xb') as out:
-                  while chunk := response.read(1024 * 1024):
-                      valid(out.tell() + len(chunk) <= limit)
-                      out.write(chunk)
-              conn.close()
-              stage = 'archive digest'
-              valid(archive.stat().st_size == limit)
-              valid(hashlib.sha256(archive.read_bytes()).hexdigest() == 'd12e61affb338b630bc506b088182a8c5460b06a992e20388dd1575e61b0ceaa')
-              stage = 'installer digest'
-              name = os.environ['INSTALLER']
-              with zipfile.ZipFile(archive) as z:
-                  valid(z.namelist() == [name])
-                  valid(0 < z.getinfo(name).file_size < 160_000_000)
-                  data = z.read(name)
-              valid(data[:2] == b'MZ')
-              valid(hashlib.sha256(data).hexdigest() == os.environ['SHA256'])
-              with Path(name).open('xb') as installer:
-                  installer.write(data)
-              print('Verified installer', len(data), os.environ['SHA256'])
-          except Exception:
-              sys.exit('Transfer failed during ' + stage)
-      - name: Attach the installer only to the matching unpublished draft
+      - name: Copy only the published installer and verify byte identity
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-          DRAFT: ${{ inputs.draft }}
         run: |
           $ErrorActionPreference = 'Stop'
-          if ($env:DRAFT -notmatch '^[1-9][0-9]{1,14}$') { throw 'Invalid draft ID' }
-          $endpoint = "repos/$env:GITHUB_REPOSITORY/releases/$env:DRAFT"
-          $draft = gh api $endpoint | ConvertFrom-Json
-          if ($LASTEXITCODE -ne 0 -or !$draft.draft -or $draft.tag_name -ne '0.5.2' -or $draft.target_commitish -ne $env:GITHUB_SHA) { throw 'Unrecognized draft' }
-          if ($draft.assets.name -contains $env:INSTALLER) { throw 'Asset already exists' }
-          if ((Get-FileHash -Algorithm SHA256 -LiteralPath $env:INSTALLER).Hash -ne $env:SHA256) { throw 'Unexpected installer' }
-          gh release upload 0.5.2 $env:INSTALLER --repo $env:GITHUB_REPOSITORY
-          if ($LASTEXITCODE -ne 0) { throw 'Upload failed' }
-          $result = gh api $endpoint | ConvertFrom-Json
-          $asset = @($result.assets | Where-Object name -eq $env:INSTALLER)
-          if ($LASTEXITCODE -ne 0 -or !$result.draft -or $asset.Count -ne 1 -or $asset[0].state -ne 'uploaded' -or $asset[0].digest -ne "sha256:$env:SHA256") { throw 'Could not verify draft asset' }
-          Write-Output "Draft installer verified: $($asset[0].size) bytes"
+          $repo = $env:GITHUB_REPOSITORY
+          $release = gh api "repos/$repo/releases/501007469" | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or $release.draft -or $release.prerelease -or $release.tag_name -ne '0.5.2') { throw 'Unexpected release' }
+          $winHash = 'd424b5488c28ebbe7e65a6a2e55f3840289816989c6a276992ea47fe65f8542e'
+          $macHash = '1ad11e19cc20f1df1c9df0cf726d0fe30d22dc4ae723cafce30a5133ae44f255'
+          $file = 'Puer-0.5.2-Windows-x64.exe'
+          $sums = 'Puer-0.5.2-SHA256SUMS.txt'
+          $sourceAsset = @($release.assets | Where-Object id -eq 959034951)
+          $macAsset = @($release.assets | Where-Object name -eq 'Puer-0.5.2-macOS-arm64.dmg')
+          if ($macAsset.Count -ne 1 -or $macAsset[0].digest -ne "sha256:$macHash" -or $sourceAsset.Count -ne 1 -or $sourceAsset[0].digest -ne "sha256:$winHash" -or $sourceAsset[0].size -ne 129683364) { throw 'Source changed' }
+          if ($release.assets.name -notcontains $file) {
+            gh release download 0.5.2 --repo $repo --pattern $sourceAsset[0].name --output $file
+            if ($LASTEXITCODE -ne 0 -or (Get-FileHash -Algorithm SHA256 -LiteralPath $file).Hash -ne $winHash) { throw 'Package mismatch' }
+            gh release upload 0.5.2 $file --repo $repo
+            if ($LASTEXITCODE -ne 0) { throw 'Could not upload the new Windows filename' }
+          }
+          if ($release.assets.name -notcontains $sums) {
+            [IO.File]::WriteAllText((Join-Path (Get-Location) $sums), "$macHash  Puer-0.5.2-macOS-arm64.dmg`n$winHash  Puer-0.5.2-Windows-x64.exe`n", [Text.UTF8Encoding]::new($false))
+            if ((Get-FileHash -Algorithm SHA256 -LiteralPath $sums).Hash -ne '8586e88ffbc83d3d6e1bc501b2619903bafd85f08780ae312f8ec1cfd3d543b1') { throw 'Checksum list mismatch' }
+            gh release upload 0.5.2 $sums --repo $repo
+            if ($LASTEXITCODE -ne 0) { throw 'Checksum upload failed' }
+          }
+          $final = gh api "repos/$repo/releases/501007469" | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { throw 'Verification failed' }
+          foreach ($entry in @(@{ name=$file; digest="sha256:$winHash" },@{ name=$sums; digest='sha256:8586e88ffbc83d3d6e1bc501b2619903bafd85f08780ae312f8ec1cfd3d543b1' })) {
+            $match = @($final.assets | Where-Object name -eq $entry.name)
+            if ($match.Count -ne 1 -or $match[0].state -ne 'uploaded' -or $match[0].digest -ne $entry.digest) { throw 'Published asset mismatch' }
+            Write-Output "PASS public $($entry.name) $($match[0].size) bytes"
+          }

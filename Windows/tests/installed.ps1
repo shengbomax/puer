@@ -1,5 +1,5 @@
 $ErrorActionPreference = 'Stop'
-$installer = Get-Item -LiteralPath 'dist/Wudengcha-0.5.2-Windows-x64.exe'
+$installer = Get-Item -LiteralPath 'dist/Puer-0.5.2-Windows-x64.exe'
 $target = Join-Path $env:RUNNER_TEMP 'WudengchaInstall'
 if (Test-Path $target) { throw 'Test installation directory already exists' }
 function Invoke-DesktopCheck([string] $Executable, [string] $Parameters, [int] $Seconds) {
