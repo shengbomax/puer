@@ -69,15 +69,29 @@ async function clickDownload(browser,root,item,guide){
     function observe(raw){
       const kind=classify(raw,item)
       if(kind==='fallback')fallback=true
-      if(kind==='blocked')blocked=true
+      if(kind==='blocked'){
+        blocked=true
+        const u=new URL(raw)
+        console.log('Unexpected request origin',u.protocol,u.hostname)
+      }
     }
-    context.on('page',()=>{unexpectedPage=true})
+    context.on('page',extra=>{
+      if(extra===page)return
+      unexpectedPage=true
+      const u=new URL(extra.url())
+      console.log('Extra tab',u.protocol,u.hostname)
+    })
     context.on('request',request=>{
       observe(request.url())
       if(new URL(request.url()).pathname==='/wudengcha/files/windows'&&request.headers().range)parts++
     })
     context.on('response',response=>{
-      if([401,407].includes(response.status()))blocked=true
+      if([401,407].includes(response.status())){
+        blocked=true
+        console.log('Authentication required',response.status())
+      }
+      if(new URL(response.url()).pathname==='/wudengcha/files/windows')
+        console.log('Website response',response.status(),response.headers()['content-range']||'-',response.headers()['content-length']||'stream')
     })
     const response=await page.goto(home+route,{waitUntil:'load',timeout:90000})
     check(response?.status()===200&&page.url()===home+route&&!blocked,'Page unavailable or unexpected redirect')
@@ -102,7 +116,9 @@ async function clickDownload(browser,root,item,guide){
     await download.saveAs(destination)
     check(await download.failure()===null,'Browser download did not finish')
     check(await verifyFile(destination,item),'Browser file size or SHA256 differs from public release')
-    check(!blocked&&!unexpectedPage&&page.url()===home+route,'Unexpected site, extra page or authentication step')
+    check(!blocked,'Unexpected request origin or authentication step')
+    check(!unexpectedPage,'Unexpected new tab')
+    check(page.url()===home+route,'Page changed after click')
     console.log('PASS',stage,item.name,'bytes',item.size,'sha256',item.hash,
       fallback?'public-release fallback':parts?'same-origin parts':'same-origin direct','parts',parts,'no login')
     return destination
@@ -118,16 +134,34 @@ async function main(){
   if(source==='website'){
     stage='browser startup'
     const {chromium}=require('playwright-core')
-    const browser=await chromium.launch({channel:'msedge',headless:true})
-      .catch(()=>chromium.launch({channel:'chrome',headless:true}))
+    const browser=await chromium.launch({channel:'chrome',headless:true})
+      .catch(()=>chromium.launch({channel:'msedge',headless:true}))
+    console.log('Browser version',browser.version())
+    let failures=0
     try{
       for(const guide of [false,true]){
         for(const item of packages){
-          const file=await clickDownload(browser,root,item,guide)
-          if(item===windows)installer=file
+          try{
+            const file=await clickDownload(browser,root,item,guide)
+            if(item===windows)installer=file
+          }catch(err){
+            console.log('FAIL',stage,err instanceof CheckFailure?err.message:err.name)
+            failures++
+          }
         }
       }
     }finally{await browser.close()}
+    stage='same-origin Windows direct link'
+    const direct=await fetch(home+'files/windows?v='+windows.hash.slice(0,12),{
+      redirect:'error',credentials:'omit',signal:AbortSignal.timeout(240000)
+    })
+    console.log('Website direct response',direct.status,direct.headers.get('content-length')||'stream')
+    check(direct.status===200&&direct.headers.get('content-disposition')?.includes(windows.name),'Invalid direct download')
+    const target=path.join(root,'direct-'+windows.name)
+    await pipeline(direct.body,fs.createWriteStream(target,{flags:'wx'}))
+    check(await verifyFile(target,windows),'Direct link bytes differ from release')
+    console.log('PASS full website link without JavaScript',windows.size,windows.hash)
+    check(!failures,'One or more website clicks failed')
   }
   stage='final verified Windows installer'
   const folder=path.join(__dirname,'..','dist')
