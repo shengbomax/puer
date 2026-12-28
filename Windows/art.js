@@ -17,21 +17,22 @@
     folder:'M2 5h8l2 2h10v13H2zM2 10h20',copy:'M8 8h13v13H8zM16 8V3H3v13h5',
     book:'M12 6Q8 3 2 5v15q6-2 10 1 4-3 10-1V5q-6-2-10 1v15'
   }
-  const marks={
-    openai:'M12 2L21 7v10l-9 5-9-5V7zM8 9l4-2 4 2v5l-4 2-4-2zM12 2v5m9 10-5-3M3 17l5-3',
-    gemini:'M12 2c0 6-4 10-10 10 6 0 10 4 10 10 0-6 4-10 10-10-6 0-10-4-10-10z',
-    qwen:'M7 18a5 5 0 1 1 0-10 6 6 0 0 1 11 2 4 4 0 0 1 0 8H7z',
-    doubao:icons.message,
-    deepseek:'M2 7q3-4 7 0t7 0 6 0M2 12q3-4 7 0t7 0 6 0M2 17q3-4 7 0t7 0 6 0',
-    custom:icons.options
-  }
+  const marks={openai:'ChatGPT',gemini:'Gemini',antigravity:'Antigravity',qwen:'Qwen',doubao:'Doubao',deepseek:'DeepSeek'}
   function graphic(shape){
     const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
     svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true')
     const path=document.createElementNS(svg.namespaceURI,'path')
     path.setAttribute('d',shape);svg.append(path);return svg
   }
-  window.serviceMark=key=>graphic(marks[key])
+  window.serviceMark=key=>{
+    if(!Object.hasOwn(marks,key))return graphic(icons.options)
+    const logo=document.createElement('img')
+    logo.src='assets/Provider-'+marks[key]+'.png'
+    logo.alt=''
+    logo.className='providerLogo'
+    logo.draggable=false
+    return logo
+  }
   for (const el of document.querySelectorAll('[data-icon]'))el.prepend(graphic(icons[el.dataset.icon]))
   // The loading mark is drawn locally and uses no remote artwork.
   document.getElementById('detective').innerHTML=`<svg viewBox="0 0 150 150" aria-hidden="true" class="motion">

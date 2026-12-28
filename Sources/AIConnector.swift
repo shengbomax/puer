@@ -1,12 +1,22 @@
 import AppKit
+import CFNetwork
 import Foundation
 
 enum CloudClient: String, CaseIterable, Codable, Identifiable {
     case chatGPT = "ChatGPT · Codex"
-    case gemini = "Gemini CLI"
+    case antigravity = "Antigravity CLI"
     case deepSeek = "DeepSeek Harness"
     case qwen = "Qwen Code"
     var id: String { rawValue }
+    init(from decoder:Decoder) throws {
+        let value=try decoder.singleValueContainer()
+        let old=try value.decode(String.self)
+        if old=="Gemini CLI" {self = .antigravity;return}
+        guard let client=Self(rawValue:old) else {
+            throw DecodingError.dataCorruptedError(in:value,debugDescription:"Unknown AI client")
+        }
+        self=client
+    }
     var bundleID: String? {
         switch self {
         case .chatGPT: return "com.openai.codex"
@@ -17,7 +27,7 @@ enum CloudClient: String, CaseIterable, Codable, Identifiable {
     var command: String {
         switch self {
         case .chatGPT: return "codex"
-        case .gemini: return "gemini"
+        case .antigravity: return "agy"
         case .deepSeek: return "dsh"
         case .qwen: return "qwen"
         }
@@ -45,13 +55,54 @@ enum CloudClient: String, CaseIterable, Codable, Identifiable {
             return ["exec","--ephemeral","--ignore-user-config","--skip-git-repo-check","--sandbox","read-only",
                     "--web-search","disabled","--no-read-memories","--no-subagents","--color","never",
                     "-c","project_doc_max_bytes=0"] + off.flatMap {["--disable",$0]} + ["-"]
-        case .gemini:
-            return ["-p","仅按标准输入的任务和指定格式作答，不执行任何工具或命令。","--approval-mode","plan","--output-format","json"]
+        case .antigravity: return AntigravityCLI.arguments
         case .deepSeek:
             return ["--profile","headless","--permission-mode","read-only","--approval-policy","never","-"]
         case .qwen:
             return ["-p","只按标准输入的任务和格式作答，不调用工具。","--approval-mode","plan","--output-format","text"]
         }
+    }
+}
+
+/// One UTF-8 message per process. Only the final result belongs in an AI report.
+enum AntigravityCLI {
+    static let arguments = [
+        "--input-format","stream-json","--output-format","stream-json",
+        "--disable-slash-commands","--sandbox","--print-timeout","120s",
+        "--settings",#"{"permissions":{"deny":["read_file(*)","write_file(*)","command(*)","mcp(*)","read_url(*)","execute_url(*)"]}}"#
+    ]
+    static func supports(_ help:String) -> Bool {
+        ["--input-format","--output-format","stream-json","--disable-slash-commands",
+         "--sandbox","--print-timeout","--settings"].allSatisfy {help.contains($0)}
+    }
+    static func input(_ text:String) throws -> Data {
+        var line=try JSONSerialization.data(withJSONObject:["event":"user","message":["content":text]])
+        line.append(10)
+        return line
+    }
+    static func answer(_ bytes:Data) throws -> String {
+        let invalid=AIError("Antigravity CLI 没有返回完整的单次回复。请更新 agy 并检查登录状态。")
+        var final:String?
+        for line in bytes.split(separator:10) {
+            guard let event=(try? JSONSerialization.jsonObject(with:Data(line))) as? [String:Any],
+                  let kind=event["event"] as? String else {throw invalid}
+            guard kind=="result" else {continue}
+            guard final==nil,let result=event["result"] as? [String:Any],
+                  result["status"] as? String == "SUCCESS",
+                  let text=result["response"] as? String,
+                  !text.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty else {throw invalid}
+            final=text
+        }
+        guard let final else {throw invalid}
+        return final
+    }
+    // The CLI reads proxy environment variables. Forward the Mac's enabled local
+    // HTTPS proxy only, without inheriting arbitrary shell variables or secrets.
+    static func localProxy(_ settings:[String:Any]) -> String? {
+        guard (settings["HTTPSEnable"] as? NSNumber)?.boolValue == true,
+              let host=settings["HTTPSProxy"] as? String, ["localhost","127.0.0.1","::1"].contains(host),
+              let port=settings["HTTPSPort"] as? Int,(1...65535).contains(port) else {return nil}
+        return "http://"+(host=="::1" ? "[::1]":host)+":"+String(port)
     }
 }
 
@@ -335,6 +386,8 @@ final class CloudRun {
         let child=Process()
         let pipe=Pipe()
         let source=Pipe()
+        let useAntigravity=config.kind == .client && config.client == .antigravity
+        let payload=try useAntigravity ? AntigravityCLI.input(prompt):Data(prompt.utf8)
         if config.kind == .shortcut {
             guard config.ready else {throw AIError("请先填写你信任的快捷指令名称。")}
             child.executableURL=URL(fileURLWithPath:"/usr/bin/shortcuts")
@@ -347,6 +400,13 @@ final class CloudRun {
                 guard await HarnessCheck.available(exe) else {throw AIError(HarnessCheck.incompatible)}
                 try Task.checkCancellation()
                 guard !cancelled else {throw CancellationError()}
+            } else if useAntigravity {
+                guard await ClientHelp.probe(exe,arguments:["--help"],includeStderr:true,
+                                             accepts:{AntigravityCLI.supports($0)}) else {
+                    throw AIError("当前 agy 不支持受限的单次调用。请更新 Antigravity CLI，或使用 Gemini API。")
+                }
+                try Task.checkCancellation()
+                guard !cancelled else {throw CancellationError()}
             }
             child.executableURL=exe
             child.arguments=config.client.arguments
@@ -356,9 +416,15 @@ final class CloudRun {
         child.standardError=FileHandle.nullDevice
         child.currentDirectoryURL=dir
         let home=files.homeDirectoryForCurrentUser.path
-        child.environment=["HOME":home,"PATH":"/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
+        var environment=["HOME":home,"PATH":"/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
                            "TMPDIR":files.temporaryDirectory.path,"LANG":"en_US.UTF-8","NO_COLOR":"1",
                            "USER":NSUserName(),"TERM":"dumb"]
+        if useAntigravity,let settings=CFNetworkCopySystemProxySettings()?.takeRetainedValue() as? [String:Any],
+           let proxy=AntigravityCLI.localProxy(settings) {
+            environment["HTTPS_PROXY"]=proxy
+            environment["NO_PROXY"]="localhost,127.0.0.1,::1"
+        }
+        child.environment=environment
         process=child
         defer {process=nil}
         do {try child.run()} catch {throw AIError("启动失败，请检查客户端是否可用。")}
@@ -372,7 +438,7 @@ final class CloudRun {
         if config.kind != .shortcut {
             let writer=source.fileHandleForWriting
             DispatchQueue.global(qos:.userInitiated).async {
-                try? writer.write(contentsOf:Data(prompt.utf8))
+                try? writer.write(contentsOf:payload)
                 try? writer.close()
             }
         }
@@ -382,6 +448,7 @@ final class CloudRun {
             while let piece=try? file.read(upToCount:32768),!piece.isEmpty {
                 if bytes.count + piece.count > 1_000_000 {
                     if child.isRunning {child.terminate()}
+                    bytes.removeAll()
                     break
                 }
                 bytes.append(piece)
@@ -393,6 +460,9 @@ final class CloudRun {
         if timeout {throw AIError("等待超过 150 秒，已停止本次任务。请检查云端登录和网络。")}
         if cancelled {throw CancellationError()}
         guard child.terminationStatus == 0 else {
+            if useAntigravity {
+                throw AIError("Antigravity CLI 调用失败（退出码 \(child.terminationStatus)）。请在终端运行 agy login --status，核对登录、模型、额度和网络。")
+            }
             if config.kind == .client && config.client == .deepSeek {
                 throw AIError("DeepSeek Harness 未返回回复。请在客户端核对云端模型、授权和额度。如独立调用仍不可用，请改用 DeepSeek API。")
             }
@@ -405,11 +475,7 @@ final class CloudRun {
             }
             return text
         }
-        if config.client == .gemini {
-            guard let json=(try? JSONSerialization.jsonObject(with:data)) as? [String:Any],
-                  let response=json["response"] as? String else {throw AIError("Gemini 未返回可读取的报告。")}
-            return response
-        }
+        if useAntigravity {return try AntigravityCLI.answer(data)}
         return String(decoding:data,as:UTF8.self)
     }
 }

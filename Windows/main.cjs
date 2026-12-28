@@ -7,7 +7,7 @@ const {pathToFileURL}=require('node:url')
 const {spawn}=require('node:child_process')
 const {clean,terms,normalizedQuery,publicUrl,combine,names,toCSV,result,defaultSources,canonical}=require('./core.cjs')
 const {configure,search,requestFor}=require('./network.cjs')
-const {portals,harnessPath,Connections,verification}=require('./analysis.cjs')
+const {portals,harnessPath,antigravity,Connections,verification}=require('./analysis.cjs')
 const {Library,importList}=require('./library.cjs')
 const updater=require('./updater.cjs')
 
@@ -231,6 +231,16 @@ function activateHandlers() {
   on('bounds',bounds)
   on('openPage',id=>{const row=pick(id);if(!testing)return shell.openExternal(row.url)})
   on('portal',brand=>{if(!testing && Object.hasOwn(portals,brand))return shell.openExternal(portals[brand])})
+  let statusCheck=null,simulatedLogin=false
+  on('antigravityStatus',()=>{
+    if(testing){
+      const loggedIn=simulatedLogin
+      simulatedLogin=true
+      return {installed:true,compatible:true,loggedIn}
+    }
+    if(!statusCheck)statusCheck=antigravity.status().finally(()=>{statusCheck=null})
+    return statusCheck
+  })
   on('openHarness',async()=>{
     const tool=harnessPath()
     if(!tool || await shell.openPath(tool.exe))throw Error('请手动打开官方 DeepSeek Harness 客户端，或切换到 API。')
@@ -351,6 +361,7 @@ async function smoke() {
     throw Error(name)
   }
   await waitFor("document.querySelector('#aiDialog').open && document.querySelectorAll('[data-brand]').length>=5",'first-run')
+  await waitFor("document.querySelectorAll('#brands img').length===5 && Array.from(document.querySelectorAll('#brands img')).every(img=>img.naturalWidth>0)",'provider-icons')
   await waitFor("Array.from(document.querySelectorAll('#engines input:checked'),el=>el.value).join(',')==='bing,duck,alex,baidu,so' && Array.from(document.querySelectorAll('#engines input:not(:checked)'),el=>el.value).join(',')==='github,google'",'five-default-sources')
   await run("document.querySelector('#skip').click()")
   await waitFor("!document.querySelector('#aiDialog').open",'skip')
@@ -364,10 +375,19 @@ async function smoke() {
   await waitFor("document.querySelector('#count').textContent.includes('1')",'save-to-list')
   await run("document.querySelector('#connect').click();document.querySelector('[data-brand=deepseek]').click();document.querySelector('#model').value='test';document.querySelector('#apiKey').value='fixture';document.querySelector('#aiForm').requestSubmit()")
   await waitFor("document.querySelector('#connected').hidden===false",'simulated-deepseek')
+  await run("document.querySelector('#addAI').click();document.querySelector('[data-brand=gemini]').click()")
+  await waitFor("document.querySelector('#antigravityStatus').textContent.includes('请登录') && document.querySelector('#credentials').hidden && document.querySelector('#verifyAI').disabled && document.querySelector('#serviceTitle img[src$=\"Provider-Antigravity.png\"]').naturalWidth>0",'antigravity-login-guide')
+  await run("document.querySelector('#geminiAPIMode').click()")
+  await waitFor("!document.querySelector('#credentials').hidden && !document.querySelector('#verifyAI').disabled && document.querySelector('#serviceTitle img[src$=\"Provider-Gemini.png\"]').naturalWidth>0",'gemini-api-option')
+  await run("document.querySelector('#apiKey').value='fixture';document.querySelector('#antigravityMode').click()")
+  await waitFor("document.querySelector('#credentials').hidden && !document.querySelector('#apiKey').value && !document.querySelector('#verifyAI').disabled && document.querySelector('#antigravityStatus').textContent.includes('已登录')",'antigravity-recheck')
+  await run("document.querySelector('#aiForm').requestSubmit()")
+  await waitFor("!document.querySelector('#connected').hidden && document.querySelector('#successLabel').textContent.includes('Antigravity CLI') && !document.querySelector('#auto').checked",'simulated-antigravity')
   await run("document.querySelector('#doneAI').click();document.querySelector('#analysis').click()")
   await waitFor("document.querySelector('#reviewDialog').open && document.querySelector('#reviewMaterial').children.length===1 && !document.querySelector('#reviewMaterial').textContent.includes('github.com/')",'masked-preview')
   await run("document.querySelector('#confirmReport').click()")
   await waitFor("document.querySelector('#reportBody').textContent.includes('[1]')",'report')
+  await waitFor("document.querySelector('#provider').textContent.includes('Antigravity CLI')",'simulated-antigravity-report')
   await run("document.querySelector('#reportDialog').close();document.querySelector('#quickUpdate').click()")
   await waitFor("document.querySelector('#updateStatus').textContent.includes('最新')",'update-intent')
   const safe=await run("typeof process==='undefined' && typeof require==='undefined' && typeof window.desk.search==='function'")

@@ -151,6 +151,14 @@ private func sampleHits(_ request:SearchRequest) -> [WebHit] {
     _=render(AIHub(session:session,welcome:true,advanced:{}),"welcome",748,548)
     let services=CloudService.featured
     precondition(services.map(\.title)==["ChatGPT","Gemini","千问","豆包","DeepSeek"])
+    precondition(services.compactMap { ProviderLogo($0) } == [.chatGPT,.gemini,.qwen,.doubao,.deepSeek])
+    precondition(ProviderLogo(.gemini,useClient:true) == .antigravity && ProviderLogo(.custom) == nil)
+    for logo in ProviderLogo.allCases {
+        guard let image=logo.image,image.isValid,image.size.width>0,image.size.height>0 else {
+            preconditionFailure("Missing or unreadable provider logo: "+logo.rawValue)
+        }
+    }
+    print("OK six bundled AI provider logos, Gemini API and Antigravity CLI selection")
     let examples=services.map{$0.api(model:"sample-model",workspace:"ws-demo")!}
     func settle() async {
         for _ in 0..<150 where verification.busy {try? await Task.sleep(for:.milliseconds(8))}

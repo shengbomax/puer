@@ -118,7 +118,23 @@ dialog label{margin:12px 0}
 #brands button{min-height:120px;border:1px solid var(--edge);border-radius:12px;align-items:start;flex-direction:column;padding:15px 18px;background:#192928;gap:4px}
 #brands button:hover{background:#233633;border-color:var(--brass)}
 #brands strong{font-size:18px;font-weight:600}
-#brands svg{width:26px;height:26px;stroke:var(--brass);stroke-width:1.55;fill:none;stroke-linecap:round;stroke-linejoin:round;margin-bottom:6px}
+#brands svg,#serviceTitle svg{width:30px;height:30px;stroke:var(--brass);stroke-width:1.55;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.providerLogo{width:32px;height:32px;object-fit:contain;border-radius:24%;background:white}
+.providerLogo[src$="-Qwen.png"]{padding:3px}
+.providerLogo[src$="-Doubao.png"]{padding:2px}
+#brands :is(svg,img){margin-bottom:5px}
+#serviceTitle{display:flex;align-items:center;gap:10px}
+#geminiModes{display:inline-flex;background:var(--ink);padding:3px;border-radius:10px;gap:3px}
+#geminiModes button{padding:5px 14px;color:var(--mist)}
+#geminiModes button[aria-pressed=true]{background:#394846;color:var(--paper);font-weight:600}
+#antigravityNote{font-size:13px}
+#serviceHelp{user-select:text}
+@media(max-height:710px){
+  #aiDialog{padding:20px 26px}
+  #brands{margin:14px 0}
+  #brands button{min-height:110px;padding:11px 14px}
+  #aiDialog .dialogFoot{padding-top:14px;margin-top:14px}
+}
 #connectedList .row{margin:9px 0;overflow-wrap:anywhere}
 #connectedList .row>span{flex:1;min-width:0}
 #connectedList button{padding:5px;font-size:13px}

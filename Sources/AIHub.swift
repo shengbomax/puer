@@ -1,5 +1,46 @@
 import SwiftUI
 
+enum ProviderLogo:String, CaseIterable {
+    case chatGPT="ChatGPT", gemini="Gemini", antigravity="Antigravity"
+    case qwen="Qwen", doubao="Doubao", deepSeek="DeepSeek"
+
+    init?(_ service:CloudService, useClient:Bool=false) {
+        switch service {
+        case .openai: self = .chatGPT
+        case .gemini: self = useClient ? .antigravity : .gemini
+        case .qwen: self = .qwen
+        case .doubao: self = .doubao
+        case .deepSeek: self = .deepSeek
+        case .custom: return nil
+        }
+    }
+
+    @MainActor var image:NSImage? {
+        Bundle.main.image(forResource:"Provider-"+rawValue)
+    }
+}
+
+private struct ProviderIcon:View {
+    let service:CloudService
+    var useClient=false
+    var size:CGFloat=32
+
+    var body:some View {
+        Group {
+            if let logo=ProviderLogo(service,useClient:useClient),let image=logo.image, image.isValid {
+                Image(nsImage:image).renderingMode(.original).resizable().interpolation(.high)
+                    .scaledToFit()
+                    .padding(logo == .qwen ? size*0.1 : logo == .doubao ? size*0.06 : 0)
+                    .background(Color.white)
+                    .clipShape(RoundedRectangle(cornerRadius:size*0.24,style:.continuous))
+            } else {
+                Image(systemName:service.symbol).font(.system(size:size*0.78,weight:.medium))
+                    .foregroundStyle(DetectiveTheme.brass)
+            }
+        }.frame(width:size,height:size).accessibilityHidden(true)
+    }
+}
+
 private struct ProviderTile:View {
     let service:CloudService
     let verified:Bool
@@ -9,8 +50,7 @@ private struct ProviderTile:View {
         Button(action:select) {
             VStack(alignment:.leading,spacing:7) {
                 HStack {
-                    Image(systemName:service.symbol).font(.system(size:25,weight:.medium))
-                        .foregroundStyle(DetectiveTheme.brass).frame(width:32,height:32)
+                    ProviderIcon(service:service)
                     Spacer()
                     if verified {
                         Label("已连接",systemImage:"checkmark.circle.fill").font(.callout)
@@ -94,7 +134,10 @@ struct AIHub:View {
                     Button {select(nil)} label:{Label("选择其他 AI",systemImage:"chevron.left")}
                         .buttonStyle(.plain).disabled(check.busy)
                     Spacer()
-                    Label(service.title,systemImage:service.symbol).font(.title3.weight(.semibold))
+                    HStack(spacing:8) {
+                        ProviderIcon(service:service,useClient:useClient,size:26)
+                        Text(service.title).font(.title3.weight(.semibold))
+                    }
                     Spacer()
                     Button(check.busy ? "停止验证":"关闭") {
                         if check.busy {check.reset();key=""} else {dismiss()}

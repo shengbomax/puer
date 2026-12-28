@@ -4,6 +4,7 @@ const path = require('node:path')
 const dest = path.join(__dirname, 'assets')
 fs.mkdirSync(dest, {recursive: true})
 for (const file of [...fs.readdirSync(path.join(__dirname,'..','Resources')).filter(name=>/^Research\w*\.(?:js|css|html)$/.test(name)).map(name=>'Resources/'+name),'Resources/CallingCodes.json', 'Resources/templates.json', 'Resources/Westminster.png',
+  ...['ChatGPT','Gemini','Antigravity','Qwen','Doubao','DeepSeek'].map(name=>'Resources/Provider-'+name+'.png'),
   'Tools/Artwork/Detective.png', 'Resources/Sherlock-LICENSE.txt', 'Resources/SearchCredits.txt', 'Resources/DetectDee-LICENSE.txt']) {
   fs.copyFileSync(path.join(__dirname, '..', file), path.join(dest, path.basename(file)))
 }

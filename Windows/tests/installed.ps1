@@ -19,7 +19,8 @@ $processID = Invoke-DesktopCheck $binary.FullName '--verify-ui' 100
 $marker = Join-Path ([IO.Path]::GetTempPath()) "Wudengcha-verification-$processID.json"
 $proof = Get-Content -LiteralPath $marker -Raw | ConvertFrom-Json
 if ($proof.version -ne '0.3' -or $proof.arch -ne 'x64' -or $proof.platform -ne 'win32') { throw 'Wrong version or platform' }
-foreach ($name in @('first-run','skip','keyword-only','multi-term','preview-intent','save-to-list','simulated-deepseek','report','update-intent','renderer-isolation','packaged-resources','five-default-sources','masked-preview','studio-isolation','project-save','selection-capture','report-anchors','project-reopen')) {
+foreach ($name in @('first-run','skip','keyword-only','multi-term','preview-intent','save-to-list','simulated-deepseek','report','update-intent','renderer-isolation','packaged-resources','five-default-sources','masked-preview','studio-isolation','project-save','selection-capture','report-anchors','project-reopen',
+  'provider-icons','antigravity-login-guide','gemini-api-option','antigravity-recheck','simulated-antigravity','simulated-antigravity-report')) {
   if ($name -notin $proof.checks) { throw "Missing test $name" }
   Write-Output "PASS installed $name"
 }

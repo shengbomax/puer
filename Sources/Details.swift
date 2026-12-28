@@ -73,6 +73,10 @@ struct Library:View {
 
 struct Welcome:View {
     @ObservedObject var d:Desk
+    private static let defaultSources = SearchEngine.allCases
+        .filter { SearchEngine.standard.contains($0) }
+        .map(\.rawValue).joined(separator:"、")
+
     var body:some View {
         VStack(spacing:0){
             Spacer()
@@ -92,7 +96,7 @@ struct Welcome:View {
             }.buttonStyle(.link).padding(.top,16)
             VStack(spacing:12) {
                 Divider()
-                HStack{Label("搜索",systemImage:"globe");Spacer();Text("必应、DuckDuckGo、GitHub")}
+                HStack{Label("搜索",systemImage:"globe");Spacer();Text(Self.defaultSources)}
                 HStack{Label("报告",systemImage:"doc.text");Spacer();Text("Sherlock、Maigret、DetectDee")}
                 HStack{Label("书签",systemImage:"bookmark");Spacer();Text("浏览器导出的 HTML 文件")}
                 HStack{Label("归类",systemImage:"tag");Spacer();Text("使用 WhatsMyName 等本地目录")}

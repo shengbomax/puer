@@ -15,6 +15,19 @@
 
 搜索引擎、云端 AI、命令行工具和网站由各自服务商提供。服务商名称用于说明兼容性。请遵守各服务的使用条款和额度限制。
 
+## AI 服务图标
+
+连接面板使用各服务的原版图标，方便用户区分服务和连接方式。商标与图标归各自权利人所有。雾灯查独立开发，展示图标不代表服务商的认可或赞助。
+
+| 服务 | 图标来源 |
+| --- | --- |
+| ChatGPT | [OpenAI 官网图标](https://openai.com/apple-icon.png) · [品牌使用说明](https://openai.com/brand/) |
+| Gemini | [Google Gemini](https://gemini.google.com/) 的 Mac 应用图标，取自 `AppIcon.icns` 中的 256 × 256 像素 PNG |
+| Antigravity CLI | [Google Antigravity 官网图标](https://antigravity.google/assets/image/antigravity-logo.png) |
+| 千问 | [千问官网浅色背景图标](https://img.alicdn.com/imgextra/i2/O1CN01taBbMS1CfyJoOt0lB_!!6000000000109-2-tps-80-80.png) |
+| 豆包 | [豆包官网头像](https://lf-flow-web-cdn.doubao.com/obj/flow-doubao/doubao/doubao_avatar_red_v2.png) |
+| DeepSeek | [DeepSeek 官方聊天图标](https://cdn.deepseek.com/chat/icon.png) |
+
 ## Windows 组件
 
 桌面壳与预览使用 [Electron](https://github.com/electron/electron)，由 [electron-builder](https://github.com/electron-userland/electron-builder) 构建 NSIS 安装包。[Cheerio](https://github.com/cheeriojs/cheerio) 用于读取公开索引的 HTML 和 RSS，[docx](https://github.com/dolanmiu/docx) 用于导出 Word 文件。Windows 区号选择器采用 [flag-icons](https://github.com/lipis/flag-icons) 旗帜，名称由系统语言库提供。上述项目采用 MIT 许可。版本与依赖校验值见 [锁文件](../Windows/package-lock.json)。打包时将所用旗帜许可、Sherlock 和号码数据的声明一起保留。

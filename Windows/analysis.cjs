@@ -10,12 +10,13 @@ const {request,redact,json}=require('./network.cjs')
 const portals=Object.freeze({
   openai:'https://platform.openai.com/api-keys',
   gemini:'https://aistudio.google.com/apikey',
+  antigravity:'https://antigravity.google/docs/cli/',
   qwen:'https://bailian.console.aliyun.com/',
   doubao:'https://console.volcengine.com/ark/region:ark+cn-beijing/apiKey',
   deepseek:'https://platform.deepseek.com/api_keys',
   harness:'https://github.com/deepseek-ai/deepseek-harness'
 })
-const brands={openai:'ChatGPT · OpenAI',gemini:'Gemini',qwen:'千问',doubao:'豆包',deepseek:'DeepSeek',custom:'自定义 API',harness:'DeepSeek Harness'}
+const brands={openai:'ChatGPT · OpenAI',gemini:'Gemini',antigravity:'Gemini · Antigravity CLI',qwen:'千问',doubao:'豆包',deepseek:'DeepSeek',custom:'自定义 API',harness:'DeepSeek Harness'}
 const bases={openai:'https://api.openai.com/v1',gemini:'https://generativelanguage.googleapis.com/v1beta/openai',
   doubao:'https://ark.cn-beijing.volces.com/api/v3',deepseek:'https://api.deepseek.com'}
 const verification='只回复一行 WUDENGCHA_OK，不使用工具或文件。'
@@ -36,6 +37,7 @@ function harnessPath() {
 function settings(input) {
   const brand=input.brand
   if(!Object.hasOwn(brands,brand))throw Error('请选择可用的 AI。')
+  if(brand==='antigravity')return {brand,label:brands[brand]}
   if(brand==='harness'){
     if(!harnessPath())throw Error('未找到 DeepSeek Harness 配套工具。请更新官方客户端或改用 API。')
     return {brand,label:brands[brand]}
@@ -57,6 +59,122 @@ function settings(input) {
   const url=new URL(base.endsWith('/chat/completions')?base:base+'/chat/completions')
   return {brand,model,token,url:url.href,label:(brand==='custom'?url.hostname:brands[brand])+' · '+model}
 }
+
+// Use the native executable from Google's Windows installer. Never run a shell
+// shim, search the working directory or accept an executable from the renderer.
+function antigravityPath() {
+  const base=process.env.LOCALAPPDATA
+  if(process.platform!=='win32'||!base||!path.isAbsolute(base))return null
+  const exe=path.join(base,'agy','bin','agy.exe')
+  return fs.statSync(exe,{throwIfNoEntry:false})?.isFile()?exe:null
+}
+const agyArgs=['--input-format','stream-json','--output-format','stream-json',
+  '--disable-slash-commands','--sandbox','--print-timeout','120s','--settings',
+  JSON.stringify({permissions:{deny:['read_file(*)','write_file(*)','command(*)','mcp(*)','read_url(*)','execute_url(*)']}})]
+function antigravityAnswer(output){
+  const invalid=Error('未收到 Antigravity CLI 的完整单次回复。请更新 agy 并检查登录状态。')
+  let answer
+  for(const line of output.split(/\r?\n/)){
+    if(!line.trim())continue
+    let event
+    try{event=JSON.parse(line)}catch{throw invalid}
+    if(typeof event?.event!=='string')throw invalid
+    if(event.event!=='result')continue
+    const text=event.result?.response
+    if(answer!==undefined||event.result?.status!=='SUCCESS'||typeof text!=='string'||!text.trim()||text.length>48000)throw invalid
+    answer=text.trim()
+  }
+  if(answer===undefined)throw invalid
+  return answer
+}
+function stopProcess(child){
+  if(!child.pid||child.exitCode!==null)return
+  if(process.platform!=='win32'||!process.env.SystemRoot){child.kill();return}
+  const killer=spawn(path.join(process.env.SystemRoot,'System32','taskkill.exe'),['/PID',String(child.pid),'/T','/F'],{windowsHide:true,stdio:'ignore'})
+  killer.once('error',()=>child.kill())
+  killer.once('close',code=>{if(code!==0)child.kill()})
+}
+function agyEnvironment(temp,probe){
+  const env={TEMP:temp,TMP:temp,NO_COLOR:'1',TERM:'dumb'}
+  for(const key of ['SystemRoot','WINDIR','SystemDrive','COMSPEC','ProgramFiles','PROCESSOR_ARCHITECTURE']){
+    if(process.env[key])env[key]=process.env[key]
+  }
+  if(env.SystemRoot)env.PATH=path.join(env.SystemRoot,'System32')+';'+env.SystemRoot
+  if(probe)return {...env,USERPROFILE:temp,HOME:temp,LOCALAPPDATA:temp,APPDATA:temp}
+  for(const key of ['USERPROFILE','HOMEDRIVE','HOMEPATH','APPDATA','LOCALAPPDATA','USERNAME']){
+    if(process.env[key])env[key]=process.env[key]
+  }
+  if(env.USERPROFILE)env.HOME=env.USERPROFILE
+  const proxy=/^http:\/\/(localhost|127\.0\.0\.1|\[::1\]):(\d{1,5})\/?$/i.exec(process.env.HTTPS_PROXY||'')
+  if(proxy&&Number(proxy[2])>0&&Number(proxy[2])<=65535){
+    env.HTTPS_PROXY='http://'+proxy[1]+':'+proxy[2]
+    env.NO_PROXY='localhost,127.0.0.1,::1'
+  }
+  return env
+}
+class AntigravityClient {
+  constructor(find=antigravityPath,start=spawn){this.find=find;this.start=start}
+  async run(exe,mode,signal,prompt){
+    if(signal?.aborted)throw Error('已停止。')
+    const help=mode==='help', login=mode==='login'
+    const args=help?['--help']:login?['login','--status']:agyArgs
+    const temp=fs.mkdtempSync(path.join(os.tmpdir(),'wudengcha-agy-'))
+    try {
+      return await new Promise((resolve,reject)=>{
+        // Login status is an exit code. Discard all account details at the OS boundary.
+        const child=this.start(exe,args,{cwd:temp,env:agyEnvironment(temp,help),windowsHide:true,
+          stdio:login?'ignore':help?['ignore','pipe','pipe']:['pipe','pipe','ignore']})
+        const chunks=[]
+        let size=0,failure
+        const cancel=reason=>{
+          if(failure)return
+          failure=reason
+          stopProcess(child)
+        }
+        const abort=()=>cancel('已停止。')
+        const timer=setTimeout(()=>cancel('等待 Antigravity CLI 超时。请检查登录状态与网络。'),help||login?12000:150000)
+        signal?.addEventListener('abort',abort,{once:true})
+        for(const stream of [child.stdout,child.stderr])stream?.on('data',chunk=>{
+          size+=chunk.length
+          if(size>(help?131072:1000000))cancel('收到的 Antigravity CLI 回复过长。')
+          else chunks.push(chunk)
+        })
+        child.once('error',()=>{failure='无法启动 Antigravity CLI。请检查安装位置与权限。'})
+        child.once('close',code=>{
+          clearTimeout(timer)
+          signal?.removeEventListener('abort',abort)
+          if(failure)return reject(Error(failure))
+          if(login&&code===1)return resolve(false)
+          if(code!==0)return reject(Error('无法调用 Antigravity CLI。请检查登录、额度、沙箱支持和网络，或切换至 Gemini API。'))
+          resolve(login?true:Buffer.concat(chunks).toString('utf8'))
+        })
+        if(child.stdin){
+          child.stdin.on('error',()=>{})
+          child.stdin.end(JSON.stringify({event:'user',message:{content:prompt}})+'\n')
+        }
+      })
+    }finally{
+      await fs.promises.rm(temp,{recursive:true,force:true,maxRetries:2}).catch(()=>{})
+    }
+  }
+  async status(signal,exe=this.find()){
+    const state={installed:!!exe,compatible:false,loggedIn:false}
+    if(!exe)return state
+    const help=await this.run(exe,'help',signal)
+    state.compatible=agyArgs.filter(v=>v.startsWith('--')||v==='stream-json').every(v=>help.includes(v))
+    if(state.compatible)state.loggedIn=await this.run(exe,'login',signal)
+    return state
+  }
+  async generate(prompt,signal){
+    const exe=this.find()
+    const status=await this.status(signal,exe)
+    if(!status.installed)throw Error('未找到 Antigravity CLI。请按官方说明安装，或改用 Gemini API。')
+    if(!status.compatible)throw Error('当前 agy 不支持受限的单次调用。请更新 Antigravity CLI，或使用 Gemini API。')
+    if(!status.loggedIn)throw Error('请先在 PowerShell 运行 agy login，再返回雾灯查重新检测。')
+    return antigravityAnswer(await this.run(exe,'message',signal,prompt))
+  }
+}
+const antigravity=new AntigravityClient()
 
 // User text is never passed to cmd.exe. The only shell strings are constant invocations
 // of the official Windows shim. Read-only mode and help are required before invocation.
@@ -80,10 +198,7 @@ function runHarness(tool,prompt,probe,signal) {
     const cancel=()=>{
       if(aborted)return
       aborted=true
-      if (child.pid && child.exitCode===null) {
-        const killer=spawn(path.join(process.env.SystemRoot,'System32','taskkill.exe'),['/PID',String(child.pid),'/T','/F'],{windowsHide:true,stdio:'ignore'})
-        killer.on('error',()=>child.kill())
-      }
+      stopProcess(child)
     }
     const timer=setTimeout(cancel,probe?12000:150000)
     signal?.addEventListener('abort',cancel,{once:true})
@@ -102,6 +217,7 @@ function runHarness(tool,prompt,probe,signal) {
   })
 }
 async function generate(config,prompt,signal,send=request) {
+  if(config.brand==='antigravity')return antigravity.generate(prompt,signal)
   if(config.brand==='harness') {
     const tool=harnessPath()
     if(!tool)throw Error('请安装或更新 DeepSeek Harness，或改用 API。')
@@ -159,4 +275,4 @@ class Connections {
     return {body:answer,provider:provider.label,items,warning:citations(answer,items.length),created:new Date().toISOString()}
   }
 }
-module.exports={portals,brands,harnessPath,settings,generate,Connections,verification}
+module.exports={portals,brands,harnessPath,settings,generate,Connections,verification,antigravity,AntigravityClient,antigravityAnswer}

@@ -23,7 +23,7 @@ extension CloudService {
     var subtitle:String {
         switch self {
         case .openai:return "Codex 或 OpenAI API"
-        case .gemini:return "Google 登录或 API"
+        case .gemini:return "Antigravity CLI 或 API"
         case .qwen:return "百炼或 Qwen Code"
         case .doubao:return "火山方舟 API"
         case .deepSeek:return "Harness 或 API"
@@ -33,7 +33,7 @@ extension CloudService {
     var client:CloudClient? {
         switch self {
         case .openai:return .chatGPT
-        case .gemini:return .gemini
+        case .gemini:return .antigravity
         case .qwen:return .qwen
         case .deepSeek:return .deepSeek
         default:return nil
@@ -87,7 +87,7 @@ extension CloudClient {
     var guide:URL {
         switch self {
         case .chatGPT:return URL(string:"https://developers.openai.com/codex/cli/")!
-        case .gemini:return URL(string:"https://geminicli.com/docs/get-started/authentication/")!
+        case .antigravity:return URL(string:"https://antigravity.google/docs/cli/")!
         case .qwen:return URL(string:"https://qwenlm.github.io/qwen-code-docs/en/users/configuration/auth/")!
         case .deepSeek:return URL(string:"https://github.com/deepseek-ai/deepseek-harness")!
         }
@@ -95,7 +95,7 @@ extension CloudClient {
     var instructions:String {
         switch self {
         case .chatGPT:return "在 Codex 中使用 ChatGPT 账号登录。也可将下方命令粘贴到终端并回车，按浏览器提示授权。已有 Codex 登录可直接验证。"
-        case .gemini:return "在终端启动 Gemini CLI，输入 /auth，选择 Login with Google，在浏览器完成授权。只登录 Gemini 网页不一定能使用该工具。"
+        case .antigravity:return "已登录 Antigravity CLI 可直接验证。首次使用时，在终端运行 agy login，按浏览器提示登录 Google 账号。验证和分析会使用 agy 当前选中的云端模型。"
         case .qwen:return "在终端启动 Qwen Code，输入 /auth，按提示选择 Qwen 账号或 QwenCloud，完成云端服务授权。"
         case .deepSeek:return "在 DeepSeek Harness 的模型设置中配置并选中云端服务，按官方提示完成授权。只登录聊天网页不会连接雾灯查。"
         }
@@ -104,8 +104,8 @@ extension CloudClient {
         guard self != .deepSeek,let executable else {return nil}
         let path="'"+executable.path.replacingOccurrences(of:"'",with:"'\\''")+"'"
         switch self {
-        case .chatGPT:return path+" login"
-        case .gemini,.qwen:return path
+        case .chatGPT,.antigravity:return path+" login"
+        case .qwen:return path
         case .deepSeek:return nil
         }
     }

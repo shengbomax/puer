@@ -104,21 +104,30 @@
   <section id="setup" hidden>
     <div class="row"><button id="pickAgain" data-icon="back">选择其他 AI</button><div class="fill"></div><h2 id="serviceTitle"></h2></div>
     <form id="aiForm" autocomplete="off">
+      <div id="geminiModes" role="group" aria-label="Gemini 连接方式" hidden>
+        <button type="button" id="antigravityMode" aria-pressed="true">Antigravity CLI</button>
+        <button type="button" id="geminiAPIMode" aria-pressed="false">Gemini API</button>
+      </div>
+      <div id="antigravityCheck" class="row" hidden>
+        <strong id="antigravityStatus" role="status"></strong>
+        <button type="button" class="subtle" id="recheckAntigravity">重新检测</button>
+      </div>
       <label id="harnessOption" hidden><input type="checkbox" id="harness"> 使用电脑中的 DeepSeek Harness</label>
       <p id="serviceHelp"></p>
       <button type="button" id="portal" data-icon="open">打开官方控制台</button>
+      <p id="antigravityNote" hidden>验证和分析使用 CLI 当前选择的云端模型，工具可能保留会话。若系统不支持沙箱，可切换至 Gemini API。</p>
       <div id="credentials" class="stack">
         <label id="baseRow" hidden>兼容接口<input type="url" id="base" placeholder="https://example.org/v1"></label>
         <div id="workspaceRow" class="cols" hidden><label>工作空间 ID<input id="workspace" maxlength="64"></label><label>地域<select id="region"><option value="cn-beijing">北京</option><option value="ap-southeast-1">新加坡</option><option value="us-east-1">弗吉尼亚</option><option value="ap-northeast-1">东京</option></select></label></div>
         <label>模型 ID<input id="model" placeholder="复制控制台提供的模型 ID" maxlength="180"></label>
         <label>API 密钥<input type="password" id="apiKey" placeholder="本次运行有效，请勿填写账号密码" autocomplete="new-password"></label>
       </div>
-      <div class="dialogFoot"><small>只发送固定验证短句，可能消耗额度。<br>客户端订阅与 API 额度可能分开计费。</small><button type="submit" class="primary">验证并连接</button></div>
+      <div class="dialogFoot"><small>只发送固定验证短句，可能消耗额度。<br>客户端订阅与 API 额度可能分开计费。</small><button type="submit" class="primary" id="verifyAI">验证并连接</button></div>
     </form>
   </section>
   <section id="connected" hidden>
     <h2 id="successLabel">已验证连接</h2>
-    <p>可在顶部选择这次运行中已验证的服务，退出时清除连接密钥。</p>
+    <p>可在顶部切换已验证的服务。退出雾灯查时清除本次输入的 API 密钥，已登录的外部工具保持原有状态。</p>
     <label><input id="auto" type="checkbox"> 搜索完成后，自动分析公开结果</label>
     <div class="dialogFoot"><button id="addAI">继续接入其他 AI</button><button class="primary" id="doneAI">开始搜索</button></div>
   </section>

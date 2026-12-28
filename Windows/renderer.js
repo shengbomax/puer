@@ -277,7 +277,7 @@ window.addEventListener('resize',resize)
 
 const services=[
   ['openai','ChatGPT','OpenAI API','在 OpenAI 开发者平台创建项目密钥，使用支持 Chat Completions 的模型 ID。'],
-  ['gemini','Gemini','Google AI Studio','在 Google AI Studio 登录 Google 账号，创建 API 密钥，填写该项目有权限使用的文本模型 ID。'],
+  ['gemini','Gemini','Antigravity CLI 或 API','在 Google AI Studio 登录 Google 账号，创建 API 密钥，填写该项目有权限使用的文本模型 ID。'],
   ['qwen','千问','阿里云百炼','在阿里云百炼找到工作空间，核对地域，复制该空间的密钥与千问模型 ID。'],
   ['doubao','豆包','火山方舟 API','在火山方舟北京区开通模型，复制 API 密钥与模型 ID 或 ep- 开头的推理接入点 ID。'],
   ['deepseek','DeepSeek','Harness 或 API','登录 DeepSeek 开放平台，核对余额，创建 API 密钥并填写模型 ID。聊天账号和 API 额度可能分开。'],
@@ -287,29 +287,69 @@ function aiHub(){
   if(!$('aiDialog').open)modal('aiDialog')
   show('choice');show('setup',false);show('connected',false)
   text('welcome',initial?'欢迎使用雾灯查':'接入云端 AI')
-  text('skip',initial?'暂不接入，直接搜索':'完成')
+  text('skip',initial&&!connections.length?'暂不接入，直接搜索':'完成')
   $('aiForm').reset();$('apiKey').value='';drawConnections()
 }
 function setup(key) {
   brand=key
   show('choice',false);show('connected',false);show('setup')
-  text('serviceTitle',services.find(s=>s[0]===brand)[1])
+  show('geminiModes',brand==='gemini')
   show('baseRow',brand==='custom');show('workspaceRow',brand==='qwen')
   show('harnessOption',brand==='deepseek'&&info.harness)
   $('harness').checked=brand==='deepseek'&&info.harness
   $('model').value=brand==='deepseek'?'deepseek-flash':''
-  credentials()
+  credentials(brand==='gemini')
 }
-function credentials() {
+let statusRequest=0
+const usesAntigravity=()=>brand==='gemini'&&$('antigravityMode').getAttribute('aria-pressed')==='true'
+async function detectAntigravity(){
+  const request=++statusRequest
+  const status=label=>text('antigravityStatus',label)
+  status('正在检测 Antigravity CLI…')
+  text('serviceHelp','安装后在 PowerShell 运行 agy login，按提示登录 Google 账号，再点「重新检测」。')
+  $('recheckAntigravity').disabled=true
+  $('verifyAI').disabled=true
+  try{
+    const check=await api.antigravityStatus()
+    if(request!==statusRequest)return
+    if(!check.installed)status('未找到 Antigravity CLI')
+    else if(!check.compatible)status('请更新 Antigravity CLI')
+    else if(!check.loggedIn)status('请登录 Antigravity CLI')
+    else{
+      status('已登录 Antigravity CLI')
+      text('serviceHelp','可直接点击「验证并连接」，无需输入 API 密钥。')
+      $('verifyAI').disabled=false
+    }
+  }catch{
+    if(request===statusRequest)status('检测失败，请重试或改用 Gemini API')
+  }finally{
+    if(request===statusRequest)$('recheckAntigravity').disabled=false
+  }
+}
+function credentials(cli=false) {
+  ++statusRequest
   const use=$('harness').checked
+  const service=services.find(s=>s[0]===brand)
+  $('serviceTitle').replaceChildren(window.serviceMark(cli?'antigravity':brand),service[1])
+  $('antigravityMode').setAttribute('aria-pressed',String(cli))
+  $('geminiAPIMode').setAttribute('aria-pressed',String(!cli))
+  show('antigravityCheck',cli);show('antigravityNote',cli)
+  $('verifyAI').disabled=false
   $('apiKey').value=''
-  show('credentials',!use)
+  show('credentials',!use&&!cli)
   show('portal',brand!=='custom')
-  text('serviceHelp',use?'打开 DeepSeek Harness，按官方提示授权并选中云端模型。再回来验证，只读调用无需终端。若当前工具不可用，请取消上方勾选并使用 API。':services.find(s=>s[0]===brand)[3])
+  if(cli){
+    $('portal').lastChild.textContent='官方安装与登录说明'
+    return detectAntigravity()
+  }
+  text('serviceHelp',use?'打开 DeepSeek Harness，按官方提示授权并选中云端模型。再回来验证，只读调用无需终端。若当前工具不可用，请取消上方勾选并使用 API。':service[3])
   $('portal').lastChild.textContent=use?'打开 DeepSeek Harness':'打开官方控制台'
 }
-$('harness').onchange=credentials
-click('portal',()=>$('harness').checked?api.openHarness():api.portal(brand))
+$('harness').onchange=()=>credentials()
+click('antigravityMode',()=>{if(!usesAntigravity())return credentials(true)})
+click('geminiAPIMode',()=>{if(usesAntigravity())return credentials()})
+click('recheckAntigravity',detectAntigravity)
+click('portal',()=>$('harness').checked?api.openHarness():api.portal(usesAntigravity()?'antigravity':brand))
 click('connect',aiHub);click('pickAgain',aiHub);click('addAI',aiHub)
 click('skip',()=>$('aiDialog').close());click('doneAI',()=>$('aiDialog').close())
 $('aiDialog').addEventListener('close',()=>{
@@ -318,7 +358,9 @@ $('aiDialog').addEventListener('close',()=>{
   $('keyword').focus()
 })
 submit('aiForm',async()=>{
-  const input={brand:$('harness').checked?'harness':brand,model:value('model'),key:value('apiKey'),base:value('base'),workspace:value('workspace'),region:value('region')}
+  if($('verifyAI').disabled)return
+  const input=usesAntigravity()?{brand:'antigravity'}:$('harness').checked?{brand:'harness'}:
+    {brand,model:value('model'),key:value('apiKey'),base:value('base'),workspace:value('workspace'),region:value('region')}
   $('apiKey').value=''
   const next=await withProgress('验证 '+services.find(s=>s[0]===brand)[1],()=>api.verify(input),'正在核对服务回复')
   chosen=next.id;connections=next.list

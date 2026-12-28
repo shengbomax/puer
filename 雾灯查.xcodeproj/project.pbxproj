@@ -710,6 +710,12 @@
 				<string>F35DBA485C664820850F7CA0</string>
 				<string>F58F31E799CB4FA48609DE41</string>
 				<string>4F4731C539E64ED3B25124B0</string>
+				<string>ACA0AA17D37ECF8B1C7368A7</string>
+				<string>E55F0F960274C61D048A2FF5</string>
+				<string>281931B2DC3B2D293783D2CA</string>
+				<string>AD021638B3C25FE68EC534C6</string>
+				<string>E7BEB6F0CB643440E9E3E05C</string>
+				<string>9A66E9741710F0DAC4673840</string>
 			</array>
 			<key>isa</key>
 			<string>PBXGroup</string>
@@ -879,6 +885,12 @@
 				<string>88A3C7FABF124AC796964F06</string>
 				<string>E947912A60F941C0872EC57F</string>
 				<string>4DB6631874CE416DBE62F8F8</string>
+				<string>ADE0284B419A4D44403A7B5B</string>
+				<string>2CC56714918451985849616E</string>
+				<string>E89B8E2CCCC84AB9665C3F6B</string>
+				<string>4EC24863353DF19186DD91D8</string>
+				<string>B048A194F27901BAFD4A9EE5</string>
+				<string>33BFCC21F4F4FDB559208F4A</string>
 			</array>
 			<key>isa</key>
 			<string>PBXResourcesBuildPhase</string>
@@ -1484,6 +1496,114 @@
 		<dict>
 			<key>fileRef</key>
 			<string>3F12A8EA78AE4CB9B0D0C18E</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+		</dict>
+		<key>ACA0AA17D37ECF8B1C7368A7</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<string>image.png</string>
+			<key>path</key>
+			<string>Provider-ChatGPT.png</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
+		<key>ADE0284B419A4D44403A7B5B</key>
+		<dict>
+			<key>fileRef</key>
+			<string>ACA0AA17D37ECF8B1C7368A7</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+		</dict>
+		<key>E55F0F960274C61D048A2FF5</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<string>image.png</string>
+			<key>path</key>
+			<string>Provider-Gemini.png</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
+		<key>2CC56714918451985849616E</key>
+		<dict>
+			<key>fileRef</key>
+			<string>E55F0F960274C61D048A2FF5</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+		</dict>
+		<key>281931B2DC3B2D293783D2CA</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<string>image.png</string>
+			<key>path</key>
+			<string>Provider-DeepSeek.png</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
+		<key>E89B8E2CCCC84AB9665C3F6B</key>
+		<dict>
+			<key>fileRef</key>
+			<string>281931B2DC3B2D293783D2CA</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+		</dict>
+		<key>AD021638B3C25FE68EC534C6</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<string>image.png</string>
+			<key>path</key>
+			<string>Provider-Antigravity.png</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
+		<key>4EC24863353DF19186DD91D8</key>
+		<dict>
+			<key>fileRef</key>
+			<string>AD021638B3C25FE68EC534C6</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+		</dict>
+		<key>E7BEB6F0CB643440E9E3E05C</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<string>image.png</string>
+			<key>path</key>
+			<string>Provider-Qwen.png</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
+		<key>B048A194F27901BAFD4A9EE5</key>
+		<dict>
+			<key>fileRef</key>
+			<string>E7BEB6F0CB643440E9E3E05C</string>
+			<key>isa</key>
+			<string>PBXBuildFile</string>
+		</dict>
+		<key>9A66E9741710F0DAC4673840</key>
+		<dict>
+			<key>isa</key>
+			<string>PBXFileReference</string>
+			<key>lastKnownFileType</key>
+			<string>image.png</string>
+			<key>path</key>
+			<string>Provider-Doubao.png</string>
+			<key>sourceTree</key>
+			<string>&lt;group&gt;</string>
+		</dict>
+		<key>33BFCC21F4F4FDB559208F4A</key>
+		<dict>
+			<key>fileRef</key>
+			<string>9A66E9741710F0DAC4673840</string>
 			<key>isa</key>
 			<string>PBXBuildFile</string>
 		</dict>

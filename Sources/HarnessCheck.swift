@@ -7,8 +7,15 @@ enum HarnessCheck {
         ["--permission-mode","--approval-policy","never"].allSatisfy{help.contains($0)}
     }
 
-    // Check the installed binary's own help, without passing the user's home, a task or any credentials.
     static func available(_ tool:URL) async ->Bool {
+        await ClientHelp.probe(tool,arguments:arguments,accepts:{supports($0)})
+    }
+}
+
+enum ClientHelp {
+    // Run the installed binary's help without a user home, task, or credentials.
+    static func probe(_ tool:URL,arguments:[String],includeStderr:Bool=false,
+                      accepts:@escaping @Sendable (String)->Bool) async ->Bool {
         await Task.detached(priority:.userInitiated) {
             let fs=FileManager.default
             let base=fs.temporaryDirectory.appendingPathComponent("WudengchaProbe-"+UUID().uuidString,isDirectory:true)
@@ -23,7 +30,8 @@ enum HarnessCheck {
                                      "TMPDIR":base.path+"/","LANG":"en_US.UTF-8","NO_COLOR":"1",
                                      "PATH":"/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"]
                 command.standardInput=FileHandle.nullDevice
-                command.standardError=FileHandle.nullDevice
+                if includeStderr {command.standardError=output}
+                else {command.standardError=FileHandle.nullDevice}
                 command.standardOutput=output
                 try command.run()
                 let timeout=DispatchWorkItem {if command.isRunning {command.terminate()}}
@@ -36,7 +44,7 @@ enum HarnessCheck {
                     bytes.append(chunk)
                 }
                 command.waitUntilExit()
-                return command.terminationStatus==0 && supports(String(decoding:bytes,as:UTF8.self))
+                return command.terminationStatus==0 && accepts(String(decoding:bytes,as:UTF8.self))
             } catch {return false}
         }.value
     }

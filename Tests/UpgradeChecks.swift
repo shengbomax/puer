@@ -2,6 +2,7 @@ import SwiftUI
 
 @MainActor
 func checkUpgradePaths() async {
+    checkAntigravityProtocol()
     let cli=CloudClient.deepSeek
     precondition(cli.loginCommand==nil && cli.arguments == ["--profile","headless","--permission-mode","read-only","--approval-policy","never","-"])
     precondition(HarnessCheck.arguments==["--profile","headless","--help"])
@@ -44,4 +45,33 @@ func checkUpgradePaths() async {
     }
     _=render(UpdateSheet(online:false),"update",510,335)
     print("OK stable releases only, asset origin, redirects, digest, byte cap, wrong platform and tamper rejection")
+}
+
+private func checkAntigravityProtocol() {
+    let client=CloudClient.antigravity
+    precondition(CloudService.gemini.client==client && client.command=="agy")
+    let restored=try! JSONDecoder().decode(CloudClient.self,from:Data(#""Gemini CLI""#.utf8))
+    precondition(restored==client && String(decoding:try! JSONEncoder().encode(restored),as:UTF8.self) == #""Antigravity CLI""#)
+    let api=CloudService.gemini.api(model:"fixture")!
+    precondition(api.endpoint?.host=="generativelanguage.googleapis.com" && api.brand == .gemini)
+    let prompt="验证用例\n\"引号\" · /test"
+    let input=try! AntigravityCLI.input(prompt)
+    let message=try! JSONSerialization.jsonObject(with:input) as! [String:Any]
+    precondition(message["event"] as? String=="user" && (message["message"] as? [String:String])?["content"]==prompt)
+    precondition(input.last==10 && input.filter{$0==10}.count==1 && !client.arguments.joined().contains(prompt))
+    precondition(AntigravityCLI.supports(client.arguments.joined(separator:" ")) && !AntigravityCLI.supports("--print"))
+    let allowlist=client.arguments.last!
+    for action in ["read_file","write_file","command","mcp","read_url","execute_url"] {
+        precondition(allowlist.contains(action+"(*)"))
+    }
+    let prefix=#"{"event":"step_update","step_update":{"text_delta":"ignore"}}"# + "\n"
+    let final=#"{"event":"result","result":{"status":"SUCCESS","response":"WUDENGCHA_OK"}}"#
+    precondition((try? AntigravityCLI.answer(Data((prefix+final+"\n").utf8)))=="WUDENGCHA_OK")
+    for bad in [prefix,"broken",final+"\n"+final,final.replacingOccurrences(of:"SUCCESS",with:"ERROR"),
+                final.replacingOccurrences(of:"WUDENGCHA_OK",with:"")] {
+        precondition((try? AntigravityCLI.answer(Data(bad.utf8)))==nil)
+    }
+    precondition(AntigravityCLI.localProxy(["HTTPSEnable":1,"HTTPSProxy":"127.0.0.1","HTTPSPort":8000])=="http://127.0.0.1:8000")
+    precondition(AntigravityCLI.localProxy(["HTTPSEnable":1,"HTTPSProxy":"proxy.invalid","HTTPSPort":8000])==nil)
+    print("OK Antigravity CLI migration, restricted stdin, final result and Gemini API isolation")
 }

@@ -14,6 +14,7 @@
 
 - **Mac** 需要 Apple 芯片与 macOS 14 或更高版本。打开 DMG，将「雾灯查」拖到「应用程序」再启动。
 - **Windows** 面向 Windows 10 / 11 x64。运行 EXE 按向导安装，在开始菜单打开「雾灯查」。本版没有 Windows 代码签名证书，系统可能显示未知发布者提示，请核对来源及校验值。
+- 本次仍为 0.3。已安装 0.3 的用户请先保存工作并退出，再从[官网](https://shengbomax.top/wudengcha/)手动下载安装。应用内检查只提示更新的版本号。
 - 首次启动可接入 AI，也可点「暂不接入，直接搜索」。文中图片展示 Mac 版，两个平台的操作有少量差别。
 
 **Mac 版使用本机临时签名，未经过 Apple 公证。** 从网上下载时，macOS 可能阻止打开。请先核对下载来源和 SHA-256。也可以查看源码，自行构建。参阅 [Apple 的 Mac 应用安全说明](https://support.apple.com/zh-cn/102445)。
@@ -58,12 +59,14 @@
 
 **DeepSeek Harness** 直接打开官方客户端，在模型设置中配置云端服务并按提示授权，再回来点「验证并连接」。雾灯查先检查 [headless 支持](https://github.com/deepseek-ai/deepseek-harness/tree/master/packages/bundle/headless)，不需要复制命令到终端。Windows 会检测标准目录里的官方客户端。若独立调用没有可用模型，请切换到 DeepSeek API。
 
-两个平台都支持以下五家云端 API 和自定义兼容接口。Mac 还可选 Codex、Gemini CLI、Qwen Code 和快捷指令。Windows 的客户端方式支持 DeepSeek Harness。
+两个平台都支持以下五家云端 API 和自定义兼容接口。Mac 和 Windows 均支持 Antigravity CLI 和 DeepSeek Harness。Mac 还可选 Codex、Qwen Code 和快捷指令。
+
+**接入 Gemini**　选择「Gemini」下的「Antigravity CLI」。首次使用先按 [Google 官方说明](https://antigravity.google/docs/cli/) 安装命令行工具，在 Mac 终端或 Windows PowerShell 执行 `agy login`。已登录可直接点「验证并连接」。雾灯查使用该工具当前选择的模型和账号，每次通过标准输入发起独立请求。请留意模型、用量与工具的会话保留设置。Mac 上原有的 Gemini CLI 选项会自动迁移，需重新验证。Windows 检测官方默认安装位置 `%LOCALAPPDATA%\agy\bin\agy.exe`。如当前系统不支持工具的受限模式，或使用 Google AI Studio 密钥，请选「Gemini API」。
 
 | 入口 | 可用方式 |
 | --- | --- |
 | ChatGPT | [Codex](https://developers.openai.com/codex/cli/) 使用 ChatGPT 账号，或使用 [OpenAI API](https://platform.openai.com/api-keys) |
-| Gemini | [Gemini CLI](https://geminicli.com/docs/get-started/authentication/) 或 [Google AI Studio](https://aistudio.google.com/apikey) |
+| Gemini | [Antigravity CLI](https://antigravity.google/docs/cli/) 或 [Google AI Studio](https://aistudio.google.com/apikey) |
 | 千问 | [阿里云百炼](https://help.aliyun.com/zh/model-studio/compatibility-of-openai-with-dashscope/) 的地域、工作空间 ID、模型 ID 和密钥，或 [Qwen Code](https://qwenlm.github.io/qwen-code-docs/en/users/configuration/auth/) |
 | 豆包 | [火山方舟](https://docs.volcengine.com/docs/ark/quick-start-beginner?lang=zh) 北京区 API，填写已开通的模型 ID 或接入点 ID |
 | DeepSeek | DeepSeek Harness 或 [DeepSeek 开放平台](https://api-docs.deepseek.com/zh-cn/) |
