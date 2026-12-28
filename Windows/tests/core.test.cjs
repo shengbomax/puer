@@ -6,7 +6,7 @@ const network=require('../network.cjs')
 const {settings,Connections,verification,generate}=require('../analysis.cjs')
 const templates=require('../../Resources/templates.json')
 const options=c.normalizedQuery({words:['swiftlang','Swift','SwiftUI'],direction:'优先查找源码，排除教程',
-  clues:{phone:'202-555-0143',place:'local-only-city',organization:'private-firm',exclude:'课程'}})
+  clues:{phone:'202-555-0143',phoneConsent:true,country:'1',place:'local-only-city',organization:'private-firm',exclude:'课程'}})
 const row=c.result({url:'https://github.com/swiftlang?ref=private-tracker',title:'swiftlang',
   snippet:'swiftlang public snippet'},'github','swiftlang',templates)
 const signal=new AbortController().signal
@@ -14,7 +14,7 @@ test('Three terms, one-keyword Enter and local-only details',()=>{
   assert.deepEqual(c.terms(['Swift','swift','SwiftUI']),['Swift','SwiftUI'])
   assert.deepEqual(c.normalizedQuery({words:['swiftlang']}).engines,c.defaultSources)
   for(const invalid of [[],[''],['1','2','3','4'],['a@b.com'],['202-555-0143']])assert.throws(()=>c.terms(invalid))
-  for (const key of Object.keys(c.names)) {
+  for (const key of c.searchSources) {
     const url=network.requestFor(key,'SwiftUI',options)
     assert.match(url.protocol,/https/)
     assert.ok(url.href.includes('SwiftUI'))

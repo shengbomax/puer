@@ -8,10 +8,10 @@ const {releases,allowedRedirect,verifyFile}=require('../updater.cjs')
 
 const home='https://shengbomax.top/wudengcha/'
 const origin=new URL(home).origin
-const release=releases+'/download/0.3/'
+const release=releases+'/download/0.4/'
 const packages=[
-  {platform:'mac',name:'Wudengcha-0.3-macOS-arm64.dmg',hash:process.env.MAC_SHA256?.toLowerCase()},
-  {platform:'windows',name:'Wudengcha-0.3-Windows-x64.exe',hash:process.env.WINDOWS_SHA256?.toLowerCase()}
+  {platform:'mac',name:'Wudengcha-0.4-macOS-arm64.dmg',hash:process.env.MAC_SHA256?.toLowerCase()},
+  {platform:'windows',name:'Wudengcha-0.4-Windows-x64.exe',hash:process.env.WINDOWS_SHA256?.toLowerCase()}
 ]
 const source=process.env.DOWNLOAD_SOURCE
 let stage='configuration'

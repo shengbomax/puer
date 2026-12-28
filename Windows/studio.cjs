@@ -5,15 +5,16 @@ const fs=require('node:fs')
 const {randomUUID}=require('node:crypto')
 const {pathToFileURL}=require('node:url')
 const {clean,publicUrl}=require('./core.cjs')
-const {core}=require('./resources.cjs')
+const {core,codes}=require('./resources.cjs')
 const {openDesk,checker,zipWord,captureScript}=require('./research.cjs')
-const {redact}=require('./network.cjs')
+const {redact,scholarResponse}=require('./network.cjs')
 function createStudio({parent,cloud,settings,preview,testing,notify,revisit}){
   const session=openDesk(path.join(app.getPath('userData'),'research-v3.sqlite'))
   const monitor=checker(session),{handle,desktop}=session
   const file=path.join(__dirname,'assets','Research.html'),entry=pathToFileURL(file).href
-  const clues=new Set()
-  let win=null,route='',controller=null,provider=null,captured=null
+  const clues=new Set(),phones=new Set()
+  const protectedClues=()=>[...clues,...phones]
+  let win=null,route='',controller=null,provider=null,captured=null,scholarJob=null
   const alert=()=>{
     const {projects,summary}=desktop('view')
     notify({type:'research',name:summary.id?summary.name:'',alerts:projects.reduce((sum,x)=>sum+(x.alerts||0),0)})
@@ -24,7 +25,8 @@ function createStudio({parent,cloud,settings,preview,testing,notify,revisit}){
   const timer=setInterval(schedule,90000)
   timer.unref()
   function record(query,results,supplement=false){
-    for(const x of [query.clues.place,query.clues.organization,query.clues.exclude,query.clues.phone])if(x)clues.add(x)
+    for(const x of [query.clues.place,query.clues.organization,query.clues.exclude])if(x)clues.add(x)
+    if(query.clues.phoneConsent&&query.clues.phone)phones.add(query.clues.phone.normalize('NFKC').replace(/\D/g,''))
     const rows=results.rows.filter(r=>!r.private&&!r.direct&&!r.browserOnly&&
       !/^https:\/\/(?:www\.)?(?:baidu|so)\.com\/link[?]/i.test(r.url))
     if(query.engines.length)handle('record',{words:query.words,task:query.task,scope:query.scope,rows,attempts:results.attempts||[],started:results.started,supplement})
@@ -35,7 +37,8 @@ function createStudio({parent,cloud,settings,preview,testing,notify,revisit}){
     const wc=state.contents,current=wc.getURL(),google=state.row.browserOnly
     const approved=google&&state.followed&&publicUrl(current)&&new URL(current).hostname!=='www.google.com'
     return {public:!!(!google||approved),top:true,html:state.html,loading:wc.isLoadingMainFrame()||!state.complete,
-      opened:approved?current:state.row.url,current,capturedNav:state.nav,currentNav:state.nav,kind:state.row.trustedWork?'alex':'web'}
+      opened:approved?current:state.row.url,current,capturedNav:state.nav,currentNav:state.nav,
+      kind:state.row.trustedWork?'alex':state.row.trustedDoi?'doi':'web'}
   }
   async function extract(mode){
     const state=preview(),before=guard(state)
@@ -56,6 +59,26 @@ function createStudio({parent,cloud,settings,preview,testing,notify,revisit}){
     controller=null;provider=null
     handle('dismiss')
   }
+  function cancelScholar(){
+    scholarJob?.abort()
+    scholarJob=null
+    handle('scholarClear')
+    return true
+  }
+  async function searchScholar(query){
+    cancelScholar()
+    if(testing)throw Error('离线自检不访问学术来源。')
+    // The privileged process constructs the complete request. No credentials,
+    // arbitrary URLs, search history or local clues come from the renderer.
+    const plan=handle('scholarPlan',{query})
+    const task=new AbortController()
+    scholarJob=task
+    try{
+      const responses=await Promise.all(plan.requests.map(item=>scholarResponse(item,task.signal)))
+      if(task.signal.aborted||scholarJob!==task)throw Error('已取消学术检索。')
+      return handle('scholarResults',{plan,responses,token:randomUUID()})
+    }finally{if(scholarJob===task)scholarJob=null}
+  }
   async function show(page=''){
     if(win){win.focus();return true}
     route=page
@@ -69,7 +92,7 @@ function createStudio({parent,cloud,settings,preview,testing,notify,revisit}){
     wc.setWindowOpenHandler(()=>({action:'deny'}))
     for(const name of ['will-navigate','will-redirect','will-attach-webview'])wc.on(name,e=>e.preventDefault())
     studio.on('closed',()=>{
-      if(win===studio){win=null;cancel();captured=null;alert()}
+      if(win===studio){win=null;cancelScholar();cancel();captured=null;alert()}
     })
     try{await studio.loadFile(file)}
     catch{studio.destroy();throw Error('本机工作台加载失败，请重新安装。')}
@@ -103,10 +126,10 @@ function createStudio({parent,cloud,settings,preview,testing,notify,revisit}){
       controller=new AbortController()
       const signal=controller.signal
       provider=target
-      const texts=handle('mask',{ids:data.ids,clues:[...clues],provider:selected})
+      const texts=handle('mask',{ids:data.ids,clues:protectedClues(),provider:selected})
       const masked=await redact(texts.map(title=>({title,snippet:''})),config.presidio,signal)
       if(signal.aborted||settings().selected!==selected)throw Error('本次预览已取消。')
-      return handle('ready',{texts:masked.map(x=>x.title),provider:selected,clues:[...clues],label:target.label})
+      return handle('ready',{texts:masked.map(x=>x.title),provider:selected,clues:protectedClues(),label:target.label})
     }
     if(provider!==target||!controller)throw Error('服务已切换，请重新预览。')
     const signal=controller.signal
@@ -119,9 +142,20 @@ function createStudio({parent,cloud,settings,preview,testing,notify,revisit}){
   }
   async function act(action,data){
     const {selected,config}=settings()
-    if(action==='view')return {...desktop('view'),route,provider:selected?cloud.get(selected).label:'',
+    if(action==='view')return {...desktop('view'),route,codes,provider:selected?cloud.get(selected).label:'',
       presidio:config.presidio?new URL(config.presidio.url).host:''}
-    if(action==='exit'){setImmediate(()=>win?.close());return true}
+    if(action==='exit'){cancelScholar();setImmediate(()=>win?.close());return true}
+    if(action==='scholarSearch')return searchScholar(data.query)
+    if(action==='scholarCancel')return cancelScholar()
+    if(action==='scholarAdd')return handle('scholarAdd',{token:data.token,index:data.index})
+    if(action==='scholarOpen'){
+      const link=handle('scholarLink',{token:data.token,index:data.index})
+      const url=publicUrl(link)
+      if(!url||!core.work.test(link)&&!(url.hostname==='doi.org'&&/^\/10\.\d{4,9}\/.+/.test(url.pathname)&&!url.search&&!url.hash))
+        throw Error('无法打开该文献地址，请重新检索。')
+      if(!testing)await shell.openExternal(url.href)
+      return true
+    }
     if(action==='keep')return handle('keep',{...data,guard:guard(captured)})
     if(action==='stopAI'||action==='cancel'){cancel();return true}
     if(action==='prepareAI'||action==='sendAI')return ai(action,data)
@@ -155,6 +189,7 @@ function createStudio({parent,cloud,settings,preview,testing,notify,revisit}){
     try{return {ok:true,value:await act(request.action,request.data||{})}}
     catch(e){return {ok:false,error:/^[\u3400-\u9fff]|^(AI|CSV|Presidio) /.test(e.message)?clean(e.message):'操作未完成。请检查本机项目文件、可用空间和连接。'}}
   })
-  return {session,record,show,schedule,get protectedClues(){return [...clues]},get window(){return win},close(){clearInterval(timer);monitor.close();cancel();session.close()}}
+  return {session,record,show,schedule,forgetPhone(){phones.clear()},get protectedClues(){return protectedClues()},get window(){return win},
+    close(){clearInterval(timer);monitor.close();cancelScholar();cancel();phones.clear();session.close()}}
 }
 module.exports={createStudio}

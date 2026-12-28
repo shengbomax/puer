@@ -40,6 +40,7 @@ function ResearchWord(report){
   list.forEach((r,i)=>{
     const n=i+1
     line('Source',run('['+n+']    '+r.title),'Source'+n)
+    if(r.bibliography)paragraph('Meta','索引书目（请核对原文）    '+r.bibliography)
     if(accepted)paragraph('Quote','“'+r.exact+'”')
     const info=accepted?
       r.quote+' / 第 '+r.version+' 版    ·    摘于 '+date(r.when)+(r.lastCheck?'    ·    上次检查成功 '+date(r.lastCheck):'')+

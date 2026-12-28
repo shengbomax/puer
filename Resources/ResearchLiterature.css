@@ -1,0 +1,33 @@
+.schDesk {display:flex;flex:1;min-height:0;flex-direction:column}
+.schDesk .titlebar {padding-bottom:10px;gap:clamp(20px,3vw,42px)}
+.schDesk .titlebar button {white-space:nowrap;min-height:41px;padding-inline:21px}
+.schDesk .titlebar input {min-height:41px;font-size:15px}
+#scholarStatus {font-size:13px;color:var(--muted);margin-bottom:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#scholarStatus.warn {color:var(--rust)}
+.schBody {background:var(--surface);border:1px solid var(--line);border-radius:13px;min-height:0;flex:1;overflow:auto}
+.schBody .schIntro,.schBlank {min-height:100%;display:grid;align-content:center;padding:clamp(32px,5.5vw,85px);gap:clamp(28px,5vw,74px)}
+.schIntro {grid-template-columns:1.15fr 1fr;align-items:center}
+.schIntro h2 {font-size:clamp(23px,2.1vw,30px)}
+.schIntro h3 {color:var(--gold);font-size:18px}
+.schIntro p {font-size:15px;line-height:1.85;color:var(--muted);max-width:34em}
+.schIntro .actions {margin-top:8px}
+.schIntro .actions small,.schGrid small {font-variant-numeric:tabular-nums}
+.schIntro>div+div {padding-left:clamp(28px,4vw,58px);border-left:1px solid var(--line)}
+.schGrid {height:100%;display:grid;grid-template-columns:clamp(202px,18vw,248px) minmax(260px,1fr) minmax(320px,1.24fr)}
+.schGrid>* {overflow:auto;min-height:0;min-width:0;overscroll-behavior:contain}
+#scholarFilters {padding:clamp(14px,1.6vw,24px);gap:13px}
+#scholarFilters .grid2 {gap:9px}
+#scholarFilters .warn:empty {display:none}
+.schColumn {display:flex;flex-direction:column;border-inline:1px solid var(--line)}
+#scholarList .item[aria-pressed=true] {background:var(--active)}
+#scholarList .item[aria-pressed=true] strong {color:var(--gold)}
+#scholarList .item:focus-visible {outline-offset:-3px}
+#scholarDetail {padding:clamp(17px,2vw,28px);background:var(--panel)}
+#scholarDetail h2 {font-size:clamp(18px,1.62vw,23px);line-height:1.45}
+.schRefs {padding-block:16px;border-block:1px solid var(--line)}
+.schAlert {background:#3a2d23;color:var(--rust);padding:12px 15px;border-radius:7px;font-size:13px}
+.schAlert p {margin-top:4px}
+.schSource {font-size:13px}
+.schSource p {color:var(--muted);margin:5px 0}
+#scholarCitation {font-size:14px;line-height:1.7;user-select:text;-webkit-user-select:text}
+@media(max-height:660px){#scholarFilters{gap:10px}#scholarStatus{margin-bottom:10px}.schDesk .titlebar{padding-bottom:7px}}

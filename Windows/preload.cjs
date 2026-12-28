@@ -2,7 +2,7 @@
 const {contextBridge,ipcRenderer}=require('electron')
 const methods=['start','search','preview','bounds','hide','openPage','portal','openHarness','antigravityStatus','verify','select','disconnect',
   'automatic','suggest','configure','approveReport','report','exportDoc','cancel','save','feedback','library','importList','remove','mark',
-  'update','install','releases','agree','history','studio','plan','retry']
+  'update','install','releases','agree','history','studio','plan','retry','forgetPhone']
 const api={}
 for (const name of methods) {
   api[name]=async data=>{

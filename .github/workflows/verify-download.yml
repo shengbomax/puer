@@ -1,4 +1,4 @@
-name: Verify public 0.3 downloads
+name: Verify public 0.4 downloads
 on:
   workflow_dispatch:
     inputs:
@@ -58,14 +58,14 @@ jobs:
         env:
           EXPECTED: ${{ inputs.windows_sha256 }}
         run: |
-          $file = Get-Item 'dist/Wudengcha-0.3-Windows-x64.exe'
+          $file = Get-Item 'dist/Wudengcha-0.4-Windows-x64.exe'
           if ((Get-FileHash $file.FullName -Algorithm SHA256).Hash -ne $env:EXPECTED) { throw 'Bad transfer input' }
           $marked = Get-Item -LiteralPath $file.FullName -Stream Zone.Identifier -ErrorAction SilentlyContinue
           Write-Output "Verified browser file for handoff. Internet zone metadata present: $([bool]$marked)"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: verified-installer-${{ matrix.browser }}
-          path: Windows/dist/Wudengcha-0.3-Windows-x64.exe
+          path: Windows/dist/Wudengcha-0.4-Windows-x64.exe
           if-no-files-found: error
           compression-level: 0
           retention-days: 1
@@ -116,7 +116,7 @@ jobs:
         env:
           EXPECTED: ${{ inputs.windows_sha256 }}
         run: |
-          $file = Get-Item 'dist/Wudengcha-0.3-Windows-x64.exe'
+          $file = Get-Item 'dist/Wudengcha-0.4-Windows-x64.exe'
           $hash = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash
           if ($hash -ne $env:EXPECTED) { throw 'Unexpected installation input' }
           Write-Output "PASS SHA256 after handoff $hash"

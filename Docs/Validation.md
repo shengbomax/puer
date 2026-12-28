@@ -1,3 +1,7 @@
+# 0.4 验证范围
+
+共享脚本的离线样例覆盖本机匹配、授权、异步撤回、格式与大小限制、书目解析、来源错误、引用提示、筛选和项目保存。工作台截图使用合成资料。Mac 原生 WebKit 测试通过文件对象模拟 CSV 选择，不证明所有系统文件对话框和权限组合均可用。Windows 安装验证在 [Windows x64 工作流](https://github.com/shengbomax/wudengcha/actions/workflows/windows.yml) 查看。真实检索受匿名访问额度和网络环境影响。
+
 # 0.3 验证记录
 
 ## 同版本更新

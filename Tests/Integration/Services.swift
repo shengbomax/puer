@@ -3,6 +3,22 @@ import Foundation
     @MainActor static func main() async throws {
         if CommandLine.arguments.contains("--welcome") {checkFirstWindow();return}
         let args=CommandLine.arguments
+        if args.count==2,args[1]=="--scholar-public" {
+            let service=try ResearchRuntime(url:FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+            for query in ["10.7717/peerj.4375","10.1021/am300292v","Machine Learning"] {
+                let plan=try service.call("scholarPlan",["query":query]) as! [String:Any]
+                let responses=await ScholarIndex.search(plan["requests"] as! [[String:String]])
+                let res=try service.call("scholarResults",["plan":plan,"responses":responses,"token":UUID().uuidString]) as! [String:Any]
+                let rows=res["papers"] as! [[String:Any]]
+                print(query,res["statuses"]!,rows.count,"matches","retraction",rows.first?["retracted"] as? Bool ?? false)
+                guard !rows.isEmpty,query=="Machine Learning" || (rows.count==1 && rows.first?["doi"] as? String==query),
+                      query != "10.1021/am300292v" || rows.first?["retracted"] as? Bool==true else {
+                    print("CHECK source availability");exit(2)
+                }
+            }
+            print("PASS public paper identifiers, withdrawal metadata and keyword search")
+            return
+        }
         if args.count==2,args[1]=="--retest-public" {try await publicRetest();return}
         if args.count==2,args[1]=="--search-matrix" {try await searchMatrix();return}
         if args.count==3,["--google-once","--public-pages"].contains(args[1]) {
@@ -34,7 +50,7 @@ import Foundation
                 evidence:[MatchEvidence(engine:req.engine,term:req.term,level:.mention)])])
         }
         model.extras=connectors;model.engines=[.bing];model.input=key;model.direction="本机筛选描述，不应发送"
-        model.details=LocalClues(country:"US",phone:"202-555-0143",region:"local-only-city",organization:"local-only-org")
+        model.details=LocalClues(country:"US",phone:"202-555-0143",phoneConsent:true,region:"local-only-city",organization:"local-only-org")
         model.start()
         while model.running {try await Task.sleep(for:.milliseconds(30))}
         guard model.privateHits.count==2,model.hits.count==1,model.privateStatus[.khoj]=="1 条",model.privateStatus[.monica]=="1 条" else {

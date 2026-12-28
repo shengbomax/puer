@@ -5,7 +5,7 @@ const path=require('node:path')
 const os=require('node:os')
 const {pathToFileURL}=require('node:url')
 const {spawn}=require('node:child_process')
-const {clean,terms,normalizedQuery,publicUrl,combine,names,toCSV,result,defaultSources,canonical}=require('./core.cjs')
+const {clean,terms,normalizedQuery,publicUrl,combine,forgetPhoneMatches,names,toCSV,result,revisitResult,defaultSources,canonical}=require('./core.cjs')
 const {configure,search,requestFor}=require('./network.cjs')
 const {portals,harnessPath,antigravity,Connections,verification}=require('./analysis.cjs')
 const {Library,importList}=require('./library.cjs')
@@ -150,7 +150,19 @@ function activateHandlers() {
   on('start',()=>({version,defaultSources,first:!fs.existsSync(firstVisit),codes,names,templates:templates.length,harness:!!harnessPath(),testing}))
   on('agree',async()=>{await fs.promises.mkdir(app.getPath('userData'),{recursive:true});await fs.promises.writeFile(firstVisit,'1')})
   on('cancel',()=>{job?.controller.abort()})
-  on('studio',async page=>{running();return studio.show(['selection','body','manage','claims','subscriptions'].includes(page)?page:'')})
+  on('studio',async page=>{running();return studio.show(['selection','body','manage','claims','subscriptions','privacy','scholar'].includes(page)?page:'')})
+  on('forgetPhone',()=>{
+    if(job?.kind==='search')job.controller.abort()
+    if(lastQuery){
+      lastQuery.clues.phone=''
+      lastQuery.clues.country=''
+      lastQuery.clues.phoneConsent=false
+    }
+    studio.forgetPhone()
+    for(const page of [...past,...future])forgetPhoneMatches(page.rows)
+    if(pageData&&pageData.rows!==rows)forgetPhoneMatches(pageData.rows)
+    return forgetPhoneMatches(rows)?rows:null
+  })
   on('plan',input=>{
     const q=normalizedQuery(input)
     return q.engines.map(engine=>({engine,title:names[engine],words:q.words.map(word=>{
@@ -365,8 +377,23 @@ async function smoke() {
   await waitFor("Array.from(document.querySelectorAll('#engines input:checked'),el=>el.value).join(',')==='bing,duck,alex,baidu,so' && Array.from(document.querySelectorAll('#engines input:not(:checked)'),el=>el.value).join(',')==='github,google'",'five-default-sources')
   await run("document.querySelector('#skip').click()")
   await waitFor("!document.querySelector('#aiDialog').open",'skip')
+  const specialistLinks="['privacy','scholar'].every(id=>document.getElementById(id).getBoundingClientRect().width>0)"
+  assert.ok(await run(specialistLinks))
+  assert.ok(await run(`(()=>{
+    const g=id=>document.getElementById(id)
+    g('toggleClues').click()
+    if(g('phoneConsent').checked||!g('phone').disabled||!g('prefix').disabled)return false
+    g('phoneConsent').click()
+    if(g('phone').disabled||g('prefix').disabled)return false
+    g('phone').value='202-555-0143'
+    g('phoneConsent').click()
+    g('toggleClues').click()
+    return g('phone').disabled&&!g('phone').value&&g('prefix').disabled
+  })()`))
+  checks.push('phone-consent')
   await run("document.querySelector('#keyword').value='swiftlang';document.querySelector('#searchForm').requestSubmit()")
   await waitFor("document.querySelectorAll('.hit').length===1",'keyword-only')
+  assert.ok(await run(specialistLinks))
   await run("document.querySelector('#related').click();document.querySelector('#word2').value='Swift';document.querySelector('#word3').value='SwiftUI';document.querySelector('#searchForm').requestSubmit()")
   await waitFor("document.querySelectorAll('.hit').length===3",'multi-term')
   await run("document.querySelector('.hit .rowTitle').click()")
@@ -396,13 +423,51 @@ async function smoke() {
   assert.equal(app.isPackaged,true)
   checks.push('packaged-resources')
   await run("document.querySelector('#closeUpdate').click()")
-  await studio.show('claims')
+  await run("window.desk.studio('privacy')")
   const deskWC=studio.window.webContents
   const inDesk=js=>deskWC.executeJavaScript(js,true)
-  for(let i=0;i<60&&!await inDesk("document.querySelectorAll('#tabs button').length===4");i++)
+  for(let i=0;i<60&&!await inDesk("document.body.dataset.ready==='true'");i++)
     await new Promise(r=>setTimeout(r,100))
-  assert.ok(await inDesk("typeof window.studio.call==='function'&&typeof process==='undefined'&&typeof require==='undefined'&&typeof desk==='undefined'&&document.querySelectorAll('#tabs button').length===4"))
+  assert.ok(await inDesk("typeof window.studio.call==='function'&&typeof process==='undefined'&&typeof require==='undefined'&&typeof desk==='undefined'&&document.body.dataset.ready==='true'"))
   checks.push('studio-isolation')
+  assert.ok(await inDesk(`(()=>{
+    const g=id=>document.getElementById(id)
+    if(g('privacyConsent').checked||!g('privacyPhone').matches(':disabled')||!g('privacyRun').disabled)return false
+    g('privacyConsent').click()
+    g('privacyCountry').value='US'
+    g('privacyPhone').value='202-555-0143'
+    g('privacyPaste').value='Contact +1 202 555 0143'
+    g('privacyRun').click()
+    const text=g('privacyResults').textContent
+    return text.includes('第 1 行')&&!text.includes('0143')
+  })()`))
+  checks.push('privacy-local')
+  assert.ok(await inDesk(`(async()=>{
+    const g=id=>document.getElementById(id),files=new DataTransfer()
+    files.items.add(new File(['demo@example.org,+1 202-555-0143'],'synthetic.csv',{type:'text/csv'}))
+    g('privacyFile').files=files.files
+    g('privacyEmail').value='demo@example.org'
+    g('privacyFile').dispatchEvent(new Event('change',{bubbles:true}))
+    for(let i=0;i<30&&g('privacyRun').disabled;i++)await new Promise(r=>setTimeout(r,50))
+    g('privacyRun').click()
+    document.querySelector('#privacyTasks input').click()
+    return g('privacyPriority').innerText.includes('本机文件')&&g('privacyProgress').innerText.includes('1 / 3')&&
+      !document.body.innerText.includes('synthetic.csv')&&!g('privacyResults').textContent.includes('demo@example.org')
+  })()`))
+  checks.push('privacy-file')
+  assert.ok(await inDesk(`(()=>{
+    const g=id=>document.getElementById(id)
+    g('privacyConsent').click()
+    return g('privacyPhone').matches(':disabled')&&!g('privacyPhone').value&&!g('privacyPaste').value&&!g('privacyResults').textContent
+  })()`))
+  checks.push('privacy-revoke')
+  await inDesk("document.querySelector('[data-do=tab][data-id=scholar]').click()")
+  for(let i=0;i<60&&!await inDesk("!!document.getElementById('scholarQuery')");i++)
+    await new Promise(r=>setTimeout(r,100))
+  assert.ok(await inDesk("!document.getElementById('privacyPhone')&&!!document.getElementById('scholarQuery')"))
+  const blocked=await inDesk("window.studio.call({action:'scholarSearch',data:{query:'synthetic'}})")
+  assert.ok(!blocked.ok&&blocked.error.includes('离线自检'))
+  checks.push('scholar-offline')
   const {handle,desktop}=studio.session
   const project=desktop('save',{name:'公开项目 · 离线验证',objective:'安装测试'})
   const result=await inDesk("window.studio.call({action:'view'})")
@@ -444,12 +509,7 @@ function createWindow() {
       webSecurity:true,devTools:false,webviewTag:false,backgroundThrottling:!testing,spellcheck:false}})
   studio=require('./studio.cjs').createStudio({parent:()=>main,cloud,testing,settings:()=>({selected,config}),notify,preview:()=>previewState,
     revisit:source=>{
-      const observation=source.observations[0]
-      const word=observation?.word||source.title
-      const origin=observation?.engine||'bing'
-      const row=result({...source,browserOnly:false},origin,word,templates)
-      if(!row)throw Error('无法打开这份资料。')
-      row.browserOnly=false
+      const {row,word}=revisitResult(source,templates)
       if(pageData)past.push(snapshot(pageData))
       future=[];lastQuery=null
       notify({type:'revisit',data:show({rows:[row],privateRows:[],status:[],words:[word]})})

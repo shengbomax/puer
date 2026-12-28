@@ -3,7 +3,7 @@
 'use strict'
 const ResearchCore = (() => {
   const schema=3,rule='2026.12-r3.1',day=86400000
-  const titles={bing:'必应',duck:'DuckDuckGo',github:'GitHub',alex:'OpenAlex',baidu:'百度',so:'360 搜索',google:'Google 搜索'}
+  const titles={bing:'必应',duck:'DuckDuckGo',github:'GitHub',alex:'OpenAlex',crossref:'Crossref',baidu:'百度',so:'360 搜索',google:'Google 搜索'}
   const relations=['支持','冲突','仅提及','不足']
   const fail=m=>{throw Error(m)}
   const requireValue=(ok,m)=>{if(!ok)fail(m)}
@@ -21,6 +21,7 @@ const ResearchCore = (() => {
   const tracking=/^(?:utm_.*|fbclid|gclid|spm|ref|mc_eid|mc_cid|igshid|msclkid|yclid|_hsenc)$/i
   const exactRepo=/^https:\/\/github\.com\/([a-z0-9-]{1,39})\/([a-z0-9._-]{1,100})\/?$/i
   const work=/^https:\/\/openalex\.org\/W[1-9][0-9]{0,19}$/
+  const doi=/^https:\/\/doi\.org\/10\.\d{4,9}\/[-._;()/:+a-z\d]{1,285}$/i
   function cleanLink(raw){
     if(typeof raw!=='string'||raw.length>3000||/[\s\\\x00-\x1f<>"\u202a-\u202e]/.test(raw))return ''
     const hit=raw.match(/^https:\/\/([a-z0-9.-]+)(?::443)?(\/[^?#]*)?(?:\?([^#]*))?(?:#.*)?$/i)
@@ -69,6 +70,9 @@ const ResearchCore = (() => {
     try{
       if(!cleanLink(url))return false
       if(kind==='alex'&&work.test(url))return true
+      // Numeric DOI suffixes often resemble phone numbers. The exception is
+      // scoped to DOI records and never applies to ordinary URLs or redirects.
+      if(kind==='doi'&&doi.test(url)&&!secret.test(url)&&!url.slice(8).includes('//'))return true
       const raw=decodeURIComponent(url.slice(8))
       return mask(raw)===raw && !/\/(?:login|signin|oauth|auth|logout|settings|account|private|dashboard)(?:[/?]|$)/i.test(raw)
     }catch{return false}
@@ -164,9 +168,10 @@ const ResearchCore = (() => {
     const url=cleanLink(row.url),key=identity(url)
     const trustedWork=work.test(url)&&row.trustedWork===true&&row.url===url&&
       (row.engine==='alex'||row.kind==='alex'||values(row.observations).some(o=>o.engine==='alex'))
-    if(!key||!isSafeLink(url,trustedWork?'alex':'web')||row.private||row.direct||row.local)return
+    const isDoi=row.engine==='crossref'&&doi.test(url)
+    if(!key||!isSafeLink(url,trustedWork?'alex':isDoi?'doi':'web')||row.private||row.direct||row.local)return
     if(work.test(url)&&!trustedWork)return
-    const kind=trustedWork?'alex':exactRepo.test(url)?'repository':'web'
+    const kind=trustedWork?'alex':isDoi?'doi':exactRepo.test(url)?'repository':'web'
     const externalID=trustedWork?url.split('/').pop():
       kind==='repository'&&/^\d{1,20}$/.test(String(row.repositoryID||''))&&
       (row.engine==='github'||values(row.observations).some(o=>o.engine==='github'))?String(row.repositoryID):''
@@ -364,14 +369,14 @@ const ResearchCore = (() => {
         if(pos===-1){
           const q=by(p.quotes,l.quote),s=by(p.sources,q.source)
           pos=report.refs.length
-          report.refs.push({source:s.id,quote:q.id,title:s.title,version:q.version,exact:q.exact,url:q.url,when:q.when,
+          report.refs.push({source:s.id,quote:q.id,title:s.title,version:q.version,exact:q.exact,url:q.url,when:q.when,bibliography:s.bibliography,
             lastCheck:q.lastCheck||'',unavailable:!!q.checkFailed,first:report.accepted.length+1})
         }
         numbers.push(pos+1)
       }
       report.accepted.push({id:c.id,rev:v.rev,text:v.text,date:v.date,numbers,unavailable:status==='曾确认 · 检查受阻',confirmed:c.decisions.slice(-1)[0]?.when||''})
     }
-    if(!report.accepted.length)report.materials=p.sources.map(s=>({source:s.id,title:s.title,url:s.url,when:s.created,review:s.review}))
+    if(!report.accepted.length)report.materials=p.sources.map(s=>({source:s.id,title:s.title,url:s.url,when:s.created,review:s.review,bibliography:s.bibliography}))
     return report
   }
   const endpointFor=(s,type)=>type==='web'?s.url:exactRepo.test(s.url)?s.url.replace(exactRepo,'https://api.github.com/repos/$1/$2/releases?per_page=100'):''
@@ -489,7 +494,7 @@ const ResearchCore = (() => {
   const guid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i
   function validate(p){
     const ok=x=>requireValue(x,'项目数据不完整或包含不兼容的记录，当前项目未变更。')
-    requireValue(p?.format==='wudengcha.research'&&p.schema===schema,'请选择雾灯查 0.3 的项目文件。')
+    requireValue(p?.format==='wudengcha.research'&&p.schema===schema,'请选择兼容雾灯查 0.3 或 0.4 的项目文件。')
     ok(typeof p.name==='string'&&typeof p.objective==='string'&&(!p.id||guid.test(p.id))&&Number.isSafeInteger(p.seq)&&p.seq>=0&&p.seq<1e9)
     ok(Array.isArray(p.imports))
     const known=new Set()
@@ -505,6 +510,7 @@ const ResearchCore = (() => {
     for(const s of p.sources){
       ok(s.url===cleanLink(s.url)&&s.key===identity(s.url)&&s.site===safeOrigin(s.url)&&isSafeLink(s.url,s.kind)&&!keys.has(s.key))
       ok(!s.trustedWork||work.test(s.url))
+      ok(s.bibliography===undefined||(typeof s.bibliography==='string'&&s.bibliography.length<=2000))
       ok(Array.isArray(s.observations)&&Array.isArray(s.legacy)&&['public','legacy','reused','import'].includes(s.origin))
       ok(s.observations.every(o=>isEngine(o.engine)&&known.has(o.round)&&identity(o.url)===s.key))
       keys.add(s.key)

@@ -384,6 +384,9 @@ struct SearchBrowser: View {
                 ToolbarIcon("arrow.triangle.2.circlepath","检查更新  ⌘U"){support = .update}
             }
             Menu {
+                Button("隐私自查…"){research.open("privacy")}.disabled(model.running)
+                Button("学术检索…"){research.open("scholar")}.disabled(model.running)
+                Divider()
                 Button("登录或接入 AI…"){showAI()}
                 Button("自动分析与高级设置…"){configureAI()}
                 Button("检索与隐私…"){sourceSettings=true}.disabled(model.running)
@@ -438,7 +441,20 @@ struct SearchBrowser: View {
                     Text("WUDENGCHA").font(.system(size:12,weight:.medium,design:.serif))
                         .tracking(4.9).padding(.leading,4).foregroundStyle(DetectiveTheme.brass)
                 }
-            }.padding(.bottom,tight ? 12:27)
+            }.padding(.bottom,tight ? 8:18)
+            HStack(spacing:22) {
+                Label("综合检索",systemImage:"magnifyingglass")
+                    .foregroundStyle(DetectiveTheme.brass).fontWeight(.semibold)
+                Divider().frame(height:15)
+                Button {research.open("privacy")} label:{
+                    Label("隐私自查",systemImage:"lock.shield")
+                }.help("GhostTrack · 在本机核对自己的信息")
+                Button {research.open("scholar")} label:{
+                    Label("学术检索",systemImage:"graduationcap")
+                }.help("按题名、主题、作者或 DOI 检索，核对书目")
+            }.buttonStyle(.plain).font(.system(size:14,weight:.medium))
+                .foregroundStyle(DetectiveTheme.paper).padding(.vertical,6)
+                .padding(.bottom,tight ? 6:12).disabled(model.running)
             HStack(spacing:10) {
                 searchBar(home:true)
                 Button {research.open("manage")} label:{

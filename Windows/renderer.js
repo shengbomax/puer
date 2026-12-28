@@ -93,6 +93,21 @@ click('clearSuggestion',resetSuggestion)
 click('related',()=>{collapse('moreWords','related');resetSuggestion();if(!$('moreWords').hidden)$('word2').focus()})
 click('expand',()=>collapse('options','expand'))
 click('toggleClues',()=>collapse('clues','toggleClues'))
+$('phoneConsent').onchange=run(async()=>{
+  const allowed=$('phoneConsent').checked
+  $('prefix').disabled=$('phone').disabled=!allowed
+  $('phone').placeholder=allowed?'电话号码（仅本机比对）':'同意协议后可比对号码'
+  if(!allowed){
+    $('phone').value=''
+    $('countryFilter').value=''
+    selectCountry('CN')
+    const revised=await api.forgetPhone()
+    if(revised&&revised.length===entries.length&&revised.every(row=>entries.some(old=>row.id===old.id))){
+      entries=revised
+      drawRows()
+    }
+  }
+})
 for(const id of ['keyword','word2','word3','direction'])$(id).oninput=resetSuggestion
 $('direction').onkeydown=ev=>{
   if(ev.key==='Enter'&&!ev.shiftKey&&!ev.isComposing) {ev.preventDefault();$('searchForm').requestSubmit()}
@@ -115,9 +130,12 @@ click('refine',async()=>{
 function queryInput(){
   return {words:words(),task:taskType,scope:owner,direction:value('direction'),qualifier:value('qualifier'),
     exact:$('exact').checked,engines:all('#engines input:checked').map(el=>el.value),
-    clues:{phone:value('phone'),country:info.codes[country],place:value('place'),organization:value('organization'),exclude:value('exclude')}}
+    clues:{phoneConsent:$('phoneConsent').checked,phone:$('phoneConsent').checked?value('phone'):'',
+      country:info.codes[country],place:value('place'),organization:value('organization'),exclude:value('exclude')}}
 }
 click('studio',()=>api.studio(''))
+click('privacy',()=>api.studio('privacy'))
+click('scholar',()=>api.studio('scholar'))
 click('projects',()=>api.studio('manage'))
 click('extract',()=>api.studio('selection'))
 click('article',()=>api.studio('body'))
@@ -134,7 +152,7 @@ async function updatePlan(){
   try{
     const list=await api.plan(inputs)
     if(n!==planNumber)return
-    for(const id of Object.keys(info.names)){
+    for(const id of all('#engines input').map(el=>el.value)){
       const item=list.find(v=>v.engine===id)
       text('plan-'+id,item?item.words.join('　·　'):'不发送')
     }

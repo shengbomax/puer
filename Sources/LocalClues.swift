@@ -29,11 +29,22 @@ struct CallingCode:Identifiable {
 struct LocalClues:Equatable {
     var country="CN"
     var phone=""
+    var phoneConsent=false
     var region=""
     var organization=""
     var avoid=""
     var count:Int {[phone,region,organization,avoid].filter{!$0.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty}.count}
     var phoneDigits:String {Self.digits(phone)}
+    private var localPhone:String? {
+        guard phoneConsent else{return nil}
+        let raw=phone.precomposedStringWithCompatibilityMapping.trimmingCharacters(in:.whitespacesAndNewlines)
+        let code=CallingCode.find(country).code
+        guard !raw.isEmpty,raw.range(of:#"^\+?[0-9 ().-]+$"#,options:.regularExpression) != nil else{return nil}
+        let digits=Self.digits(raw)
+        let full=raw.hasPrefix("+") ? digits : (digits.hasPrefix("00") ? String(digits.dropFirst(2)):code+digits)
+        guard full.hasPrefix(code),full.count<=15,full.count>=code.count+5 else{return nil}
+        return String(full.dropFirst(code.count))
+    }
     static func digits(_ value:String)->String {
         value.compactMap{$0.wholeNumberValue}.map(String.init).joined()
     }
@@ -43,28 +54,26 @@ struct LocalClues:Equatable {
     }
     var error:String? {
         if !phone.isEmpty {
-            let raw=phone.trimmingCharacters(in:.whitespacesAndNewlines)
-            let code=CallingCode.find(country).code
-            if raw.range(of:#"^\+?[\d ()（）.-]+$"#,options:.regularExpression)==nil ||
-                !(5...15).contains(phoneDigits.count) || (raw.hasPrefix("+") && !phoneDigits.hasPrefix(code)) {
+            guard phoneConsent else {return "请先阅读并勾选隐私保护协议。"}
+            if localPhone==nil {
                 return "请检查区号和本地号码，或清空电话栏。"
             }
         }
         if [region,organization,avoid].contains(where:{$0.count>100}) {return "每项本机线索最多 100 字。"}
         return nil
     }
-    private static let phonePattern=try! NSRegularExpression(pattern:#"(?<!\d)(?:\+|00)?(?:[\d(（][\s().（）-]*){4,19}\d(?!\d)"#)
+    private static let phonePattern=try! NSRegularExpression(pattern:#"\+?[ (]{0,5}\d(?:[ ().\t-]{0,5}\d)*"#)
+    private static let ipv4=try! NSRegularExpression(pattern:#"^(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)$"#)
     func containsPhone(_ text:String)->Bool {
-        guard !phoneDigits.isEmpty else {return false}
+        guard let local=localPhone else {return false}
+        let text=text.precomposedStringWithCompatibilityMapping
         let code=CallingCode.find(country).code
-        var local=phoneDigits
-        if phone.hasPrefix("+") && local.hasPrefix(code) {local=String(local.dropFirst(code.count))}
-        if local.hasPrefix("00"+code) {local=String(local.dropFirst(2+code.count))}
         let international=code+local
         for result in Self.phonePattern.matches(in:text,range:NSRange(text.startIndex...,in:text)) {
             guard let range=Range(result.range,in:text) else {continue}
-            let part=String(text[range]), n=Self.digits(part)
-            if n==international || n=="00"+international || (!part.hasPrefix("+") && n==local) {return true}
+            let part=String(text[range]).trimmingCharacters(in:.whitespaces), n=Self.digits(part)
+            if Self.ipv4.firstMatch(in:part,range:NSRange(part.startIndex...,in:part)) != nil {continue}
+            if n==international || (!part.hasPrefix("+") && (n==local || n=="00"+international)) {return true}
         }
         return false
     }
@@ -140,12 +149,31 @@ struct CallingCodeMenu:View {
 struct ClueFields:View {
     @Binding var clues:LocalClues
     let send:()->Void
+    @State private var showPolicy=false
     var body:some View {
         VStack(alignment:.leading,spacing:8) {
+            HStack(spacing:6) {
+                Toggle("我已阅读并同意",isOn:Binding(get:{clues.phoneConsent},set:{value in
+                    if !value {clues.phone=""}
+                    clues.phoneConsent=value
+                })).toggleStyle(.checkbox).accessibilityLabel("同意隐私保护协议，仅核对本人电话")
+                Button("隐私保护协议"){showPolicy=true}.buttonStyle(.link)
+                    .popover(isPresented:$showPolicy) {
+                        VStack(alignment:.leading,spacing:12) {
+                            Text("隐私保护协议").font(.headline)
+                            Text("仅可核对本人的电话和有权处理的资料。禁止追踪他人、骚扰、冒用身份或用于其他违法活动。")
+                            Text("电话栏只在本机匹配返回的标题和摘要。取消勾选会清空电话栏。先前的搜索结果和项目不受影响。")
+                            Text("匹配不能证明身份或泄露。上方检索词会发送到选中的来源，请勿填写电话号码、密码或验证码。")
+                            Button("关闭"){showPolicy=false}
+                        }.frame(width:335,alignment:.leading).padding(18)
+                    }
+                Text("，仅核对本人电话").foregroundStyle(DetectiveTheme.mist)
+            }.font(.callout).controlSize(.regular)
             HStack(spacing:8) {
-                CallingCodeMenu(id:$clues.country)
+                CallingCodeMenu(id:$clues.country).disabled(!clues.phoneConsent)
                 TextField("电话（仅本机比对）",text:$clues.phone)
                     .textContentType(.telephoneNumber).accessibilityLabel("电话号码，仅在本机核对")
+                    .disabled(!clues.phoneConsent)
                 TextField("国家、城市或地区",text:$clues.region)
             }
             HStack(spacing:8) {

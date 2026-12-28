@@ -91,7 +91,12 @@ private func sampleHits(_ request:SearchRequest) -> [WebHit] {
     _=render(SearchBrowser(desk:desk,model:model),"expanded",950,640)
     _=render(SearchBrowser(desk:desk,model:model),"wide",1190,760)
     print("OK three-term selection, width-aware deduplication and 18 public queries and 3 optional browser entries")
-    let data=LocalClues(country:"US",phone:"202-555-0143",region:"示例城",organization:"示例机构",avoid:"入门教程")
+    let data=LocalClues(country:"US",phone:"202-555-0143",phoneConsent:true,region:"示例城",organization:"示例机构",avoid:"入门教程")
+    var blocked=data
+    blocked.phoneConsent=false
+    precondition(blocked.error != nil && !blocked.containsPhone(data.phone))
+    precondition(LocalClues(country:"CN",phone:"00442025550143",phoneConsent:true).error != nil)
+    precondition(!LocalClues(country:"US",phone:"1920210",phoneConsent:true).containsPhone("192.0.2.10"))
     model.details=data
     precondition(data.error==nil && data.count==4 && model.valid && before==model.requests)
     precondition(data.containsPhone("Info +1 (202) 555-0143") && data.containsPhone("202 555 0143"))
@@ -230,7 +235,7 @@ private func sampleHits(_ request:SearchRequest) -> [WebHit] {
 }
 
 @MainActor func checkWudengcha() async {
-    precondition(AppRelease.current==AppRelease(version:"0.3",build:3) && Bundle.main.bundleIdentifier=="app.wudengcha.mac")
+    precondition(AppRelease.current==AppRelease(version:"0.4",build:4) && Bundle.main.bundleIdentifier=="app.wudengcha.mac")
     await checkUpgradePaths()
     checkChineseSources()
     let results=await checkMultiSearch()

@@ -25,7 +25,7 @@ function requestFor(engine,word,query,repos) {
   return url
 }
 async function request(url,{method='GET',token='',body,signal,timeout=18000,limit=4000000,accept='application/json'}={}) {
-  const headers={'Accept':accept,'User-Agent':'Wudengcha-Windows/0.3'}
+  const headers={'Accept':accept,'User-Agent':'Wudengcha-Windows/0.4'}
   if(token)headers.Authorization='Bearer '+token
   if(body)headers['Content-Type']='application/json'
   const deadline=AbortSignal.timeout(timeout)
@@ -64,6 +64,24 @@ async function request(url,{method='GET',token='',body,signal,timeout=18000,limi
 }
 function json(data) {
   try {return JSON.parse(data)}catch{throw Error('服务响应格式错误')}
+}
+async function scholarResponse({engine,url},signal,send=request){
+  const endpoint=publicUrl(url)
+  const host=engine==='crossref'?'api.crossref.org':engine==='alex'?'api.openalex.org':''
+  if(!endpoint||endpoint.hostname!==host||!/^\/works(?:\/.*)?$/.test(endpoint.pathname)||endpoint.hash||
+      [...endpoint.searchParams.keys()].some(k=>!['search','per_page','select','query.bibliographic','rows'].includes(k)))
+    return {engine,error:'未允许的学术来源或参数'}
+  try{
+    signal.throwIfAborted()
+    const body=json(await send(endpoint,{method:'GET',signal,timeout:18000,limit:5000000}))
+    signal.throwIfAborted()
+    return {engine,body}
+  }catch(e){
+    signal.throwIfAborted()
+    const error=/^服务返回 HTTP \d{3}$/.test(e.message)||['需要验证或发生跳转','请核对授权和可用额度','请求过多或额度不足','连接超时','服务响应格式错误','响应过大'].includes(e.message)
+      ?e.message:'连接失败，请稍后重试'
+    return {engine,error}
+  }
 }
 function parsePage(data,engine,word,templates,repos) {
   const list=[]
@@ -255,4 +273,4 @@ async function search(query,templates,config,signal,onProgress,send=request,retr
   if(signal.aborted)throw Error('已停止搜索。')
   return {rows:combine(rows,query),privateRows,status,attempts,started}
 }
-module.exports={requestFor,request,parsePage,search,configure,redact,json,privateSearch,classify}
+module.exports={requestFor,request,parsePage,search,configure,redact,json,privateSearch,classify,scholarResponse}

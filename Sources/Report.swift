@@ -29,7 +29,7 @@ enum Kind: String, CaseIterable {
 }
 enum Review:String, CaseIterable {case todo="待核对", mine="我的账号", skip="已排除"}
 enum Origin:String,CaseIterable {
-    case sherlock="Sherlock", maigret="Maigret", dee="DetectDee", wmn="WhatsMyName", manual="本地资料", legacy="旧版报告", bing="必应搜索", duck="DuckDuckGo", github="GitHub 搜索", alex="OpenAlex 文献"
+    case sherlock="Sherlock", maigret="Maigret", dee="DetectDee", wmn="WhatsMyName", manual="本地资料", legacy="旧版报告", bing="必应搜索", duck="DuckDuckGo", github="GitHub 搜索", alex="OpenAlex 文献", crossref="Crossref 文献"
     case baidu="百度搜索",so="360 搜索",google="Google 搜索"
     static let tools:[Origin]=[.sherlock,.maigret,.dee,.wmn]
     var introduction:String {

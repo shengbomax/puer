@@ -153,8 +153,108 @@ import JavaScriptCore
             let png=NSBitmapImageRep(data:image.tiffRepresentation!)!.representation(using:.png,properties:[:])!
             try png.write(to:folder.appendingPathComponent("MacWorkspace.png"))
             print("OK native WKWebView bridge and claims view")
+            try await workspaceTabs(web,folder:folder,controller:controller,service:service)
             return
         }
     }
     throw AIError("工作台启动失败")
+}
+
+@MainActor private func workspaceTabs(_ web:WKWebView,folder:URL,controller:ResearchController,service:ResearchRuntime)async throws{
+    func verify(_ code:String,_ stage:String)async throws{
+        let ok=try await web.evaluateJavaScript(code)
+        guard ok as? Bool==true else{throw AIError("FAIL "+stage)}
+        print("OK",stage)
+    }
+    func screenshot(_ name:String)async throws{
+        try await Task.sleep(for:.milliseconds(220))
+        let image=try await web.takeSnapshot(configuration:nil)
+        let png=NSBitmapImageRep(data:image.tiffRepresentation!)!.representation(using:.png,properties:[:])!
+        try png.write(to:folder.appendingPathComponent(name+".png"))
+    }
+    let before=try service.call("json") as! String
+    try await verify("""
+        document.querySelector('[data-do=tab][data-id=privacy]').click();
+        !document.getElementById('privacyConsent').checked && document.getElementById('privacyPhone').matches(':disabled')
+        && document.getElementById('privacyRun').disabled
+        ""","Privacy starts locked")
+    try await Task.sleep(for:.milliseconds(100))
+    try await screenshot("MacPrivacyPolicy")
+    try await verify("""
+        document.getElementById('privacyConsent').click();
+        document.getElementById('privacyCountry').value='US';
+        document.getElementById('privacyPhone').value='202-555-0143';
+        document.getElementById('privacyEmail').value='demo@example.org';
+        document.getElementById('privacyPaste').value='Demo +1 (202) 555-0143\\nMail demo@example.org';
+        document.getElementById('privacyRun').click();
+        document.getElementById('privacyResults').innerText.includes('2 项') &&
+        !document.getElementById('privacyResults').innerText.includes('demo@example.org')
+        ""","Two synthetic matches, no unmasked results")
+    try await verify("""
+        var offlineFiles=new DataTransfer();
+        offlineFiles.items.add(new File(['demo@example.org,+1 202-555-0143'],'synthetic.csv',{type:'text/csv'}));
+        document.getElementById('privacyFile').files=offlineFiles.files;
+        document.getElementById('privacyFile').dispatchEvent(new Event('change',{bubbles:true}));true
+        ""","Select synthetic CSV")
+    try await Task.sleep(for:.milliseconds(250))
+    try await verify("""
+        document.getElementById('privacyRun').click();
+        document.querySelector('#privacyTasks input').click();
+        document.getElementById('privacyPriority').innerText.includes('本机文件') &&
+        document.getElementById('privacyProgress').innerText.includes('1 / 3') &&
+        !document.body.innerText.includes('synthetic.csv')
+        ""","CSV overlap, hidden file name and ephemeral actions")
+    try await screenshot("MacPrivacy")
+    try await verify("""
+        var priorEmail=document.getElementById('privacyEmail');
+        document.querySelector('[data-do=tab][data-id=scholar]').click();
+        !priorEmail.value && !document.getElementById('privacyEmail') && !!document.getElementById('scholarQuery')
+        ""","Changing tabs clears privacy inputs")
+    guard try service.call("json") as? String==before else{throw AIError("Privacy modified project")}
+    var used=false
+    controller.scholarFixture={requests in
+        used=true
+        precondition(requests.allSatisfy{ScholarIndex.accepts(URL(string:$0["url"]!)!,engine:$0["engine"]!)})
+        let doc:[String:Any]=["title":["数字图书馆开放获取研究（演示）"],"author":[["given":"A.","family":"Example"]],
+          "DOI":"10.1234/demo.24","type":"journal-article","container-title":["文献研究示例"],"published":["date-parts":[[2024]]]]
+        let other:[String:Any]=["title":["公共学术索引的覆盖范围（演示）"],"type":"proceedings-article","DOI":"10.1234/demo.23","published":["date-parts":[[2023]]]]
+        let work:[String:Any]=["title":"数字图书馆开放获取研究（演示）","doi":"https://doi.org/10.1234/demo.24",
+            "id":"https://openalex.org/W1234567890","authorships":[["author":["display_name":"A. Example"]]],
+            "publication_year":2024,"type":"article","primary_location":["source":["display_name":"文献研究示例","type":"journal"]],
+            "open_access":["is_oa":true],"cited_by_count":12]
+        return [["engine":"crossref","body":["message":["items":[doc,other]]]],["engine":"alex","body":["results":[work]]]]
+    }
+    try await Task.sleep(for:.milliseconds(100))
+    try await verify("""
+        document.getElementById('scholarQuery').value='demo@example.org';
+        document.getElementById('scholarSubmit').click();true
+        ""","Local query rejection")
+    try await Task.sleep(for:.milliseconds(150))
+    guard !used else{throw AIError("Sensitive query sent")}
+    try await verify("""
+        document.getElementById('message').hidden=true;
+        document.getElementById('scholarQuery').value='开放获取';
+        document.getElementById('scholarSubmit').click();true
+        ""","Scholar search via isolated native bridge")
+    for _ in 0..<80{
+        try await Task.sleep(for:.milliseconds(50))
+        if try await web.evaluateJavaScript("!!document.getElementById('scholarAdd')") as? Bool==true{break}
+    }
+    try await verify("""
+        document.querySelectorAll('#scholarList button').length===2 && document.querySelectorAll('.schSource').length===2
+        ""","DOI merge and per-source display")
+    try await screenshot("MacScholar")
+    try await verify("""
+        document.getElementById('scholarOa').click();document.querySelectorAll('#scholarList button').length===1
+        ""","Local OA filter")
+    try await verify("document.getElementById('scholarAdd').click(); true","Add a selected paper")
+    try await Task.sleep(for:.milliseconds(450))
+    let after=try service.call("json") as! String
+    guard after.contains("10.1234/demo.24"),!after.contains("10.1234/demo.23"),!after.contains("demo@example.org") else{
+        throw AIError("Unselected data persisted")
+    }
+    try await verify("""
+        document.querySelector('[data-do=tab][data-id=privacy]').click();
+        !document.getElementById('privacyConsent').checked && !document.getElementById('privacyPhone').value
+        ""","New privacy visit needs consent")
 }

@@ -47,7 +47,7 @@ enum ResearchProbe {
         let session=URLSession(configuration:config,delegate:NoRedirect(),delegateQueue:nil)
         defer {session.invalidateAndCancel()}
         var request=URLRequest(url:url)
-        request.setValue("Wudengcha-Mac/0.3",forHTTPHeaderField:"User-Agent")
+        request.setValue("Wudengcha-Mac/0.4",forHTTPHeaderField:"User-Agent")
         request.setValue(github ? "application/vnd.github+json":"text/html",forHTTPHeaderField:"Accept")
         for (key,field) in [("etag","If-None-Match"),("modified","If-Modified-Since")] {
             if let value=job[key] as? String,!value.isEmpty,!value.contains(where:\.isNewline) {request.setValue(value,forHTTPHeaderField:field)}
@@ -106,5 +106,62 @@ enum ResearchProbe {
             count+=1
         }
         return count
+    }
+}
+
+/// The caller supplies only the query. The shared rules construct both endpoints.
+enum ScholarIndex {
+    static func accepts(_ url:URL,engine:String)->Bool {
+        let hosts=["alex":"api.openalex.org","crossref":"api.crossref.org"]
+        guard let host=hosts[engine],url.scheme=="https",url.host==host,url.user==nil,
+              url.password==nil,url.port==nil,url.fragment==nil else{return false}
+        return url.path=="/works" || url.path.hasPrefix(engine=="alex" ? "/works/doi:10." : "/works/10.")
+    }
+    private static func fetch(_ item:[String:String]) async -> [String:Any] {
+        let engine=item["engine"] ?? ""
+        func failed(_ message:String)->[String:Any]{ ["engine":engine,"error":message] }
+        guard !Task.isCancelled,let address=item["url"],let url=URL(string:address),
+              accepts(url,engine:engine) else{return failed("请求已取消或地址不可用")}
+        let config=URLSessionConfiguration.ephemeral
+        config.timeoutIntervalForRequest=12
+        config.timeoutIntervalForResource=20
+        config.urlCredentialStorage=nil
+        config.httpCookieStorage=nil
+        config.httpShouldSetCookies=false
+        config.urlCache=nil
+        let session=URLSession(configuration:config,delegate:NoRedirect(),delegateQueue:nil)
+        defer {session.invalidateAndCancel()}
+        var request=URLRequest(url:url)
+        request.setValue("application/json",forHTTPHeaderField:"Accept")
+        request.setValue("Wudengcha-Mac/0.4 (https://github.com/shengbomax/wudengcha)",forHTTPHeaderField:"User-Agent")
+        do {
+            let (stream,response)=try await session.bytes(for:request)
+            guard let http=response as? HTTPURLResponse else{return failed("响应无效")}
+            switch http.statusCode {
+            case 200:break
+            case 404:return failed("未找到该文献")
+            case 401,403,429:return failed("匿名访问受限，请稍后重试")
+            default:return failed("服务暂不可用（HTTP \(http.statusCode)）")
+            }
+            guard http.mimeType?.contains("json")==true else{return failed("未返回书目数据")}
+            var data=Data()
+            for try await byte in stream {
+                guard data.count<5_000_000 else{return failed("响应过大，请缩小检索范围")}
+                if data.count % 16384 == 0 {try Task.checkCancellation()}
+                data.append(byte)
+            }
+            guard let body=try JSONSerialization.jsonObject(with:data) as? [String:Any] else{return failed("书目格式异常")}
+            return ["engine":engine,"body":body]
+        } catch let error as URLError {
+            return failed(error.code == .timedOut ? "连接超时，请重试":"网络连接失败，请重试")
+        } catch {return failed("未能读取书目数据")}
+    }
+    static func search(_ requests:[[String:String]]) async -> [[String:Any]] {
+        await withTaskGroup(of:[String:Any].self) { group in
+            for request in requests {group.addTask {await fetch(request)}}
+            var responses=[[String:Any]]()
+            for await value in group {responses.append(value)}
+            return responses
+        }
     }
 }

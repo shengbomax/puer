@@ -21,6 +21,9 @@ import UniformTypeIdentifiers
     private var cloudPlan:AIConnection?
     private var generationKey=""
     private var sessionClues=Set<String>()
+    private var scholarTask:Task<[[String:Any]],Never>?
+    private var scholarID=""
+    var scholarFixture:(([[String:String]]) async -> [[String:Any]])?
     var isQA:Bool {CommandLine.arguments.contains("--verify") || Bundle.main.bundleIdentifier=="app.wudengcha.mac.qa"}
     init(runtime:ResearchRuntime?=nil){
         self.runtime=runtime
@@ -62,8 +65,15 @@ import UniformTypeIdentifiers
     private func rememberClues(){
         guard let model else{return}
         for details in [model.appliedDetails,model.details] {
-            for value in [details.region,details.organization,details.avoid,details.phone] where !value.isEmpty {sessionClues.insert(value)}
+            for value in [details.region,details.organization,details.avoid] where !value.isEmpty {sessionClues.insert(value)}
         }
+    }
+    private var maskingClues:[String] {
+        let numbers=[model?.details,model?.appliedDetails].compactMap { value -> String? in
+            guard let value,value.phoneConsent,!value.phone.isEmpty else{return nil}
+            return value.phone
+        }
+        return Array(sessionClues)+numbers
     }
     private func updateInfo()throws{
         guard let data=try service().desktop("view") as? [String:Any] else{return}
@@ -99,6 +109,7 @@ import UniformTypeIdentifiers
         }
     }
     func dismiss(){
+        stopScholar()
         stopAI()
         reader=nil;captured=nil;nav=""
         _=try? runtime?.call("dismiss")
@@ -108,7 +119,32 @@ import UniformTypeIdentifiers
         generation?.cancel();generation=nil
         cloud?.cancel();cloud=nil;cloudPlan=nil;generationKey=""
     }
-    func stop(){schedule?.cancel();schedule=nil;stopAI()}
+    func stop(){schedule?.cancel();schedule=nil;stopAI();stopScholar()}
+    private func stopScholar(){
+        scholarID=""
+        scholarTask?.cancel()
+        scholarTask=nil
+        _=try? runtime?.call("scholarClear")
+    }
+    private func searchScholar(_ data:[String:Any],_ service:ResearchRuntime)async throws->Any{
+        stopScholar()
+        guard let plan=try service.call("scholarPlan",data) as? [String:Any],
+              let requests=plan["requests"] as? [[String:String]],requests.count==2 else{
+            throw AIError("无法生成学术检索请求。")
+        }
+        let token=UUID().uuidString
+        scholarID=token
+        let qa=isQA,fixture=scholarFixture
+        let task=Task { () -> [[String:Any]] in
+            if qa {return await fixture?(requests) ?? []}
+            return await ScholarIndex.search(requests)
+        }
+        scholarTask=task
+        let responses=await task.value
+        guard token==scholarID,!task.isCancelled else{throw AIError("本次检索已停止。")}
+        scholarTask=nil
+        return try service.call("scholarResults",["plan":plan,"responses":responses,"token":token])
+    }
     private func files(_ op:String,_ data:[String:Any],_ service:ResearchRuntime)async throws->Any{
         if op=="pickFile" {
             let picker=NSOpenPanel()
@@ -146,12 +182,12 @@ import UniformTypeIdentifiers
             cloudPlan=plan;generationKey=key
             let privacy=model.extras.presidio
             if privacy.enabled && data["presidio"] as? Bool != true {throw AIError("脱敏服务发生变化，请重新预览。")}
-            guard let texts=try service.call("mask",["ids":data["ids"] as? [String] ?? [],"clues":Array(sessionClues),"provider":key]) as? [String] else{throw AIError("未能读取选段。")}
+            guard let texts=try service.call("mask",["ids":data["ids"] as? [String] ?? [],"clues":maskingClues,"provider":key]) as? [String] else{throw AIError("未能读取选段。")}
             let clean:[String]
             do{clean=try await PrivacyMask.selected(texts,link:privacy,language:model.extras.language)}
             catch{throw AIError("脱敏失败，未发送给 AI，仍可手动核对。")}
             guard generationKey==key,plan==analysis.config.normalized else{throw AIError("连接已切换，请重新预览。")}
-            return try service.call("ready",["texts":clean,"clues":Array(sessionClues),"provider":key,"label":plan.destination])
+            return try service.call("ready",["texts":clean,"clues":maskingClues,"provider":key,"label":plan.destination])
         }
         guard cloudPlan==plan,generation==nil,data["confirmed"] as? Bool==true else {throw AIError("请重新检查发送内容。")}
         let key=generationKey
@@ -171,10 +207,21 @@ import UniformTypeIdentifiers
         case "view":
             var view=try service.desktop("view") as? [String:Any] ?? [:]
             view["route"]=route
+            view["codes"]=Dictionary(uniqueKeysWithValues:CallingCode.list.map{($0.id,$0.code)})
             if let analysis,analysis.known(analysis.config) {view["provider"]=analysis.config.destination}
             if let link=model?.extras.presidio,link.enabled{view["presidio"]=link.address?.host ?? "已配置的服务"}
             return view
-        case "exit":presented=false;return true
+        case "exit":stopScholar();presented=false;return true
+        case "scholarSearch":return try await searchScholar(data,service)
+        case "scholarCancel":stopScholar();return true
+        case "scholarAdd":return try service.call(action,data)
+        case "scholarOpen":
+            guard let text=try service.call("scholarLink",data) as? String,
+                  let url=URL(string:text),PreviewURL.permits(url),["doi.org","openalex.org"].contains(url.host ?? "") else {
+                throw AIError("未找到可靠的文献链接。")
+            }
+            if !isQA && !NSWorkspace.shared.open(url){throw AIError("无法打开默认浏览器。")}
+            return true
         case "pickFile","exportJSON","exportWord":return try await files(action,data,service)
         case "prepareAI","sendAI":return try await ai(action,data,service)
         case "stopAI":stopAI();return true
@@ -204,7 +251,7 @@ import UniformTypeIdentifiers
 
 struct ResearchSurface:NSViewRepresentable {
     let controller:ResearchController
-    @MainActor final class Bridge:NSObject,WKScriptMessageHandlerWithReply,WKNavigationDelegate{
+    @MainActor final class Bridge:NSObject,WKScriptMessageHandlerWithReply,WKNavigationDelegate,WKUIDelegate{
         let controller:ResearchController
         let entry=Bundle.main.url(forResource:"Research",withExtension:"html")
         init(_ controller:ResearchController){self.controller=controller}
@@ -224,6 +271,23 @@ struct ResearchSurface:NSViewRepresentable {
                 }
             }
         }
+        func webView(_ webView:WKWebView,runOpenPanelWith parameters:WKOpenPanelParameters,initiatedByFrame frame:WKFrameInfo,
+                     completionHandler:@escaping ([URL]?)->Void){
+            guard let entry,frame.isMainFrame,webView.url?.standardizedFileURL==entry.standardizedFileURL,
+                  !parameters.allowsMultipleSelection,let window=webView.window else{completionHandler(nil);return}
+            let panel=NSOpenPanel()
+            panel.canChooseDirectories=false
+            panel.allowsMultipleSelection=false
+            panel.allowedContentTypes=[.plainText,.commaSeparatedText]
+            panel.message="选择本人有权使用的 UTF-8 TXT 或 CSV，仅在本机检查，最大 1 MB。"
+            panel.beginSheetModal(for:window){result in
+                guard result == .OK,let file=panel.url,["txt","csv"].contains(file.pathExtension.lowercased()),
+                      let flags=try? file.resourceValues(forKeys:[.isRegularFileKey]),flags.isRegularFile==true else {
+                    completionHandler(nil);return
+                }
+                completionHandler([file])
+            }
+        }
         func webView(_ webView:WKWebView,decidePolicyFor action:WKNavigationAction,decisionHandler:@escaping (WKNavigationActionPolicy)->Void) {
             guard let entry,action.targetFrame?.isMainFrame==true,action.request.url?.standardizedFileURL==entry.standardizedFileURL else{decisionHandler(.cancel);return}
             decisionHandler(.allow)
@@ -236,7 +300,7 @@ struct ResearchSurface:NSViewRepresentable {
         config.preferences.javaScriptCanOpenWindowsAutomatically=false
         config.userContentController.addScriptMessageHandler(context.coordinator,contentWorld:.page,name:"studio")
         let view=WKWebView(frame:.zero,configuration:config)
-        view.navigationDelegate=context.coordinator
+        view.navigationDelegate=context.coordinator;view.uiDelegate=context.coordinator
         view.setAccessibilityLabel("研究项目与原文核对")
         if let entry=context.coordinator.entry {
             view.loadFileURL(entry,allowingReadAccessTo:entry.deletingLastPathComponent())
@@ -246,6 +310,6 @@ struct ResearchSurface:NSViewRepresentable {
     func updateNSView(_ view:WKWebView,context:Context){}
     static func dismantleNSView(_ view:WKWebView,coordinator:Bridge){
         view.configuration.userContentController.removeScriptMessageHandler(forName:"studio",contentWorld:.page)
-        view.navigationDelegate=nil;view.stopLoading()
+        view.navigationDelegate=nil;view.uiDelegate=nil;view.stopLoading()
     }
 }

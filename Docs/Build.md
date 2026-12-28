@@ -18,6 +18,12 @@ python3 Tests/Integration/check_services.py
 
 该脚本建立独立测试应用，确认首次启动、跳过向导和下次打开的行为。随后在随机回环端口模拟 Khoj、Monica 和 Presidio，检查私人结果的隔离、脱敏服务失败处理和请求内容。不会使用用户的真实账号、知识库或联系人。
 
+## 两个专用板块
+
+离线执行 `node --test Tests/*.test.cjs`。Mac 的 `--research` 还会在隔离 WebKit 工作台检查未同意时的拦截、文件同一行多项匹配、撤回、学术请求隔离、双源去重、筛选和资料收录。
+
+仅在需要联机复核时执行 `python3 Tests/Integration/check_services.py --scholar-public`，按两篇公开 DOI 和一个公开主题查询两家学术索引，不使用个人账号或密钥。
+
 ## 研究项目验证
 
 在项目根目录运行离线测试，输出目录使用单独的空文件夹。Swift 和 Windows 共用 `Tests/Fixtures/` 的公开或合成数据。不要在测试文件中放入个人项目。
@@ -55,9 +61,9 @@ npm run dist
 
 离线门槛通过后，可选 `public_check` 测试固定的公开示例。单独检查时运行公开检索和订阅样例。和 `attach` 同时开启时只复测两道修正过的题。请查阅各来源日志，流程结束本身不能证明网站返回了有效结果。
 
-维护者先在主分支对应的完整提交上建立 0.3 发布草稿，再手动选择 `attach`。只有校验通过的安装包可以上传到相同提交的草稿。构建任务只有仓库读取权限，上传任务不执行仓库代码，不会自动发布草稿。升级版本时同步修改应用版本、安装包文件名、测试和工作流中的目标标签。
+维护者先在主分支对应的完整提交上建立 0.4 发布草稿，再手动选择 `attach`。只有校验通过的安装包可以上传到相同提交的草稿。构建任务只有仓库读取权限，上传任务不执行仓库代码，不会自动发布草稿。升级版本时同步修改应用版本、安装包文件名、测试和工作流中的目标标签。
 
-对现有 0.3 进行同版本更新时，维护者可单独选择 `stage_refresh`。工作流先备份公开的三份附件，核对原摘要，再使用独立上传任务暂存已通过安装验证的 Windows 包。正式替换需另外完成，不移动原标签。保留原文件名和校验清单格式，确认网站与发布页提供同一组文件。已安装 0.3 的用户需手动下载安装。
+对现有 0.4 进行同版本更新时，维护者可单独选择 `stage_refresh`。工作流先备份公开的三份附件，核对原摘要，再使用独立上传任务暂存已通过安装验证的 Windows 包。正式替换需另外完成，不移动原标签。保留原文件名和校验清单格式，确认网站与发布页提供同一组文件。已安装 0.4 的用户需手动下载安装。
 
 ## 更新与反馈
 
@@ -68,5 +74,5 @@ Mac 可在构建前向 Info.plist 添加 HTTPS 字符串 `WudengchaFeedbackURL` 
 在 Apple 芯片 Mac 上可以对一个旧版副本和新安装包执行集成检查，源应用保持原样。若用 `--published` 替换 `--package`，会额外下载线上 Mac 安装包，与本地 DMG 进行逐字节比对。
 
 ```sh
-python3 Tests/Integration/check_services.py --package "/path/to/old/雾灯查.app" "/path/to/Wudengcha-0.3-macOS-arm64.dmg"
+python3 Tests/Integration/check_services.py --package "/path/to/old/雾灯查.app" "/path/to/Wudengcha-0.4-macOS-arm64.dmg"
 ```

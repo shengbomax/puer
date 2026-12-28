@@ -5,6 +5,11 @@ enum SearchEngine: String, CaseIterable, Sendable {
     case duck = "DuckDuckGo"
     case github = "GitHub"
     case alex = "OpenAlex"
+    case crossref = "Crossref"
+    // Crossref is queried only in the academic workspace. Retain its attribution
+    // when a user reopens a project source in the general web viewer.
+    static let allCases:[SearchEngine]=[.bing,.duck,.github,.alex,.baidu,.so,.google]
+    static let attribution=allCases+[.crossref]
     case baidu = "百度"
     case so = "360 搜索"
     case google = "Google 搜索"
@@ -13,6 +18,7 @@ enum SearchEngine: String, CaseIterable, Sendable {
         case .bing:return "bing"
         case .duck:return "duck"
         case .alex:return "alex"
+        case .crossref:return "crossref"
         case .baidu:return "baidu"
         case .so:return "so"
         case .github:return "github"
@@ -22,7 +28,7 @@ enum SearchEngine: String, CaseIterable, Sendable {
 
     static let standard: Set<Self> = [.bing,.duck,.alex,.baidu,.so]
     var isDomesticWeb: Bool {self == .baidu || self == .so}
-    var isWeb: Bool {self != .github && self != .alex}
+    var isWeb: Bool {self != .github && self != .alex && self != .crossref}
 
     var origin: Origin {
         switch self {
@@ -30,6 +36,7 @@ enum SearchEngine: String, CaseIterable, Sendable {
         case .duck: return .duck
         case .github: return .github
         case .alex: return .alex
+        case .crossref: return .crossref
         case .baidu: return .baidu
         case .so: return .so
         case .google: return .google
@@ -65,6 +72,7 @@ enum SearchEngine: String, CaseIterable, Sendable {
         let hosts:[String]
         switch self {
         case .alex: hosts=["api.openalex.org"]
+        case .crossref: return false
         case .github: hosts=["api.github.com"]
         case .google: hosts=["www.google.com"]
         case .bing: hosts=["www.bing.com","cn.bing.com"]
@@ -77,6 +85,7 @@ enum SearchEngine: String, CaseIterable, Sendable {
     }
 
     func search(_ term: String, exact: Bool = true, academicKey:String = "", qualifier:String = "", repositories:RepositoryScope? = nil) async throws -> SearchPage {
+        guard self != .crossref else {throw SearchError.unavailable}
         // The Google option opens its official UI. No parsing or background scraping.
         if self == .google {
             let page=url(term,browser:true,exact:exact,qualifier:qualifier)
@@ -97,15 +106,15 @@ enum SearchEngine: String, CaseIterable, Sendable {
         guard repositories == nil || (self == .github && (repositories == .keyword || RepositoryScope.validOwner(term))) else {throw SearchError.unavailable}
         var request = URLRequest(url: repositories?.url(term,browser:false) ?? url(term, exact: exact, qualifier:qualifier))
         if isDomesticWeb {
-            request.setValue("Wudengcha/0.3 (macOS)",forHTTPHeaderField:"User-Agent")
+            request.setValue("Wudengcha/0.4 (macOS)",forHTTPHeaderField:"User-Agent")
             request.setValue("zh-CN,zh;q=0.9",forHTTPHeaderField:"Accept-Language")
         }
         if self == .alex {
-            request.setValue("Wudengcha/0.3",forHTTPHeaderField:"User-Agent")
+            request.setValue("Wudengcha/0.4",forHTTPHeaderField:"User-Agent")
             if !academicKey.isEmpty {request.setValue("Bearer "+academicKey,forHTTPHeaderField:"Authorization")}
         }
         if self == .github {
-            request.setValue("Wudengcha-Mac/0.3", forHTTPHeaderField: "User-Agent")
+            request.setValue("Wudengcha-Mac/0.4", forHTTPHeaderField: "User-Agent")
             request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         }
         let (stream, response) = try await session.bytes(for: request)
@@ -312,12 +321,12 @@ struct WebHit: Identifiable, Sendable {
     var heading: String { title.isEmpty ? host : title }
     var sourceLabel: String {
         if evidence.isEmpty { return "输入的网址" }
-        return SearchEngine.allCases.filter { sources.contains($0) }.map(\.rawValue).joined(separator:"、")
+        return SearchEngine.attribution.filter { sources.contains($0) }.map(\.rawValue).joined(separator:"、")
     }
     var matchLabel: String {
         if evidence.isEmpty {return "直接打开"}
         if profile=="公开仓库" {return "仓库所有者同名"}
-        if sources == [.alex] {return matches ? "文献标题匹配":"文献索引候选"}
+        if sources == [.alex] || sources.contains(.crossref) {return matches ? "文献标题匹配":"文献索引候选"}
         return level.label
     }
     var sources: Set<SearchEngine> { Set(evidence.map(\.engine)) }
@@ -361,7 +370,7 @@ struct WebHit: Identifiable, Sendable {
         var batch = Batch()
         for hit in selected where !hit.indirect && !hit.browserOnly {
             if hit.evidence.isEmpty { batch.put(hit.id, origin: .manual, kind: .local) }
-            for engine in SearchEngine.allCases where hit.sources.contains(engine) {
+            for engine in SearchEngine.attribution where hit.sources.contains(engine) {
                 batch.put(hit.id, origin: engine.origin, kind: .web)
             }
         }
@@ -452,7 +461,20 @@ final class SearchModel: ObservableObject {
     @Published var third = ""
     @Published var showRelated=false
     @Published var showClues=false
-    @Published var details=LocalClues()
+    @Published var details=LocalClues() {
+        didSet {
+            if oldValue.phoneConsent && !details.phoneConsent {
+                appliedDetails.phone=""
+                appliedDetails.phoneConsent=false
+                // Keep protective exclusions on previously matched rows, but remove the ranking boost.
+                for i in hits.indices where hits[i].focus.local.contains("电话") {
+                    hits[i].focus.local.removeAll{$0=="电话"}
+                    hits[i].focus.score-=18
+                }
+                if !hits.isEmpty { hits=ResearchRuntime.ranked(hits,task:submittedTask,terms:submittedTerms,scope:submittedOwner) }
+            }
+        }
+    }
     @Published private(set) var appliedDetails=LocalClues()
     @Published var termFilter:String?
     @Published var direction = ""
@@ -679,14 +701,14 @@ final class SearchModel: ObservableObject {
     }
     func revisit(_ source:[String:Any],url:URL) {
         let record=(source["observations"] as? [[String:Any]])?.first
-        let engine=SearchEngine.allCases.first{$0.key==record?["engine"] as? String} ?? .bing
+        let engines=SearchEngine.attribution.filter{ candidate in (source["observations"] as? [[String:Any]])?.contains{($0["engine"] as? String)==candidate.key}==true }
         let title=source["title"] as? String ?? url.host ?? ""
         beginPage()
         input=record?["word"] as? String ?? title
         alias="";third="";direction=""
         submittedTerms=[input]
         let hit=WebHit(title:title,snippet:source["snippet"] as? String ?? "",url:url,id:url.absoluteString,
-                       evidence:[.init(engine:engine,term:input,level:.candidate)],trustedWork:source["trustedWork"] as? Bool ?? false)
+                       evidence:engines.map{.init(engine:$0,term:input,level:.candidate)},trustedWork:source["trustedWork"] as? Bool ?? false)
         hits=[hit];choose(hit)
     }
     func home() {

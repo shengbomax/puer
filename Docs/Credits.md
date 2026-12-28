@@ -35,3 +35,7 @@
 ## 原文与研究项目
 
 项目使用系统 SQLite，Windows 通过 Node.js 的内置 SQLite 访问本机数据。选段保存参考 [W3C 文本引用与位置选择器](https://www.w3.org/TR/annotation-model/#text-quote-selector)。正文读取使用本项目的 DOM 过滤和纯文本预览。Windows 端使用 [fflate](https://github.com/101arrowz/fflate) 打包工作台导出的 Word 文件，许可证随组件提供。演示短引来自 [Swift 官方公告](https://www.swift.org/blog/swiftlang-github/)。
+
+## 0.4 专用检索
+
+隐私自查参考了 [GhostTrack 实测](https://www.youtube.com/watch?v=tyf-Gjp2Y7I) 所讨论的公开信息边界，独立实现本机核对，没有嵌入 GhostTrack 代码或数据。学术检索使用 [Crossref REST API](https://www.crossref.org/documentation/retrieve-metadata/rest-api/)、[更正与撤稿元数据](https://www.crossref.org/documentation/retrieve-metadata/retraction-watch/) 以及 [OpenAlex Works](https://help.openalex.org/data/works/)。只展示索引返回的书目信息与状态，论文版权和访问条件由权利人或原站决定。

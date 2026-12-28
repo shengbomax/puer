@@ -7,11 +7,11 @@ on:
         type: boolean
         default: false
       stage_refresh:
-        description: Back up published 0.3 and stage a tested Windows installer without replacing existing assets
+        description: Back up published 0.4 and stage a tested Windows installer without replacing existing assets
         type: boolean
         default: false
       attach:
-        description: Attach the verified installer to the matching 0.3 draft
+        description: Attach the verified installer to the matching 0.4 draft
         type: boolean
         required: true
         default: false
@@ -46,7 +46,10 @@ jobs:
       - name: Collect licensed local assets
         run: npm run prepare-assets
       - name: Check search, AI boundaries, document export and updates
-        run: npm test
+        run: |
+          node --test ../Tests/Privacy.test.cjs ../Tests/Scholar.test.cjs ../Tests/StudyDesk.test.cjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm test
       - name: Generate ten exchange samples from an isolated database
         run: node tests/exchange.cjs WindowsProjects.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.3
@@ -71,7 +74,7 @@ jobs:
         if: inputs.attach || inputs.stage_refresh
         with:
           name: installer
-          path: Windows/dist/Wudengcha-0.3-Windows-x64.exe
+          path: Windows/dist/Wudengcha-0.4-Windows-x64.exe
           retention-days: 1
           if-no-files-found: error
           compression-level: 0
@@ -93,10 +96,10 @@ jobs:
           EXPECTED_HASH: ${{ needs.build.outputs.hash }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $package = 'Wudengcha-0.3-Windows-x64.exe'
+          $package = 'Wudengcha-0.4-Windows-x64.exe'
           $sha = (Get-FileHash -LiteralPath $package -Algorithm SHA256).Hash.ToLowerInvariant()
           if ($sha -ne $env:EXPECTED_HASH) { throw 'Artifact hash mismatch' }
-          $drafts = @(gh api "repos/$env:GITHUB_REPOSITORY/releases" | ConvertFrom-Json | ForEach-Object { $_ } | Where-Object { $_.draft -and $_.tag_name -eq '0.3' -and $_.target_commitish -eq $env:GITHUB_SHA })
+          $drafts = @(gh api "repos/$env:GITHUB_REPOSITORY/releases" | ConvertFrom-Json | ForEach-Object { $_ } | Where-Object { $_.draft -and $_.tag_name -eq '0.4' -and $_.target_commitish -eq $env:GITHUB_SHA })
           if ($drafts.Count -ne 1) { throw 'Expected a unique draft for this exact source revision' }
           $id = [long]$drafts[0].id
           $address = "https://uploads.github.com/repos/$env:GITHUB_REPOSITORY/releases/$id/assets?name=$package"
@@ -112,12 +115,12 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $release = Invoke-RestMethod "https://api.github.com/repos/$env:GITHUB_REPOSITORY/releases/tags/0.3"
-          if ($release.draft -or $release.prerelease -or $release.immutable -or $release.tag_name -ne '0.3') { throw 'Not a replaceable stable release' }
+          $release = Invoke-RestMethod "https://api.github.com/repos/$env:GITHUB_REPOSITORY/releases/tags/0.4"
+          if ($release.draft -or $release.prerelease -or $release.immutable -or $release.tag_name -ne '0.4') { throw 'Not a replaceable stable release' }
           New-Item -ItemType Directory -Path original | Out-Null
-          foreach ($name in @('Wudengcha-0.3-Windows-x64.exe','Wudengcha-0.3-macOS-arm64.dmg','SHA256SUMS.txt')) {
+          foreach ($name in @('Wudengcha-0.4-Windows-x64.exe','Wudengcha-0.4-macOS-arm64.dmg','SHA256SUMS.txt')) {
             $assets = @($release.assets | Where-Object { $_.name -ceq $name })
-            $url = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/0.3/$name"
+            $url = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/0.4/$name"
             if ($assets.Count -ne 1 -or $assets[0].browser_download_url -cne $url) { throw 'Unexpected release asset' }
             curl.exe -fsSL --proto '=https' --retry 3 --max-time 300 --output "original/$name" $url
             if ($LASTEXITCODE -ne 0) { throw 'Public download failed' }
@@ -127,7 +130,7 @@ jobs:
           }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: previous-public-03
+          name: previous-public-04
           path: original/*
           if-no-files-found: error
           retention-days: 90
@@ -150,12 +153,12 @@ jobs:
           EXPECTED_HASH: ${{ needs.build.outputs.hash }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $pkg = 'Wudengcha-0.3-Windows-x64.exe'
+          $pkg = 'Wudengcha-0.4-Windows-x64.exe'
           $sha = (Get-FileHash $pkg -Algorithm SHA256).Hash.ToLowerInvariant()
           if ($sha -cne $env:EXPECTED_HASH) { throw 'Unexpected package' }
-          $release = gh api "repos/$env:GITHUB_REPOSITORY/releases/tags/0.3" | ConvertFrom-Json
-          if ($LASTEXITCODE -ne 0 -or $release.tag_name -ne '0.3' -or $release.draft -or $release.prerelease -or $release.immutable) { throw 'Invalid release' }
-          $stage = "Wudengcha-0.3-Windows-x64-$sha.stage"
+          $release = gh api "repos/$env:GITHUB_REPOSITORY/releases/tags/0.4" | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or $release.tag_name -ne '0.4' -or $release.draft -or $release.prerelease -or $release.immutable) { throw 'Invalid release' }
+          $stage = "Wudengcha-0.4-Windows-x64-$sha.stage"
           $address = "https://uploads.github.com/repos/$env:GITHUB_REPOSITORY/releases/$($release.id)/assets?name=$stage"
           $asset = gh api --method POST $address -H 'Content-Type: application/octet-stream' --input $pkg | ConvertFrom-Json
           if ($LASTEXITCODE -ne 0 -or $asset.digest -cne "sha256:$sha" -or $asset.name -cne $stage -or $asset.size -ne (Get-Item $pkg).Length -or $asset.state -ne 'uploaded') { throw 'Staging failed' }

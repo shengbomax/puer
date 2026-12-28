@@ -2,9 +2,12 @@
 const {isIP} = require('node:net')
 const {randomUUID} = require('node:crypto')
 
-const {core:rules}=require('./resources.cjs')
+const {core:rules,privacy}=require('./resources.cjs')
 const names=Object.freeze(rules.titles)
 const defaultSources=['bing','duck','alex','baidu','so']
+// Crossref belongs to the dedicated literature search; recordings may still
+// contain it when users revisit, save or export a paper from the workbench.
+const searchSources=Object.freeze([...defaultSources,'github','google'])
 const hidden = '【已遮盖】'
 const clean = (v, n=320) => typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g,' ').replace(/\s+/g,' ').trim().slice(0,n) : ''
 const fold = s => clean(s,5000).normalize('NFKC').toLowerCase()
@@ -45,7 +48,8 @@ function terms(values) {
     if (typeof value!=='string' || value.length>100 || /[\r\n\0]/.test(value)) throw Error('每个关键词限一行，最多 100 字。')
     const term=clean(value,100)
     if (!term || seen.has(fold(term))) continue
-    if (mask(term)!==term) throw Error('关键词可能含电话、密钥或邮箱。请移除敏感内容，电话可填在本机栏位。')
+    if (mask(term)!==term||/^[+()\d. -]+$/.test(fold(term))&&fold(term).replace(/\D/g,'').length>=7)
+      throw Error('关键词可能含电话、密钥或邮箱。请移除敏感内容，电话可填在本机栏位。')
     seen.add(fold(term));items.push(term)
   }
   if (!items.length) throw Error('先输入关键词，辅助说明可以留空。')
@@ -53,12 +57,14 @@ function terms(values) {
 }
 function normalizedQuery(input) {
   const words=terms(input.words)
-  const engines=[...new Set((Array.isArray(input.engines)?input.engines:defaultSources).filter(e=>Object.hasOwn(names,e)))]
+  const engines=[...new Set((Array.isArray(input.engines)?input.engines:defaultSources).filter(e=>searchSources.includes(e)))]
   const clues=input.clues || {}
+  const phone=clean(clues.phone,30),country=clean(clues.country,4),phoneConsent=clues.phoneConsent===true
+  if(phone)privacy.phoneMatcher({consent:phoneConsent,phone,code:country})
   const task=['organization','repository','academic'].includes(input.task)?input.task:'general'
   const scope=/^[a-z0-9-]{1,39}$/i.test(input.scope||'')?input.scope:''
   return {words,engines,task,scope,exact:input.exact===true,direction:clean(input.direction,1000),
-    clues:{phone:clean(clues.phone,30).replace(/\D/g,''),country:clean(clues.country,4).replace(/\D/g,''),
+    clues:{phone,country,phoneConsent,
       place:clean(clues.place,60),organization:clean(clues.organization,60),exclude:clean(clues.exclude,180)},
     qualifier:phrase(input.qualifier)}
 }
@@ -93,6 +99,36 @@ function result(row,engine,word,templates) {
     observations:[{engine,word,rank:row.rank||1,title,snippet,url:href,event:id}],browserOnly:engine==='google',
     engines:[engine],words:[word],profile,kind:clean(row.kind,24)}
 }
+function revisitResult(source,templates){
+  const first=source.observations[0]
+  const word=first?.word||source.title
+  const engines=[...new Set(source.observations.map(o=>o.engine).filter(engine=>Object.hasOwn(names,engine)))]
+  const row=result(source,engines[0],word,templates)
+  if(!row)throw Error('无法打开这份资料。')
+  row.browserOnly=false
+  row.engines=engines
+  row.observations=source.observations
+  row.trustedDoi=source.kind==='doi'&&engines.includes('crossref')&&rules.isSafeLink(row.url,'doi')
+  if(row.trustedDoi||row.trustedWork)row.kind='学术文献'
+  return {row,word}
+}
+// Keep the reversible adjustment out of renderer payloads, exports and history
+// serialization. Revoking consent also removes its influence from open results.
+const phoneWeight=new WeakMap()
+const byRelevance=(a,b)=>b.score-a.score||(canonical(a.url)<canonical(b.url)?-1:1)
+function forgetPhoneMatches(rows){
+  let changed=false
+  for(const row of rows){
+    if(!phoneWeight.has(row))continue
+    row.score-=phoneWeight.get(row)
+    phoneWeight.delete(row)
+    row.localMatches--
+    if(!row.localMatches)row.reasons=row.reasons.filter(reason=>reason!=='本机线索匹配')
+    changed=true
+  }
+  if(changed)rows.sort(byRelevance)
+  return changed
+}
 function combine(entries, query) {
   const unique=new Map()
   for(const row of entries) {
@@ -111,13 +147,14 @@ function combine(entries, query) {
     if(row.snippet.length>item.snippet.length)item.snippet=row.snippet
   }
   const {clues:c,direction}=query
+  const matchesPhone=c.phone?privacy.phoneMatcher({consent:c.phoneConsent,phone:c.phone,code:c.country}):null
   const exclude=fold(c.exclude).split(/[\s,，;；、]+/).filter(Boolean)
   const hints=fold(direction).split(/[\s,，;；、。]+/).filter(w=>w.length>1)
   const fav=/(源码|开发|仓库|github|source code)/i.test(direction)
   const docs=/(论文|文献|学术|paper)/i.test(direction)
   const rows=[...unique.values()]
   for (const row of rows) {
-    const text=fold(row.title+' '+row.snippet),digits=text.replace(/\D/g,'')
+    const text=fold(row.title+' '+row.snippet)
     row.excluded=exclude.some(t=>text.includes(t)) || /排除教程/.test(direction) && /教程|tutorial/i.test(text)
     const mentioned=row.words.some(t=>text.includes(fold(t)) || fold(row.url).includes(fold(t)))
     let score=(row.profile ? 100:0)+(mentioned?18:0)+row.engines.length*4+row.words.length*3
@@ -125,20 +162,24 @@ function combine(entries, query) {
     if(row.engines.includes('alex') && docs)score+=35
     row.localMatches=0
     for(const t of [c.place,c.organization]) if(t && text.includes(fold(t)))row.localMatches++
-    if(c.phone.length>=7 && (digits.includes(c.country+c.phone) || digits.includes(c.phone))) row.localMatches++
+    const phoneMatch=matchesPhone&&(matchesPhone(row.title)||matchesPhone(row.snippet))
+    if(phoneMatch)row.localMatches++
     score+=row.localMatches*20 + Math.min(18,hints.filter(h=>text.includes(h)).length*6)
     const outcome=rules.rank(row,query.task,query.words,query.scope)
     row.reasons=outcome.reasons;row.rule=outcome.rule
     if(row.localMatches)row.reasons.push('本机线索匹配')
-    row.score=outcome.score+Math.min(20,Math.round(score*.12))+(row.profile?10:0)
+    const weight=n=>Math.min(20,Math.round(n*.12))
+    row.score=outcome.score+weight(score)+(row.profile?10:0)
+    if(phoneMatch)phoneWeight.set(row,weight(score)-weight(score-20))
   }
-  return rows.sort((a,b)=>b.score-a.score||(canonical(a.url)<canonical(b.url)?-1:1))
+  return rows.sort(byRelevance)
 }
 function evidence(rows,clues={}) {
-  const protectedValues=[clues.place,clues.organization,clues.phone,clues.exclude,...(clues.historical||[])].filter(Boolean)
+  const protectedValues=[clues.place,clues.organization,clues.phone?.normalize('NFKC').replace(/\D/g,''),clues.exclude,...(clues.historical||[])].filter(Boolean)
   return rows.filter(row=>!row.private&&!row.direct&&!row.browserOnly&&!!publicUrl(row.url)&&row.engines?.length&&row.engines.every(e=>Object.hasOwn(names,e)))
     .slice(0,20).map((row,i)=>{
-      const url=rules.cleanLink(row.url),trusted=row.engines.includes('alex')&&row.trustedWork&&rules.work.test(row.url)
+      const url=rules.cleanLink(row.url),trusted=row.engines.includes('alex')&&row.trustedWork&&rules.work.test(row.url)||
+        row.engines.includes('crossref')&&row.trustedDoi&&rules.isSafeLink(url,'doi')
       return {number:i+1,title:rules.checkedMask(clean(row.title,220),protectedValues),snippet:rules.checkedMask(clean(row.snippet,390),protectedValues),
         url:trusted||rules.isSafeLink(url)?url:stripped(row.url),source:row.engines.map(e=>names[e]).join('、')}
     })
@@ -170,4 +211,4 @@ function toCSV(rows) {
   return '\uFEFF'+[header,...body].map(row=>row.map(quoteCSV).join(',')).join('\r\n')+'\r\n'
 }
 module.exports={clean,fold,mask,publicUrl,stripped,canonical,terms,normalizedQuery,qualifierFromAI,phrase,
-  sherlockSite,result,combine,evidence,maskSpans,citations,names,defaultSources,toCSV}
+  sherlockSite,result,revisitResult,combine,forgetPhoneMatches,evidence,maskSpans,citations,names,defaultSources,searchSources,toCSV}

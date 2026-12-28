@@ -4,6 +4,9 @@
 const ResearchDesk=(()=>{
   function create(core,store,word){
     let project=core.fresh(),capture=null,transfer=null,batch=null,revision=0
+    let results=null,started=''
+    // The desktop renderer can select a result, never submit metadata as a trusted hit.
+    const scholar=()=>typeof ResearchScholar!=='undefined'?ResearchScholar:require('./ResearchScholar.js')
     const clone=v=>JSON.parse(JSON.stringify(v))
     const insist=(condition,message)=>{if(!condition)throw Error(message)}
     function finish(p){
@@ -41,7 +44,7 @@ const ResearchDesk=(()=>{
     function replace(p,d){
       insist(project.id||d.discard===true||!project.sources.length&&!project.rounds.length&&!project.claims.length,'切换前请确认已保存临时内容。')
       project=p
-      capture=null;transfer=null;batch=null;revision++
+      capture=null;transfer=null;batch=null;results=null;revision++
       return true
     }
     function view(){
@@ -115,6 +118,37 @@ const ResearchDesk=(()=>{
       switch(op){
         case 'desktop':return desktop(d.action,d.data)
         case 'state':return core.summary(project)
+        case 'scholarClear':results=null;return true
+        case 'scholarPlan':
+          results=null
+          started=new Date().toISOString()
+          return scholar().plan(d)
+        case 'scholarResults':{
+          insist(typeof d.token==='string'&&d.token,'检索已停止。')
+          const {papers,statuses}=scholar().combine(d.plan,d.responses)
+          results={token:d.token,query:d.plan.query,papers,statuses,started,added:new Map(),ended:new Date().toISOString()}
+          return {token:d.token,query:results.query,papers,statuses}
+        }
+        case 'scholarLink':case 'scholarAdd':{
+          insist(results&&results.token===d.token&&Number.isSafeInteger(d.index)&&results.papers[d.index],'结果已过期，请重新检索。')
+          const paper=results.papers[d.index]
+          if(op==='scholarLink')return paper.url
+          if(results.added.has(d.index))return results.added.get(d.index)
+          const {query,started,ended,statuses}=results
+          const row=scholar().row(paper,query)
+          const attempts=statuses.map(a=>({...a,word:query,when:ended,elapsed:Date.parse(ended)-Date.parse(started)}))
+          row.observations.forEach(o=>{o.when=ended})
+          const copy=clone(project)
+          const [id]=core.apply(copy,'_record',{task:'academic',words:[query],started,attempts,rows:[row]})
+          insist(id,'该条目的链接未通过项目安全检查，请直接核对原站。')
+          const source=copy.sources.find(s=>s.id===id)
+          source.bibliography=[...paper.warnings,paper.citation.replace(/^\[\d+\]\s*/,'')].join(' ').slice(0,2000)
+          source.snippet=source.bibliography.slice(0,900)
+          copy.updated=new Date().toISOString()
+          finish(copy)
+          results.added.set(d.index,id)
+          return id
+        }
         case 'record':return change('_record',d)
         case 'capture':{
           const url=core.cleanLink(d.url)
@@ -196,7 +230,7 @@ const ResearchDesk=(()=>{
           store({action:'put',id:p.id,body:JSON.stringify(core.validate(p))})
           return result
         }
-        case 'dismiss':capture=null;batch=null;transfer=null;return true
+        case 'dismiss':capture=null;batch=null;transfer=null;results=null;return true
         default:throw Error('未授权的命令。')
       }
     }

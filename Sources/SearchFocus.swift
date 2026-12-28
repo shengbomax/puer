@@ -68,7 +68,7 @@ struct SearchFocus: Equatable, Sendable {
         switch engine {
         case .github: return ""
         case .bing, .duck, .baidu, .so, .google: return web
-        case .alex: return academic
+        case .alex, .crossref: return academic
         }
     }
 

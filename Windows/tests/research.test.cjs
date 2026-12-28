@@ -58,7 +58,8 @@ test('App adapters R01–R09 source keys, legacy marks, trusted work, outgoing f
 })
 test('Defaults and seven explicit choices, Google represented only by official browser view',async()=>{
   assert.deepEqual(c.defaultSources,['bing','duck','alex','baidu','so'])
-  assert.equal(Object.keys(c.names).length,7)
+  assert.equal(c.searchSources.length,7)
+  assert.equal(c.names.crossref,'Crossref')
   const q=c.normalizedQuery({words:['Swift','SwiftUI','swiftlang'],engines:['google']})
   let requests=0
   const result=await net.search(q,[],{},signal,()=>{},()=>{requests++})

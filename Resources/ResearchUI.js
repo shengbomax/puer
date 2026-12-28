@@ -9,8 +9,8 @@ const when=time=>time?String(time).slice(0,16).replace('T',' ')+' UTC':'尚未�
 const date=time=>String(time||'').slice(0,10)
 const find=(arr,id)=>arr.find(o=>o.id===id)
 const latest=c=>c.versions[c.versions.length-1]
-const titles={bing:'必应',duck:'DuckDuckGo',alex:'OpenAlex',baidu:'百度',so:'360 搜索',github:'GitHub',google:'Google 搜索'}
-const names={sources:'资料',relations:'关系',claims:'结论',subscriptions:'订阅'}
+const titles={bing:'必应',duck:'DuckDuckGo',alex:'OpenAlex',crossref:'Crossref',baidu:'百度',so:'360 搜索',github:'GitHub',google:'Google 搜索'}
+const names={privacy:'隐私自查',scholar:'学术检索',sources:'资料',relations:'关系',claims:'结论',subscriptions:'订阅'}
 const marks=['未标记','相关','无关','待核对'],typeNames=['组织','项目','仓库','网址','作品']
 const freq={day:'每天一次',week:'每周一次',manual:'仅手动检查'}
 const symbols={
@@ -75,16 +75,45 @@ function modal(name,body,buttons='',wide=false){
   if(!box.open)box.showModal()
   box.scrollTop=0
 }
-async function refresh(){
+async function loadState(){
   vm=await call('view')
   p=vm.project
   picked=new Set([...picked].filter(id=>p.quotes.some(q=>q.id===id&&q.state==='current'&&q.remote)))
   if(vm.summary.alerts>0&&tab==='subscriptions')selected.subscriptions=selected.subscriptions||p.changes.find(n=>!n.read)?.sub
+}
+async function refresh(){
+  await loadState()
   render()
 }
-function render(){
+let cleanup
+function navigation(){
   $('connection').textContent=vm.provider?'已连接 '+vm.provider:'手动核对'
-  $('tabs').innerHTML=Object.entries(names).map(([id,label])=>`<button data-do="tab" data-id="${id}" class="${tab===id?'on':''}" aria-pressed="${tab===id}">${label}<span class="count">${id==='subscriptions'&&vm.summary.alerts?'● '+vm.summary.alerts:p[id].length}</span></button>`).join('')
+  $('tabs').innerHTML=Object.entries(names).map(([id,label])=>`<button data-do="tab" data-id="${id}" class="${tab===id?'on':''}" aria-pressed="${tab===id}">${label}${Array.isArray(p[id])?'<span class="count">'+(id==='subscriptions'&&vm.summary.alerts?'● '+vm.summary.alerts:p[id].length)+'</span>':''}</button>`).join('')
+}
+function teardown(){
+  cleanup?.()
+  cleanup=null
+}
+function render(){
+  teardown()
+  navigation()
+  const main=$('main')
+  main.replaceChildren()
+  if(tab==='privacy'){
+    $('connection').textContent='仅本机'
+    $('footer').innerHTML='<span>离开本页会清空本次自查信息</span><span>当前项目　'+e(p.name)+'</span>'
+    cleanup=ResearchPrivacy.mount(main,p,vm.codes)
+    return
+  }
+  if(tab==='scholar'){
+    $('connection').textContent='公开索引'
+    $('footer').innerHTML='<span>书目仅供回查，双源收录不代表两份独立证据。</span><span class="truncate">'+e(p.name)+(p.id?' · 添加后自动保存':' · 添加后请到资料页保存')+'</span>'
+    cleanup=ResearchLiterature.mount(main,async()=>{
+      await loadState()
+      if(tab==='scholar')navigation()
+    })
+    return
+  }
   const view=({sources:sourcesView,relations:relationsView,claims:claimsView,subscriptions:watchesView})[tab]()
   $('main').innerHTML=`<section class="titlebar">
     <div class="fill"><div class="row"><h1 class="truncate" title="${e(p.objective||p.name)}">${e(p.name)}</h1>${btn('name',p.id?'编辑':'保存为项目','inline small','','save')}</div>
@@ -290,7 +319,7 @@ function reportDialog(report,historical=false){
   const refs=report.refs.map((r,i)=>`<div class="evidence" id="ref${i+1}"><b>[${i+1}]　${e(r.title)}</b>
     <blockquote>${e(r.exact)}</blockquote>${btn('external',r.url,'inline link',r.source,'open')}<small>${e(r.quote)} 第 ${r.version} 版 · 摘于 ${e(when(r.when))}
     ${r.unavailable?' · 最近检查受阻，上次成功 '+e(when(r.lastCheck)):''}</small></div>`).join('')
-  const materials=report.materials.map(m=>`<div class="entry"><b>${e(m.title)}</b><br>${btn('external',m.url,'inline',m.source,'open')}</div>`).join('')
+  const materials=report.materials.map(m=>`<div class="entry"><b>${e(m.title)}</b>${m.bibliography?'<p class="caption">'+e(m.bibliography)+'</p>':''}<br>${btn('external',m.url,'inline',m.source,'open')}</div>`).join('')
   modal(historical?'历史报告 · '+date(report.when):list?'可采用报告':'资料清单',
     `<h2>${e(report.name)}</h2><p class="caption">${e(report.objective)}</p>`+
     (report.imported?'<p class="note warn">导入的历史快照，未在本机复核。</p>':'')+
@@ -370,11 +399,11 @@ async function execute(action,id){
     return value
   }
   switch(action){
-    case 'tab':return go(id)
+    case 'tab':if(id===tab)return;return go(id)
     case 'choose':return go(tab,id)
     case 'goClaim':return go('claims',id)
     case 'source':return go('sources',id)
-    case 'exit':return call('exit')
+    case 'exit':teardown();return call('exit')
     case 'close':
       if($('textSource')||$('dialog').querySelector('[data-do=sendAI],[data-do=keep],[data-do=mergeCSV],[data-do=importNow]'))await call('cancel')
       close();return
@@ -499,11 +528,14 @@ $('dialog').addEventListener('cancel',event=>{event.preventDefault();run('close'
 document.addEventListener('keydown',event=>{
   if(event.isComposing)return
   if(event.key==='Escape'&&!$('dialog').open){event.preventDefault();run('exit')}
-  if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='s'&&!$('dialog').open){event.preventDefault();run('name')}
+  if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='s'&&!$('dialog').open){event.preventDefault();if(tab!=='privacy'&&tab!=='scholar')run('name')}
   if(event.key==='Enter'&&event.target.id==='keyword'){event.preventDefault();run('searchLib')}
 })
+window.addEventListener('pagehide',teardown)
 async function start(){
-  await refresh()
+  await loadState()
+  if(!vm.capture&&['privacy','scholar'].includes(vm.route))tab=vm.route
+  render()
   if(vm.capture)captureDialog()
   else if(vm.route==='manage')await manage()
   else if(vm.route==='subscriptions'){tab='subscriptions';render()}

@@ -1,0 +1,92 @@
+.privacyDesk{
+  display:flex;flex-direction:column;flex:1;min-width:0;min-height:0;
+  font-variant-numeric:tabular-nums;caret-color:var(--gold)
+}
+.privacyDesk h1 span{color:var(--muted);font-size:.62em;font-weight:500;letter-spacing:0;margin-left:6px}
+.privacyDesk .titlebar p{margin-top:5px}
+.privacyWorkspace{
+  min-height:0;display:grid;grid-template-columns:minmax(355px,43%) 1fr;flex:1;
+  border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--surface)
+}
+.privacyWorkspace>div{
+  min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;
+  padding:clamp(18px,2vw,30px)
+}
+.privacyInputs{display:flex;flex-direction:column}
+.privacyInputs fieldset{border:0;display:flex;flex-direction:column;gap:14px;padding:0;margin:0 0 16px;flex:none}
+.privacyInputs legend{display:block;margin-bottom:12px;font-size:17px;font-weight:600;padding:0}
+.privacyInputs legend small{font-weight:400;margin-left:6px}
+.privacyInputs fieldset:disabled :is(input,select,textarea){opacity:.66;cursor:default}
+.privacyPair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.22fr);gap:12px}
+.privacyInputs input:not([type=checkbox]),.privacyInputs select{height:39px}
+.privacyInputs .check:not([hidden])+small{margin-top:-9px}
+.privacyInputs textarea{height:82px}
+.privacyAction{
+  margin-top:auto;display:flex;align-items:center;gap:13px;background:var(--surface);font-size:13px;
+  padding-top:8px
+}
+.privacyAction button{flex:none;font-size:14px}
+.privacyReview{background:var(--panel);border-left:1px solid var(--line)}
+.privacyReview h2{margin-bottom:12px}
+.privacyReview label.check{font-size:14px;line-height:1.65;max-width:38em}
+.privacyReview label.check input{margin-top:4px}
+#privacyPolicy{padding:0 0 17px;border-bottom:1px solid var(--line);margin-bottom:17px}
+#privacyPolicy p{font-size:14px;line-height:1.8;color:var(--muted);margin-top:15px;max-width:37em}
+#privacyPolicy p strong{color:var(--fg)}
+#privacyResults:empty::before{
+  display:block;margin-top:22px;line-height:1.7;font-size:13px;color:var(--muted);
+  content:"勾选协议后即可填写。自查只显示遮盖后的线索和匹配位置。"
+}
+.privacyReview:has(#privacyConsent:checked) #privacyResults:empty::before{
+  content:"填写至少一项信息，再选择资料或粘贴文字。结果会在这里列出匹配位置和处理建议。"
+}
+#privacyResults:not(:empty){border-top:1px solid var(--line);margin-top:20px;padding-top:20px}
+#privacyResults h2{margin-bottom:5px}
+.privacyFinding{border-bottom:1px solid var(--line);padding:18px 0}
+.privacyFinding p{margin:6px 0}
+.privacyFinding ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px 18px}
+.privacyFinding li{font-size:13px;color:var(--muted)}
+@media(max-height:810px){
+  .privacyWorkspace>div{padding:16px 20px}
+  .privacyInputs fieldset{gap:10px;margin-bottom:6px}
+  .privacyInputs legend{margin-bottom:8px}
+  .privacyInputs textarea{min-height:60px;height:60px}
+  .privacyInputs input:not([type=checkbox]),.privacyInputs select{height:34px;padding-block:5px}
+  #privacyPolicy p{margin-top:10px;line-height:1.65}
+}
+.privacyShield input:not([type=checkbox]),.privacyShield textarea{-webkit-text-security:disc}
+@media(max-height:675px){
+  .privacyInputs fieldset{gap:7px}
+  .privacyInputs legend{display:none}
+  .privacyInputs .check:not([hidden])+small{margin-top:-4px}
+  .privacyInputs .rule{margin:1px 0}
+  .privacyInputs textarea{min-height:55px;height:55px}
+  .privacyAction{padding-top:3px}
+}
+@media(max-width:760px){
+  .privacyWorkspace{display:flex;flex-direction:column-reverse;justify-content:flex-end;overflow:auto}
+  .privacyWorkspace>div{overflow:visible;flex:none}
+  .privacyReview{border:0;border-bottom:1px solid var(--line)}
+}
+.privacyFileRow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.privacyFileRow button{flex:none}
+#privacyPriority,#privacyTasks{border-bottom:1px solid var(--line);padding:16px 0;display:flex;flex-direction:column;gap:8px}
+#privacyPriority ul{list-style:none;padding:0;margin:0;max-height:135px;overflow:auto}
+#privacyPriority li{font-size:13px;color:var(--muted);padding-block:2px}
+#privacyTasks label.check{font-size:13px}
+#privacyTasks input:checked+span{color:var(--muted);text-decoration:line-through}
+#privacyTasks input:checked{accent-color:var(--jade)}
+@media(max-height:850px){
+  .privacyWorkspace .privacyInputs{padding-block:14px}
+  .privacyInputs fieldset{gap:9px;margin-bottom:4px}
+  .privacyInputs textarea{height:65px;min-height:58px}
+  .privacyInputs .check:not([hidden])+small{margin-top:-5px}
+}
+@media(max-height:700px){
+  .privacyInputs fieldset{gap:6px}
+  .privacyInputs legend,.privacyInputs .rule{display:none}
+  .privacyInputs textarea{height:50px;min-height:48px}
+  .privacyInputs fieldset>small{font-size:11px}
+  .privacyAction{padding-top:2px}
+  .privacyFileRow{gap:7px}
+}
