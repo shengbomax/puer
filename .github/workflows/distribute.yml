@@ -1,0 +1,86 @@
+name: Transfer verified 0.5.1 installer to draft
+on:
+  workflow_dispatch:
+    inputs:
+      draft:
+        description: ID of the existing 0.5.1 draft
+        type: string
+        required: true
+permissions: {}
+concurrency: distribute-windows-051
+jobs:
+  transfer:
+    if: github.repository == 'shengbomax/wudengcha' && github.ref == 'refs/heads/main' && github.actor == 'shengbomax' && github.triggering_actor == 'shengbomax'
+    runs-on: windows-2025
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      INSTALLER: Wudengcha-0.5.1-Windows-x64.exe
+      SHA256: 0ae661901b068342b14f43a8432281a0a79cd810fb8418232ed490588d32a1c6
+    steps:
+      # Do not check out any code, follow redirects, or execute the received file.
+      - name: Fetch exactly one temporary artifact and verify both digests
+        shell: python
+        env:
+          TEMPORARY_DOWNLOAD: ${{ secrets.WD_TRANSFER_051_D035BA }}
+        run: |
+          import hashlib, http.client, os, sys, urllib.parse, zipfile
+          from pathlib import Path
+
+          def valid(condition):
+              if not condition:
+                  raise ValueError()
+
+          stage = 'temporary link'
+          try:
+              uri = urllib.parse.urlsplit(os.environ.pop('TEMPORARY_DOWNLOAD'))
+              valid(uri.scheme == 'https' and uri.query and not uri.fragment and uri.netloc == uri.hostname)
+              valid(uri.hostname.endswith(('.blob.core.windows.net', '.actions.githubusercontent.com')))
+              stage = 'artifact retrieval'
+              conn = http.client.HTTPSConnection(uri.hostname, timeout=80)
+              conn.request('GET', uri.path + '?' + uri.query, headers={'Accept-Encoding':'identity'})
+              response = conn.getresponse()
+              valid(response.status == 200)
+              limit = 129704706
+              archive = Path(os.environ['RUNNER_TEMP']) / 'transfer.zip'
+              with archive.open('xb') as out:
+                  while chunk := response.read(1024 * 1024):
+                      valid(out.tell() + len(chunk) <= limit)
+                      out.write(chunk)
+              conn.close()
+              stage = 'archive digest'
+              valid(archive.stat().st_size == limit)
+              valid(hashlib.sha256(archive.read_bytes()).hexdigest() == 'f5a3235e76fa6a934100c647eaa79f58a9120b633be8e4030b6b8a823a7b483e')
+              stage = 'installer digest'
+              name = os.environ['INSTALLER']
+              with zipfile.ZipFile(archive) as z:
+                  valid(z.namelist() == [name])
+                  valid(0 < z.getinfo(name).file_size < 160_000_000)
+                  data = z.read(name)
+              valid(data[:2] == b'MZ')
+              valid(hashlib.sha256(data).hexdigest() == os.environ['SHA256'])
+              with Path(name).open('xb') as installer:
+                  installer.write(data)
+              print('Verified installer', len(data), os.environ['SHA256'])
+          except Exception:
+              sys.exit('Transfer failed during ' + stage)
+      - name: Attach the installer only to the matching unpublished draft
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRAFT: ${{ inputs.draft }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:DRAFT -notmatch '^[1-9][0-9]{1,14}$') { throw 'Invalid draft ID' }
+          $endpoint = "repos/$env:GITHUB_REPOSITORY/releases/$env:DRAFT"
+          $draft = gh api $endpoint | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or !$draft.draft -or $draft.tag_name -ne '0.5.1' -or $draft.target_commitish -ne $env:GITHUB_SHA) { throw 'Unrecognized draft' }
+          if ($draft.assets.name -contains $env:INSTALLER) { throw 'Asset already exists' }
+          if ((Get-FileHash -Algorithm SHA256 -LiteralPath $env:INSTALLER).Hash -ne $env:SHA256) { throw 'Unexpected installer' }
+          gh release upload 0.5.1 $env:INSTALLER --repo $env:GITHUB_REPOSITORY
+          if ($LASTEXITCODE -ne 0) { throw 'Upload failed' }
+          $result = gh api $endpoint | ConvertFrom-Json
+          $asset = @($result.assets | Where-Object name -eq $env:INSTALLER)
+          if ($LASTEXITCODE -ne 0 -or !$result.draft -or $asset.Count -ne 1 -or $asset[0].state -ne 'uploaded' -or $asset[0].digest -ne "sha256:$env:SHA256") { throw 'Could not verify draft asset' }
+          Write-Output "Draft installer verified: $($asset[0].size) bytes"
