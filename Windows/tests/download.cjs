@@ -101,7 +101,15 @@ async function clickDownload(browser,root,item,guide){
     check(await link.getAttribute('download')===item.name,'Unexpected download filename on page')
     const href=new URL(await link.getAttribute('href'),page.url())
     check(href.origin===origin&&href.pathname.startsWith('/wudengcha/files/'),'The button must begin on the official site')
-    if(guide)check((await page.locator('#sha').innerText()).trim().toLowerCase()===item.hash,'Guide checksum differs from verified build')
+    if(guide){
+      const panel=page.locator('#verify')
+      if(await panel.getAttribute('open')===null)await panel.locator('summary').click()
+      const display=panel.locator('#sha')
+      await display.waitFor({state:'visible',timeout:5000})
+      const printed=(await display.innerText()).trim().toLowerCase()
+      check(printed===item.hash&&(await display.textContent()).trim().toLowerCase()===item.hash,
+        'Guide checksum differs from verified build: '+(printed.match(/^[a-f0-9]{64}$/)?.[0]||'invalid display'))
+    }
     const [download]=await Promise.all([
       Promise.race([
         page.waitForEvent('download',{timeout:480000}),
@@ -119,6 +127,7 @@ async function clickDownload(browser,root,item,guide){
     check(!blocked,'Unexpected request origin or authentication step')
     check(!unexpectedPage,'Unexpected new tab')
     check(page.url()===home+route,'Page changed after click')
+    if(item.platform==='windows')check(!fallback&&parts>0,'Expected same-site Windows transfer')
     console.log('PASS',stage,item.name,'bytes',item.size,'sha256',item.hash,
       fallback?'public-release fallback':parts?'same-origin parts':'same-origin direct','parts',parts,'no login')
     return destination
@@ -134,9 +143,10 @@ async function main(){
   if(source==='website'){
     stage='browser startup'
     const {chromium}=require('playwright-core')
-    const browser=await chromium.launch({channel:'chrome',headless:true})
-      .catch(()=>chromium.launch({channel:'msedge',headless:true}))
-    console.log('Browser version',browser.version())
+    const channel=process.env.TEST_BROWSER||'chrome'
+    check(['chrome','msedge'].includes(channel),'Unknown browser')
+    const browser=await chromium.launch({channel,headless:true})
+    console.log('Browser version',channel,browser.version())
     let failures=0
     try{
       for(const guide of [false,true]){

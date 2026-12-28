@@ -21,6 +21,10 @@ permissions:
 jobs:
   verify:
     if: github.repository == 'shengbomax/wudengcha' && github.ref == 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: ${{ fromJSON(inputs.source == 'website' && '["chrome","msedge"]' || '["chrome"]') }}
     runs-on: windows-2025
     timeout-minutes: 35
     defaults:
@@ -45,6 +49,7 @@ jobs:
           "NODE_PATH=$(Join-Path $driver 'node_modules')" >> $env:GITHUB_ENV
       - name: Check the release manifest and public downloads without credentials
         env:
+          TEST_BROWSER: ${{ matrix.browser }}
           DOWNLOAD_SOURCE: ${{ inputs.source }}
           WINDOWS_SHA256: ${{ inputs.windows_sha256 }}
           MAC_SHA256: ${{ inputs.mac_sha256 }}
