@@ -72,7 +72,7 @@ async function clickDownload(browser,root,item,guide){
     function checkExtraPage(raw){
       if(!raw||raw==='about:blank')return
       const url=URL.parse(raw)
-      if(!url||!['edge:','chrome:'].includes(url.protocol))unexpectedPage=true
+      if(!url||url.protocol!=='edge:'||url.hostname!=='downloads-hub')unexpectedPage=true
       console.log('Extra tab',url?.protocol||'unrecognized',url?.hostname||'')
     }
     function observe(raw){
@@ -90,8 +90,12 @@ async function clickDownload(browser,root,item,guide){
       extra.on('framenavigated',frame=>checkExtraPage(frame.url()))
     })
     context.on('request',request=>{
+      const url=new URL(request.url())
+      // These browser-internal resources are requested by Edge's download UI.
+      // They never carry website downloads. Still check every web URL.
+      if(url.protocol==='edge:'&&['downloads-hub','resources','fileicon'].includes(url.hostname))return
       observe(request.url())
-      if(new URL(request.url()).pathname==='/wudengcha/files/windows'&&request.headers().range)parts++
+      if(url.pathname==='/wudengcha/files/windows'&&request.headers().range)parts++
     })
     context.on('response',response=>{
       if([401,407].includes(response.status())){
@@ -177,7 +181,18 @@ async function main(){
     console.log('Website direct response',direct.status,direct.headers.get('content-length')||'stream')
     check(direct.status===200&&direct.headers.get('content-disposition')?.includes(windows.name),'Invalid direct download')
     const target=path.join(root,'direct-'+windows.name)
-    await pipeline(direct.body,fs.createWriteStream(target,{flags:'wx'}))
+    let received=0, progress=0
+    await pipeline(direct.body,async function* (stream){
+      for await(const chunk of stream){
+        received+=chunk.length
+        check(received<=windows.size,'Unexpected direct download size')
+        if(received>=progress){
+          console.log('Website direct bytes received',received)
+          progress+=32*1024*1024
+        }
+        yield chunk
+      }
+    },fs.createWriteStream(target,{flags:'wx'}))
     check(await verifyFile(target,windows),'Direct link bytes differ from release')
     console.log('PASS full website link without JavaScript',windows.size,windows.hash)
     check(!failures,'One or more website clicks failed')
