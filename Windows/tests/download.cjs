@@ -66,6 +66,15 @@ async function clickDownload(browser,root,item,guide){
   try{
     const page=await context.newPage()
     let fallback=false,blocked=false,parts=0,unexpectedPage=false
+    // Edge may create a browser-owned download surface with no initial URL.
+    // Reject any website popup, external navigation or authentication challenge.
+    page.on('popup',()=>{unexpectedPage=true})
+    function checkExtraPage(raw){
+      if(!raw||raw==='about:blank')return
+      const url=URL.parse(raw)
+      if(!url||!['edge:','chrome:'].includes(url.protocol))unexpectedPage=true
+      console.log('Extra tab',url?.protocol||'unrecognized',url?.hostname||'')
+    }
     function observe(raw){
       const kind=classify(raw,item)
       if(kind==='fallback')fallback=true
@@ -77,9 +86,8 @@ async function clickDownload(browser,root,item,guide){
     }
     context.on('page',extra=>{
       if(extra===page)return
-      unexpectedPage=true
-      const u=new URL(extra.url())
-      console.log('Extra tab',u.protocol,u.hostname)
+      checkExtraPage(extra.url())
+      extra.on('framenavigated',frame=>checkExtraPage(frame.url()))
     })
     context.on('request',request=>{
       observe(request.url())
@@ -125,7 +133,8 @@ async function clickDownload(browser,root,item,guide){
     check(await download.failure()===null,'Browser download did not finish')
     check(await verifyFile(destination,item),'Browser file size or SHA256 differs from public release')
     check(!blocked,'Unexpected request origin or authentication step')
-    check(!unexpectedPage,'Unexpected new tab')
+    for(const extra of context.pages())if(extra!==page)checkExtraPage(extra.url())
+    check(!unexpectedPage,'Website opened another page')
     check(page.url()===home+route,'Page changed after click')
     if(item.platform==='windows')check(!fallback&&parts>0,'Expected same-site Windows transfer')
     console.log('PASS',stage,item.name,'bytes',item.size,'sha256',item.hash,
