@@ -3,9 +3,12 @@ $installer = Get-Item -LiteralPath 'dist/Wudengcha-0.3-Windows-x64.exe'
 $target = Join-Path $env:RUNNER_TEMP 'WudengchaInstall'
 if (Test-Path $target) { throw 'Test installation directory already exists' }
 function Invoke-DesktopCheck([string] $Executable, [string] $Parameters, [int] $Seconds) {
+  Write-Host "Launching $(Split-Path $Executable -Leaf) for verification"
   $child = Start-Process -FilePath $Executable -ArgumentList $Parameters -PassThru
+  Write-Host "Process started with ID $($child.Id)"
   if (-not $child.WaitForExit(1000 * $Seconds)) { throw 'Timed out waiting for the installer or UI verification' }
   if ($child.ExitCode -ne 0) { throw "Application check exited with $($child.ExitCode)" }
+  Write-Host "Process exited successfully"
   return $child.Id
 }
 $null = Invoke-DesktopCheck $installer.FullName "/S /currentuser /D=$target" 180

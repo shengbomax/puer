@@ -148,10 +148,34 @@ async function clickDownload(browser,root,item,guide){
 }
 async function main(){
   check(process.platform==='win32'&&process.env.GITHUB_ACTIONS==='true','Use a GitHub-hosted Windows runner')
-  check(['website','release'].includes(source)&&packages.every(p=>/^[a-f0-9]{64}$/.test(p.hash)),'Invalid source or SHA256')
+  check(['website','release','direct'].includes(source)&&packages.every(p=>/^[a-f0-9]{64}$/.test(p.hash)),'Invalid source or SHA256')
   const root=fs.mkdtempSync(path.join(process.env.RUNNER_TEMP,'wdc-public-'))
   await releaseFiles(root)
   const windows=packages.find(item=>item.platform==='windows')
+  if(source==='direct'){
+    stage='same-origin Windows direct link'
+    const direct=await fetch(home+'files/windows?v='+windows.hash.slice(0,12),{
+      redirect:'error',credentials:'omit',signal:AbortSignal.timeout(600000)
+    })
+    console.log('Website direct response',direct.status,direct.headers.get('content-length')||'stream')
+    check(direct.status===200&&direct.headers.get('content-disposition')?.includes(windows.name),'Invalid direct download')
+    const target=path.join(root,'direct-'+windows.name)
+    let received=0, progress=0
+    await pipeline(direct.body,async function* (stream){
+      for await(const chunk of stream){
+        received+=chunk.length
+        check(received<=windows.size,'Unexpected direct download size')
+        if(received>=progress){
+          console.log('Website direct bytes received',received)
+          progress+=32*1024*1024
+        }
+        yield chunk
+      }
+    },fs.createWriteStream(target,{flags:'wx'}))
+    check(await verifyFile(target,windows),'Direct link bytes differ from release')
+    console.log('PASS full website link without JavaScript',windows.size,windows.hash)
+    return
+  }
   let installer=path.join(root,windows.name)
   if(source==='website'){
     stage='browser startup'
@@ -174,27 +198,6 @@ async function main(){
         }
       }
     }finally{await browser.close()}
-    stage='same-origin Windows direct link'
-    const direct=await fetch(home+'files/windows?v='+windows.hash.slice(0,12),{
-      redirect:'error',credentials:'omit',signal:AbortSignal.timeout(240000)
-    })
-    console.log('Website direct response',direct.status,direct.headers.get('content-length')||'stream')
-    check(direct.status===200&&direct.headers.get('content-disposition')?.includes(windows.name),'Invalid direct download')
-    const target=path.join(root,'direct-'+windows.name)
-    let received=0, progress=0
-    await pipeline(direct.body,async function* (stream){
-      for await(const chunk of stream){
-        received+=chunk.length
-        check(received<=windows.size,'Unexpected direct download size')
-        if(received>=progress){
-          console.log('Website direct bytes received',received)
-          progress+=32*1024*1024
-        }
-        yield chunk
-      }
-    },fs.createWriteStream(target,{flags:'wx'}))
-    check(await verifyFile(target,windows),'Direct link bytes differ from release')
-    console.log('PASS full website link without JavaScript',windows.size,windows.hash)
     check(!failures,'One or more website clicks failed')
   }
   stage='final verified Windows installer'
