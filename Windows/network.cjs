@@ -25,7 +25,7 @@ function requestFor(engine,word,query,repos) {
   return url
 }
 async function request(url,{method='GET',token='',body,signal,timeout=18000,limit=4000000,accept='application/json'}={}) {
-  const headers={'Accept':accept,'User-Agent':'Wudengcha-Windows/0.5'}
+  const headers={'Accept':accept,'User-Agent':'Puer-Windows/0.6.1'}
   if(token)headers.Authorization='Bearer '+token
   if(body)headers['Content-Type']='application/json'
   const deadline=AbortSignal.timeout(timeout)

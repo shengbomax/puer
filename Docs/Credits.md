@@ -36,14 +36,18 @@
 
 项目使用系统 SQLite，Windows 通过 Node.js 的内置 SQLite 访问本机数据。选段保存参考 [W3C 文本引用与位置选择器](https://www.w3.org/TR/annotation-model/#text-quote-selector)。正文读取使用本项目的 DOM 过滤和纯文本预览。Windows 端使用 [fflate](https://github.com/101arrowz/fflate) 打包工作台导出的 Word 文件，许可证随组件提供。演示短引来自 [Swift 官方公告](https://www.swift.org/blog/swiftlang-github/)。
 
-## 0.4 专用检索
+## 专用检索
 
 隐私自查参考了 [GhostTrack 实测](https://www.youtube.com/watch?v=tyf-Gjp2Y7I) 所讨论的公开信息边界，独立实现本机核对，没有嵌入 GhostTrack 代码或数据。学术检索使用 [Crossref REST API](https://www.crossref.org/documentation/retrieve-metadata/rest-api/)、[更正与撤稿元数据](https://www.crossref.org/documentation/retrieve-metadata/retraction-watch/) 以及 [OpenAlex Works](https://help.openalex.org/data/works/)。只展示索引返回的书目信息与状态，论文版权和访问条件由权利人或原站决定。
 
-## 0.5 新增功能
+## 本人报告和来源状态
 
 本人报告使用现有 Maigret 平台目录，Mac 和 Windows 安装包都随附目录许可。来源状态、进程统计和复查界面为普尔查独立实现，不包含 Sniffnet、gping、MyIP 或 macmon 的程序。可选出口检测连接 [ipify](https://www.ipify.org/)，默认不启用，不需要 API 密钥。
 
-## 普尔查 0.5.2 的个人隐私查询
+## 个人隐私查询
 
 号段查询使用本机 phonenumbers 元数据，应用随附相应许可。用户主动查询本人公网 IP 时，先访问 ipify，再将同一地址发给 ipwho.is。号段和本机文稿均不会发送给这些网络服务。个人隐私报告可以只在本机导出，选择 AI 解读时需要单独预览并确认。
+
+## 邮箱与登录服务
+
+[腾讯云 CloudBase](https://docs.cloudbase.net/) 提供邮箱验证、身份认证与数据库服务。客户端按操作范围提交账号、设备会话和经同意的脱敏查询备案。详见[账号和数据说明](Account.md)。
