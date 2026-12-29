@@ -32,6 +32,19 @@ async function getRelease(name){
   }
   throw new CheckFailure('Too many release redirects')
 }
+// Only derive website block checksums from an already verified public installer.
+// This output contains hashes only. Executables stay on the Windows runner.
+function windowsBlockHashes(filename,item){
+  const {createHash}=require('node:crypto')
+  const bytes=fs.readFileSync(filename)
+  check(bytes.length===item.size&&createHash('sha256').update(bytes).digest('hex')===item.hash,
+    'Windows installer changed before block verification')
+  const chunkSize=8*1024*1024
+  for(let start=0;start<bytes.length;start+=chunkSize){
+    const block=bytes.subarray(start,start+chunkSize)
+    console.log('Windows SHA256 block',start,block.length,createHash('sha256').update(block).digest('hex'))
+  }
+}
 async function releaseFiles(root){
   stage='release Puer-0.6.1-SHA256SUMS.txt'
   const manifest=await getRelease('Puer-0.6.1-SHA256SUMS.txt')
@@ -50,6 +63,7 @@ async function releaseFiles(root){
     await pipeline(response.body,fs.createWriteStream(destination,{flags:'wx'}))
     check(await verifyFile(destination,item),'Release length or SHA256 mismatch')
     console.log('PASS anonymous release',item.name,'bytes',item.size,'sha256',item.hash)
+    if(source==='release' && item.platform==='windows')windowsBlockHashes(destination,item)
   }
 }
 // The updater is unchanged from 0.5.2. Check its real public metadata and
@@ -87,6 +101,7 @@ async function clickDownload(browser,root,item,guide){
   const context=await browser.newContext({acceptDownloads:true,locale:'zh-CN',serviceWorkers:'block'})
   try{
     const page=await context.newPage()
+    const started=Date.now()
     let fallback=false,blocked=false,parts=0,unexpectedPage=false,entering=true
     // Edge may create a browser-owned download surface with no initial URL.
     // Reject any website popup, external navigation or authentication challenge.
@@ -184,6 +199,7 @@ async function clickDownload(browser,root,item,guide){
     check(page.url()===home+route,'Page changed after click')
     if(item.platform==='windows')check(!fallback&&parts>0,
       'Expected same-site Windows transfer. fallback='+fallback+' parts='+parts)
+    console.log('Verified download duration in seconds',stage,((Date.now()-started)/1000).toFixed(1))
     console.log('PASS',stage,item.name,'bytes',item.size,'sha256',item.hash,
       fallback?'public-release fallback':parts?'same-origin parts':'same-origin direct','parts',parts,'no login')
     return destination

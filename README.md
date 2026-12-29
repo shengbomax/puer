@@ -6,12 +6,16 @@
 
 普尔查可以帮你检索公开网页、开源项目和学术文献。阅读原文时，可把值得引用的段落存进本机项目，逐句核对结论，导出带来源的 Word 报告。接入自己的 AI 服务是可选操作。
 
-| 电脑 | 下载后核对文件名 | 安装说明 |
+| 系统 | 官网下载 | GitHub 直下 |
 | --- | --- | --- |
-| Apple 芯片，macOS 14 及以上 | `Puer-0.6.1-macOS-arm64.dmg` | [Mac 图文教程](https://shengbomax.top/puer/mac/) |
-| Windows 10 或 11，x64 | `Puer-0.6.1-Windows-x64.exe` | [Windows 图文教程](https://shengbomax.top/puer/windows/) |
+| Windows 10 / 11，x64 | [下载 Windows 版](https://shengbomax.top/puer/windows/) | [`Puer-0.6.1-Windows-x64.exe`](https://github.com/shengbomax/wudengcha/releases/download/0.6.1/Puer-0.6.1-Windows-x64.exe) |
+| Mac，Apple 芯片，macOS 14 及以上 | [下载 Mac 版](https://shengbomax.top/puer/mac/) | [`Puer-0.6.1-macOS-arm64.dmg`](https://github.com/shengbomax/wudengcha/releases/download/0.6.1/Puer-0.6.1-macOS-arm64.dmg) |
 
-下载无需登录。安装前请对照[校验清单](https://shengbomax.top/puer/files/SHA256SUMS.txt)。Mac 版使用本机临时签名，未经 Apple 公证。Windows 版未做代码签名。如果系统拦截，请先核对来源，保留系统安全防护。已安装桌面版的用户可以保存工作后在应用内检查更新，旧版会自动选择对应的兼容附件。
+**下载慢或中断时**，请打开对应的官网页面，点击「下载 Windows 版」或「下载 Mac 版」，保持页面打开。新版 Edge 和 Chrome 会在页面内重试中断的下载，并在保存前核对 SHA-256。
+
+下载无需登录。Windows 安装包为 131,287,503 字节，Mac 安装包为 56,427,740 字节。[查看完整校验值](https://shengbomax.top/puer/files/SHA256SUMS.txt)。如果文件大小或校验值不一致，请停止安装并重新下载。
+
+Mac 版使用本机临时签名，未经 Apple 公证。Windows 版未做代码签名。如果系统拦截，请先核对来源，保留系统安全防护。已安装桌面版的用户可以保存工作后在应用内检查更新，旧版会自动选择对应的兼容附件。
 
 ## 登录与访客
 
