@@ -1,48 +1,120 @@
-name: Add the verified Puer 0.5.2 download names
+name: Stage verified desktop installer on an unpublished draft
 on:
   workflow_dispatch:
+    inputs:
+      draft:
+        description: Existing draft ID
+        type: string
+        required: true
+      archive:
+        description: SHA-256 of the one-file build archive
+        type: string
+        required: true
+      package:
+        description: SHA-256 of the installer tested on Windows
+        type: string
+        required: true
+      bytes:
+        description: Verified installer length
+        type: string
+        required: true
 permissions: {}
-concurrency: distribute-puer-052
+concurrency: distribute-puer-draft
 jobs:
-  publish:
+  transfer:
     if: github.repository == 'shengbomax/wudengcha' && github.ref == 'refs/heads/main' && github.actor == 'shengbomax' && github.triggering_actor == 'shengbomax'
     runs-on: windows-2025
     timeout-minutes: 12
     permissions:
       contents: write
+    env:
+      DRAFT: ${{ inputs.draft }}
+      EXPECTED: ${{ inputs.package }}
+      LENGTH: ${{ inputs.bytes }}
     steps:
-      - name: Copy only the published installer and verify byte identity
+      # Only this step receives the time-limited link. No source is checked
+      # out and no code is executed from the archive.
+      - name: Verify the archive and the single executable
+        shell: python
+        env:
+          TEMPORARY_DOWNLOAD: ${{ secrets[format('PUER_TRANSFER_DRAFT_{0}',inputs.draft)] }}
+          ARCHIVE_SHA: ${{ inputs.archive }}
+        run: |
+          import hashlib, http.client, os, re, sys, urllib.parse, zipfile
+          from pathlib import Path
+          def require(test):
+              if not test:
+                  raise ValueError()
+          stage='input validation'
+          try:
+              require(re.fullmatch(r'[1-9][0-9]{1,14}',os.environ['DRAFT']))
+              for key in ['ARCHIVE_SHA','EXPECTED']:
+                  require(re.fullmatch('[0-9a-f]{64}',os.environ[key]))
+              length=int(os.environ['LENGTH'])
+              require(1000000<length<240000000)
+              uri=urllib.parse.urlsplit(os.environ.pop('TEMPORARY_DOWNLOAD'))
+              require(uri.scheme=='https' and uri.query and not uri.fragment and uri.netloc==uri.hostname)
+              require(uri.hostname.endswith(('.blob.core.windows.net','.actions.githubusercontent.com')))
+              stage='artifact retrieval'
+              conn=http.client.HTTPSConnection(uri.hostname,timeout=85)
+              conn.request('GET',uri.path+'?'+uri.query,headers={'Accept-Encoding':'identity'})
+              r=conn.getresponse()
+              require(r.status==200)
+              archive=Path(os.environ['RUNNER_TEMP'])/'one.zip'
+              with archive.open('xb') as out:
+                  while chunk:=r.read(1024*1024):
+                      require(out.tell()+len(chunk)<=length+1024*1024)
+                      out.write(chunk)
+              conn.close()
+              stage='archive integrity'
+              require(hashlib.sha256(archive.read_bytes()).hexdigest()==os.environ['ARCHIVE_SHA'])
+              with zipfile.ZipFile(archive) as z:
+                  require(len(z.infolist())==1)
+                  item=z.infolist()[0]
+                  require(re.fullmatch(r'Wudengcha-[0-9]+\.[0-9]+\.[0-9]+-Windows-x64\.exe',item.filename))
+                  require(item.file_size==length)
+                  data=z.read(item)
+              stage='installer integrity'
+              require(data[:2]==b'MZ' and len(data)==length)
+              require(hashlib.sha256(data).hexdigest()==os.environ['EXPECTED'])
+              with Path(item.filename).open('xb') as output:
+                  output.write(data)
+              print('PASS archive and installed executable checksums')
+          except Exception:
+              sys.exit('Transfer stopped at '+stage)
+      - name: Upload the same verified bytes under both supported filenames
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $repo = $env:GITHUB_REPOSITORY
-          $release = gh api "repos/$repo/releases/501007469" | ConvertFrom-Json
-          if ($LASTEXITCODE -ne 0 -or $release.draft -or $release.prerelease -or $release.tag_name -ne '0.5.2') { throw 'Unexpected release' }
-          $winHash = 'd424b5488c28ebbe7e65a6a2e55f3840289816989c6a276992ea47fe65f8542e'
-          $macHash = '1ad11e19cc20f1df1c9df0cf726d0fe30d22dc4ae723cafce30a5133ae44f255'
-          $file = 'Puer-0.5.2-Windows-x64.exe'
-          $sums = 'Puer-0.5.2-SHA256SUMS.txt'
-          $sourceAsset = @($release.assets | Where-Object id -eq 959034951)
-          $macAsset = @($release.assets | Where-Object name -eq 'Puer-0.5.2-macOS-arm64.dmg')
-          if ($macAsset.Count -ne 1 -or $macAsset[0].digest -ne "sha256:$macHash" -or $sourceAsset.Count -ne 1 -or $sourceAsset[0].digest -ne "sha256:$winHash" -or $sourceAsset[0].size -ne 129683364) { throw 'Source changed' }
-          if ($release.assets.name -notcontains $file) {
-            gh release download 0.5.2 --repo $repo --pattern $sourceAsset[0].name --output $file
-            if ($LASTEXITCODE -ne 0 -or (Get-FileHash -Algorithm SHA256 -LiteralPath $file).Hash -ne $winHash) { throw 'Package mismatch' }
-            gh release upload 0.5.2 $file --repo $repo
-            if ($LASTEXITCODE -ne 0) { throw 'Could not upload the new Windows filename' }
+          if ($env:DRAFT -notmatch '^[1-9][0-9]{1,14}$') { throw 'Unexpected draft ID' }
+          $endpoint = "repos/$env:GITHUB_REPOSITORY/releases/$env:DRAFT"
+          function Get-CheckedDraft {
+            $state = gh api $endpoint | ConvertFrom-Json
+            if ($LASTEXITCODE -ne 0 -or !$state.draft -or $state.id -ne [long]$env:DRAFT -or
+                $state.target_commitish -ne 'main' -or $state.tag_name -notmatch '^\d+\.\d+\.\d+$' -or
+                $state.name -ne "普尔查 puer $($state.tag_name)") { throw 'Expected an unpublished desktop release' }
+            return $state
           }
-          if ($release.assets.name -notcontains $sums) {
-            [IO.File]::WriteAllText((Join-Path (Get-Location) $sums), "$macHash  Puer-0.5.2-macOS-arm64.dmg`n$winHash  Puer-0.5.2-Windows-x64.exe`n", [Text.UTF8Encoding]::new($false))
-            if ((Get-FileHash -Algorithm SHA256 -LiteralPath $sums).Hash -ne '8586e88ffbc83d3d6e1bc501b2619903bafd85f08780ae312f8ec1cfd3d543b1') { throw 'Checksum list mismatch' }
-            gh release upload 0.5.2 $sums --repo $repo
-            if ($LASTEXITCODE -ne 0) { throw 'Checksum upload failed' }
-          }
-          $final = gh api "repos/$repo/releases/501007469" | ConvertFrom-Json
-          if ($LASTEXITCODE -ne 0) { throw 'Verification failed' }
-          foreach ($entry in @(@{ name=$file; digest="sha256:$winHash" },@{ name=$sums; digest='sha256:8586e88ffbc83d3d6e1bc501b2619903bafd85f08780ae312f8ec1cfd3d543b1' })) {
-            $match = @($final.assets | Where-Object name -eq $entry.name)
-            if ($match.Count -ne 1 -or $match[0].state -ne 'uploaded' -or $match[0].digest -ne $entry.digest) { throw 'Published asset mismatch' }
-            Write-Output "PASS public $($entry.name) $($match[0].size) bytes"
+          $item = Get-CheckedDraft
+          $tag = $item.tag_name
+          $source = "Wudengcha-$tag-Windows-x64.exe"
+          $publicName = "Puer-$tag-Windows-x64.exe"
+          Copy-Item -LiteralPath $source -Destination $publicName -ErrorAction Stop
+          foreach ($file in @($publicName, $source)) {
+            $item = Get-CheckedDraft
+            if ($item.tag_name -ne $tag) { throw 'Draft changed' }
+            if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne $env:EXPECTED -or
+                (Get-Item -LiteralPath $file).Length -ne [long]$env:LENGTH) { throw 'Wrong package' }
+            if ($item.assets.name -notcontains $file) {
+              gh release upload $tag $file --repo $env:GITHUB_REPOSITORY
+              if ($LASTEXITCODE -ne 0) { throw 'Draft attachment failed' }
+            }
+            $result = Get-CheckedDraft
+            $asset = @($result.assets | Where-Object name -eq $file)
+            if ($asset.Count -ne 1 -or $asset[0].state -ne 'uploaded' -or
+                $asset[0].digest -ne "sha256:$env:EXPECTED" -or
+                $asset[0].size -ne [long]$env:LENGTH) { throw 'Unexpected attachment' }
+            Write-Output 'PASS unpublished attachment and digest'
           }
