@@ -1,6 +1,6 @@
 """Verify local release inputs offline. --published and --website check the live release."""
 from pathlib import Path
-import argparse, hashlib, json, plistlib, re, subprocess
+import argparse, hashlib, json, os, plistlib, re, subprocess
 
 root = Path(__file__).resolve().parents[1]
 def read(path):
@@ -51,10 +51,13 @@ for key, suffix in models.items():
     require(item['name']=='Puer-'+version+'-'+suffix, key+' filename')
     require(10_000_000<item['size']<250_000_000 and re.fullmatch('[0-9a-f]{64}',item['sha256']), key+' digest or length')
     require('/releases/download/'+version+'/'+item['name']+')' in read('README.md'), key+' missing README download')
-for name, targets in [('mac-desktop',['mac']),('windows',['mac','windows']),('verify-download',['mac','windows']),('linux',[]),('distribute',[])]:
+workflow_names = {}
+for name, targets in [('win-repack-check',[]),('mac-desktop',['mac']),('windows',['mac','windows']),('verify-download',['mac','windows']),('linux',[]),('distribute',[])]:
     f = '.github/workflows/'+name+'.yml'
     body = read(f)
-    require(version in body.splitlines()[0] and '雾灯查' not in body, f+' title')
+    title = body.splitlines()[0].removeprefix('name: ').strip()
+    require(title.startswith('普尔查 '+version+' · ') and not re.search('雾灯查|归一查',body), f+' title')
+    workflow_names[f] = title
     require('contents: write' not in body and 'PUER_DRAFT_' not in body, f+' must be read-only')
     require(not re.search('wudengcha-(?:driver|install)|wudengchainstall', body, re.I), f+' stale staging path')
     for key in targets:
@@ -84,12 +87,31 @@ require('Puer-'+version+'-Windows-$cpu.exe' in read('Windows/tests/installed.ps1
 require("proof['version']=='"+version+"'" in read('Windows/tests/linux-accept.py'),'Linux runtime version')
 require("'/download/"+version+"/'" in read('Windows/tests/download.cjs'),'download verification version')
 require("packageName('"+version+"',host)" in read('Windows/platform.cjs'),'update display version')
-require(len(list((root/'.github/workflows').glob('*.yml')))==5, 'review workflow coverage')
+tracked_workflows = {p.relative_to(root).as_posix() for p in (root/'.github/workflows').iterdir()
+                     if p.suffix.lower() in ('.yml','.yaml')}
+require(tracked_workflows == set(workflow_names), 'review workflow coverage')
 print('PASS release links, read-only workflows, platform matrix, correct guide and build pins')
 
-def online(website):
+def verify_tag():
+    def git(*args):
+        return subprocess.check_output(['git',*args],cwd=root,stderr=subprocess.DEVNULL)
+    try:
+        ref='refs/tags/'+version
+        head=git('rev-parse','HEAD').decode().strip()
+        git('merge-base','--is-ancestor',ref,'HEAD')
+        changed=git('diff','--no-renames','--name-only','-z',ref,'HEAD').decode().split('\0')
+        require(not git('status','--porcelain','--untracked-files=no'), 'tracked checkout has local edits')
+    except (OSError,subprocess.CalledProcessError):
+        raise SystemExit('FAIL audit requires a full checkout of main including the release tag') from None
+    allowed=set(workflow_names)|{'Tools/VerifyDesktop.py','README.md','Docs/Build.md','Docs/Validation.md'}
+    require(not (set(filter(None,changed))-allowed), 'client source differs from Latest tag')
+    print('PASS client source and package manifest match release tag')
+    return head
+
+def online(website, audit):
     from urllib.request import Request, build_opener, HTTPRedirectHandler
     from urllib.parse import urlsplit
+    from urllib.error import HTTPError
     from html.parser import HTMLParser
     from time import sleep
     class Redirect(HTTPRedirectHandler):
@@ -99,20 +121,32 @@ def online(website):
                 raise ValueError('Unexpected origin')
             return super().redirect_request(req,fp,code,msg,headers,newurl)
     opener=build_opener(Redirect)
-    def get(url):
+    api='https://api.github.com/repos/'+repo
+    def get(url, pdf=False):
+        target=urlsplit(url)
+        limit=6_000_000 if pdf else 2_000_000
         for attempt in range(4):
             try:
                 request=Request(url,headers={'User-Agent':'Puer-Release-Validation/'+version,'Accept-Encoding':'identity','Cache-Control':'no-cache'})
+                # Only the repository API may receive the runner's read-only credential.
+                # Unredirected headers do not follow redirects to release storage.
+                if (target.scheme=='https' and target.netloc=='api.github.com' and
+                        (url==api or url.startswith(api+'/')) and os.getenv('GITHUB_ACTIONS')=='true'
+                        and os.getenv('GITHUB_REPOSITORY')==repo and os.getenv('PUER_REPO_READ')):
+                    request.add_unredirected_header('Authorization','Bearer '+os.environ['PUER_REPO_READ'])
                 with opener.open(request,timeout=35) as response:
-                    body=response.read(2_000_001)
-                    if response.status!=200 or len(body)>2_000_000:
+                    body=response.read(limit+1)
+                    if response.status!=200 or len(body)>limit:
                         raise ValueError('Unexpected response length')
-                    return body.decode('utf8')
-            except Exception:
-                if attempt==3:raise SystemExit('FAIL public request '+urlsplit(url).path) from None
+                    return body if pdf else body.decode('utf8')
+            except Exception as exc:
+                # Never log request headers, redirect targets or query strings.
+                reason='HTTP '+str(exc.code) if isinstance(exc, HTTPError) else type(exc).__name__
+                if attempt==3:
+                    raise SystemExit('FAIL request '+target.hostname+target.path+' ('+reason+')') from None
                 sleep(2**attempt)
-    api='https://api.github.com/repos/'+repo
     about=json.loads(get(api))
+    require(about['full_name']==repo and not about['private'], 'repository visibility')
     require(about['default_branch']=='main' and about['homepage']=='https://puer.shengbomax.top/' and not about['archived'] and not about['disabled'],'repository settings')
     require(all(s in about['description'] for s in ['普尔查','macOS','Intel','Windows','Linux','ARM64','x86']), 'repository description')
     release=json.loads(get(api+'/releases/latest'))
@@ -132,6 +166,14 @@ def online(website):
     full=get(downloads+'SHA256SUMS.txt').splitlines()
     require(len(full)==len(regular)+2 and set(full)=={assets[n]['digest'][7:]+'  '+n for n in list(regular)+[compat_win,compat_mac]}, 'compatibility checksum file')
     print('PASS public repository, current release, all assets and compatibility files')
+    if audit:
+        require(json.loads(get(api+'/commits/main'))['sha']==verify_tag(), 'audit must use the published main commit')
+        menu=json.loads(get(api+'/actions/workflows?per_page=100'))
+        active=[w for w in menu['workflows'] if w['state']=='active' and w['path'].startswith('.github/workflows/')]
+        require(menu['total_count']==len(menu['workflows']) and len(active)==len(workflow_names) and
+                {w['path']:w['name'] for w in active}==workflow_names,'GitHub Actions has stale or missing entries')
+        require(all('/'+a['name']+')' in release['body'] for a in regular.values()),'release description downloads')
+        print('PASS main, tag, release downloads and GitHub Actions menu')
     if not website:return
     home='https://shengbomax.top/puer/'
     landing=get('https://puer.shengbomax.top/')
@@ -163,7 +205,13 @@ def online(website):
             url='/puer/files/'+route+'?v='+v['sha256'][:12]
             require(a.get('download')==v['name'] and a['href']==url,k+' URL')
             if target:require(v['sha256'] in raw.lower(),k+' displayed checksum')
-        if target:require('/Puer-'+version+'-'+('Mac' if target=='mac' else target.title())+'-Guide.pdf?' in raw,target+' PDF')
+        if target:
+            prefix='/puer/'+target+'/Puer-'+version+'-'+('Mac' if target=='mac' else target.title())+'-Guide.pdf?v='
+            guides=[a['href'] for a in page.links if a.get('href','').startswith(prefix)]
+            require(len(guides)==1 and re.fullmatch('[a-f0-9]{12}',guides[0][len(prefix):]),target+' PDF link')
+            if audit:
+                pdf=get('https://shengbomax.top'+guides[0],pdf=True)
+                require(pdf.startswith(b'%PDF-') and guides[0]==prefix+hashlib.sha256(pdf).hexdigest()[:12],target+' PDF content')
         else:
             for path in ('transfer.js','platform.js'):
                 scripts=[v for v in page.scripts if v.startswith('/puer/'+path+'?v=')]
@@ -179,5 +227,6 @@ def online(website):
 parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--published',action='store_true',help='check the public repository and release')
 parser.add_argument('--website',action='store_true',help='also check both official sites and all three guides')
+parser.add_argument('--audit',action='store_true',help='check both sites, PDF guides, live Actions menu and tagged client code')
 args=parser.parse_args()
-if args.published or args.website:online(args.website)
+if args.published or args.website or args.audit:online(args.website or args.audit,args.audit)

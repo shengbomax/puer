@@ -40,6 +40,7 @@ jobs:
       - name: 检查源代码、版本清单和公开发布信息
         env:
           CHANNEL: ${{ inputs.source }}
+          PUER_REPO_READ: ${{ github.token }}
         run: |
           if [ "$CHANNEL" = website ]; then
             python3 Tools/VerifyDesktop.py --website
