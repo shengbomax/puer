@@ -1,0 +1,106 @@
+选择已验证的 AI|Choose a verified AI service
+检查更新  Ctrl+U|Check for updates  Ctrl+U
+查询方式|Search mode
+查询我的公网 IP 和电话号段，生成个人隐私报告|Check your public IP and phone prefix and create a privacy report
+关键词或 HTTPS 网址|Keyword or HTTPS URL
+辅助搜索|Search tools
+关联词 2|Related term 2
+第二个关键词|Second keyword
+关联词 3|Related term 3
+第三个关键词|Third keyword
+直接搜索时，说明只在本机筛选|Direct searches use this note only for local filtering
+地区|Location
+机构|Organization
+学校、公司或机构|School, company or organization
+排除词|Exclude
+排除词，用空格分隔|Terms to exclude, separated by spaces
+这些栏位只在本机比对标题和摘要，不向搜索服务或 AI 发送。|These fields filter titles and snippets on this computer. They are never sent to search engines or AI services.
+辅助词|Refinement
+回车后把上方辅助词和关键词一起发送给公开搜索引擎，GitHub 仅接收关键词。|Press Enter to send the refinement and keywords to search engines. GitHub receives only the keywords.
+仅主页|Profiles only
+提取本页正文|Extract article
+用浏览器打开|Open in browser
+浏览器|Browser
+从左侧选择一条结果|Choose a result on the left
+原网页将在这里打开，目标网站可获知你的访问。|The original page will open here. Its site can see your visit.
+选择云端服务，按提示接入。可验证多个 AI，搜索时随时切换。|Choose and verify a provider. You can connect several services and switch between them.
+直接搜索无需 AI，自动分析需另行同意。|Search works without AI. Automatic analysis needs separate consent.
+Gemini 连接方式|Gemini connection
+使用电脑中的 DeepSeek Harness|Use DeepSeek Harness on this computer
+验证和分析使用 CLI 当前选择的云端模型，工具可能保留会话。若系统不支持沙箱，可切换至 Gemini API。|Checks and analysis use the cloud model selected in the CLI. It may retain sessions. Use the Gemini API if the sandbox is unavailable.
+兼容接口|Compatible API
+本次运行有效，请勿填写账号密码|For this session only. Never enter your account password.
+只发送固定验证短句，可能消耗额度。|We send a fixed test phrase. This may use credits.
+客户端订阅与 API 额度可能分开计费。|App subscriptions and API usage may be billed separately.
+已验证连接|Verified connections
+可在顶部切换已验证的服务。退出普尔查时清除本次输入的 API 密钥，已登录的外部工具保持原有状态。|Switch services in the top bar. Puer clears the API keys you entered on exit. External tools remain signed in.
+搜索完成后，自动分析公开结果|Analyze public results automatically after a search
+开始搜索|Start searching
+查询完整关键词|Match the exact phrase
+仅勾选的公开来源会收到检索词。访问原网页时，目标网站也会收到请求。临时检索只保留在当前窗口，保存为研究项目后会在本机记录公开结果。|Only selected public sources receive search terms. A site sees your visit when you open its page. Temporary searches stay in this window. Saved research projects keep public results locally.
+OpenAlex 密钥（可选，仅综合检索）|OpenAlex key (optional, general search only)
+只用于 api.openalex.org|Only used with api.openalex.org
+Khoj 和 Monica 接收原关键词，私人内容只在本机显示。Presidio 接收公开标题、摘要，脱敏失败时暂停分析。令牌只在本次运行中保留。|Khoj and Monica receive your keywords. Private content appears locally. Presidio receives public titles and snippets. Analysis stops if masking fails. Tokens last for this session.
+应用设置|Settings
+优先匹配的组织|Preferred organization
+可选 · 仅用于本机排序|Optional, only affects local ranking
+计划关键词|Planned keywords
+勾选后，Google 将在应用右侧打开官方结果页。已连接的个人服务也会查询原关键词。|Selecting Google opens its results on the right. Connected personal services also receive the original keywords.
+检索来源|Search sources
+补查官网|Find the official site
+补查主仓库|Find the main repository
+清单保留在本次运行中，退出前请导出 CSV。清单内容不会用于 AI 分析。|Your list lasts until you quit. Export it as CSV first. AI analysis excludes the list.
+按名称、链接或状态筛选|Filter by name, link or status
+筛选清单|Filter list
+导出 CSV|Export CSV
+粘贴公开链接|Paste public links
+每行一条 HTTPS 链接，导入时不访问原网页。|One HTTPS link per line. Importing does not visit the pages.
+导入清单|Import list
+预览将发送的摘要|Review the snippets to be sent
+以下是提供给模型的全部检索材料。网址由本机补回。继续可能消耗服务额度。|This is all the search material the model will receive. Links are restored locally. Continuing may use credits.
+确认并生成速览|Confirm and generate overview
+公开检索报告|Public search report
+只导出你填写的内容和版本号，不会自动发送。请勿包含密钥或个人隐私。|Only the text you enter and the version number are exported. No automatic submission. Leave out secrets and personal details.
+哪里不方便？写下操作步骤和希望的改进。|What could work better? Describe the steps and what you expected.
+导出反馈|Export feedback
+正在检查 GitHub 稳定版…|Checking stable releases on GitHub…
+仅在主动检查时访问 GitHub。核对文件大小和 SHA-256 后，请你确认是否安装。|GitHub is contacted when you check. You choose whether to install after file size and SHA-256 verification.
+打开发布页|Open releases
+下载并核验|Download and verify
+登录后仅可查询本人信息。确认同意后，管理员可以按账号查看查询时间、类别、遮盖后的号码或 IP 和处理状态。本机核对号段。查询公网 IP 会访问 ipify，另行确认后由 ipwho.is 分析。向 AI 提交前可核对脱敏摘要。|Sign in and only check your own data. With consent, the administrator can see your account, time, category, masked number or IP and status. Phone prefixes are checked locally. IP detection uses ipify. Optional analysis uses ipwho.is. Review the masked summary before sending it to AI.
+勾选隐私保护协议后，仅核对本人信息。可在本机比对当前项目、粘贴的文字或一份不超过 1 MB 的 UTF-8 TXT/CSV 文件。先核对同一行多项信息，再勾选整改清单。切换板块或撤回会清空。请勿在联网关键词或 AI 辅助说明里填写号码等隐私信息。|After accepting the privacy terms, check only your own data. Compare a project, pasted text or one UTF-8 TXT or CSV file up to 1 MB locally. Review combinations on the same line, then use the checklist. Switching tools or withdrawing consent clears the check. Keep personal details out of search terms and AI notes.
+输入关键词或 DOI，分别向 Crossref 和 OpenAlex 查询。此入口不使用综合检索的密钥。核对题名、作者、年份和撤稿提示，再将所需文献加入研究项目。引用前请打开原文复核。|Search Crossref and OpenAlex with a keyword or DOI. This tool does not use the general search key. Check title, authors, year and retraction notices, then add papers to the project. Verify originals before citing.
+输入关键词，按回车|Type a keyword and press Enter
+点「关联词」可再添加两个词，每个词分别搜索。Sherlock 只匹配已返回的公开链接，不能据同名判断身份。|Add up to two related terms. Each is searched separately. Sherlock checks public links already returned. A matching name does not prove identity.
+必应、DuckDuckGo、OpenAlex、百度和 360 搜索默认开启。勾选 GitHub 可检索仓库和组织，勾选 Google 搜索会打开官方结果页。点击「检索计划」可核对每个来源会收到什么。|Bing, DuckDuckGo, OpenAlex, Baidu and 360 are on by default. Choose GitHub for repositories and organizations or Google to open its results. Search plan shows what goes to each source.
+把说明用在合适的地方|Use your notes
+直接搜索时方向只参与本机排序。点击「AI 提炼」并确认后，关键词和辅助说明才交给所选服务。检查并编辑辅助词后再搜索。|Direct search uses your notes for local ranking. Only after you confirm AI refinement will keywords and notes be shared with the selected service. Review the refinement before searching.
+选择来源，核对报告|Check sources and reports
+点击标题查看原网页。勾选左侧条目再点「摘要速览」，未勾选时使用可见结果。摘要速览只读取索引。选中网页文字后点「提取所选原文」，在研究工作台逐句核对，人工确认后导出报告。|Select a title to view its original. Overview uses the index of selected items or all visible results if you selected none. Select and extract text, check it sentence by sentence in the workspace, then export.
+保存项目，追踪变化|Save projects and track changes
+在「研究工作台」点「保存为项目」后，后续改动会保存在本机。可勾选 1 至 10 个原文选段（每段最多 600 字），核对脱敏预览后，单独授权所选 AI 起草。不开启 AI 也能手动核对和导出。|Save a project in the workspace to keep edits on this computer. Select 1–10 passages up to 600 characters each. Review the masked preview before authorizing an AI draft. You can also review and export manually.
+每个项目可以订阅最多 10 个原文选段或 GitHub 仓库。可选每天、每周或手动。退出期间不联网检查。跨设备传递请导出 JSON，导入项目的订阅默认暂停。|Track up to 10 passages or GitHub repositories per project. Check daily, weekly or manually. Checks pause when you quit. Export JSON to move a project between devices. Imported subscriptions start paused.
+Ctrl+L 聚焦搜索　Ctrl+, 接入 AI　Ctrl+S 保存清单　Ctrl+U 检查更新|Ctrl+L Search　Ctrl+, Connect AI　Ctrl+S Save list　Ctrl+U Check for updates
+访客可检索公开关键词。登录后可使用个人隐私查询和研究项目。|Guests can search public keywords. Sign in to use privacy checks and research projects.
+访客只可使用关键词查询。查询电话或 IP 请先登录。|Guests can only search keywords. Sign in for phone and IP checks.
+请登录后使用此功能。|Sign in to use this feature.
+请先确认脱敏备案。|Please accept the masked record notice.
+未能保存云端查询备案，请重新确认并重试。|The masked record could not be saved. Confirm your consent and try again.
+研究工作台|Workspace
+接入 AI|Connect AI
+我的清单|My list
+检索与隐私|Search settings
+意见反馈|Feedback
+普尔查 · 访客|Puer · Guest
+普尔查|Puer
+普尔查账号|Puer account
+普尔查 {{1}} · Windows x64|Puer {{1}} · Windows x64
+普尔查 {{1}}|Puer {{1}}
+当前账号已改变。|The active account changed.
+普尔查 {{1}} · Windows ARM64|Puer {{1}} · Windows ARM64
+普尔查 {{1}} · Windows x86|Puer {{1}} · Windows x86
+普尔查 {{1}} · Linux x64|Puer {{1}} · Linux x64
+普尔查 {{1}} · Linux ARM64|Puer {{1}} · Linux ARM64
+正在下载安装包…|Downloading the installer…
+从 GitHub 获取与当前架构和格式相符的文件。校验后由你选择保存位置。|Get the matching package from GitHub. Choose a destination after verification.
+已核验并保存。请关闭普尔查后，用系统安装器或解压工具完成更新。|Verified and saved. Close Puer, then install or extract the new package.

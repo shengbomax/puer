@@ -8,7 +8,7 @@ func checkPackage(_ installed:URL,_ image:URL,online:Bool) async throws {
     let directory=files.temporaryDirectory.appendingPathComponent("WudengchaQA-"+UUID().uuidString)
     try files.createDirectory(at:directory,withIntermediateDirectories:false,attributes:[.posixPermissions:0o700])
     defer {try? files.removeItem(at:directory)}
-    let destination=directory.appendingPathComponent("雾灯查.app")
+    let destination=directory.appendingPathComponent("普尔查.app")
     try files.copyItem(at:installed,to:destination)
     let original=try LocalUpgrade.inspect(destination)
     let expected=try Data(contentsOf:image)
@@ -22,7 +22,7 @@ func checkPackage(_ installed:URL,_ image:URL,online:Bool) async throws {
         bytes=expected
         let version=AppRelease.current.version
         let digest=SHA256.hash(data:bytes).map{String(format:"%02x",$0)}.joined()
-        let name="Wudengcha-"+version+"-macOS-arm64.dmg"
+        let name="Puer-"+version+"-macOS-universal.dmg"
         let file:[String:Any]=["name":name,"size":bytes.count,"digest":"sha256:"+digest,"state":"uploaded",
                              "browser_download_url":PublishedUpdate.page.absoluteString+"/download/"+version+"/"+name]
         let object:[String:Any]=["tag_name":version,"draft":false,"prerelease":false,"assets":[file]]

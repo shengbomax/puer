@@ -1,4 +1,4 @@
-name: Check published Windows x64 and Mac downloads
+name: 普尔查 0.6.2 · Windows 与 Mac 下载入口
 on:
   workflow_dispatch:
     inputs:
@@ -19,5 +19,5 @@ jobs:
     uses: ./.github/workflows/verify-download.yml
     with:
       source: ${{ inputs.source }}
-      windows_sha256: '3584c84fd1bdd5ba002549abd6ae7ebccc89b1244118ba2ca12409bf047fd8f2'
-      mac_sha256: '4a15910d4dd9302f2f3cc6ae08a82baadbf37679fb27b80ee9e2bc866f4d3cad'
+      windows_sha256: '27858ae3ebf6d953a1eff5529db53518cc871ac6d2e8580094b9714bef2925bd'
+      mac_sha256: 'f3e715442a450ba744c0d552ac9e9ec9bf11344f4550f393faac11616c450bc2'

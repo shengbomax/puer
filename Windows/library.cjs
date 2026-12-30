@@ -11,7 +11,7 @@ function parseCSV(input) {
       if(inside&&input[i+1]==='"'){value+='"';i++}
       else inside=!inside
     } else if(!inside&&ch===',') {
-      if(row.length>150)throw Error('列数过多，请选择雾灯查导出的 CSV。')
+      if(row.length>150)throw Error('列数过多，请选择普尔查导出的 CSV。')
       row.push(value);value=''
     } else if(!inside&&(ch==='\n'||ch==='\r')){
       row.push(value);rows.push(row);row=[];value=''

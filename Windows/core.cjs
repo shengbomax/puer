@@ -48,8 +48,8 @@ function terms(values) {
     if (typeof value!=='string' || value.length>100 || /[\r\n\0]/.test(value)) throw Error('每个关键词限一行，最多 100 字。')
     const term=clean(value,100)
     if (!term || seen.has(fold(term))) continue
-    if (mask(term)!==term||/^[+()\d. -]+$/.test(fold(term))&&fold(term).replace(/\D/g,'').length>=7)
-      throw Error('关键词可能含电话、密钥或邮箱。请移除敏感内容，电话可填在本机栏位。')
+    if (mask(term)!==term||term.normalize('NFKC').split(/[^a-fA-F0-9:.]+/).some(s=>isIP(s))||/^[+()\d. -]+$/.test(fold(term))&&fold(term).replace(/\D/g,'').length>=7)
+      throw Error('请移除敏感信息。查询本人电话或 IP，请打开「个人隐私查询」。')
     seen.add(fold(term));items.push(term)
   }
   if (!items.length) throw Error('先输入关键词，辅助说明可以留空。')

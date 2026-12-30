@@ -397,7 +397,7 @@ const ResearchCore = (() => {
   }
   function due(p,now=Date.now(),manualID=''){
     if(!p.id)return []
-    return p.subscriptions.filter(s=>s.state==='监测中'&&(manualID?s.id===manualID:s.frequency!=='manual'&&s.next<=now)
+    return p.subscriptions.filter(s=>s.accountReview!==true&&s.state==='监测中'&&(manualID?s.id===manualID:s.frequency!=='manual'&&s.next<=now)
       &&by(p.sources,s.source).origin==='public'&&(!s.quote||by(p.quotes,s.quote).remote))
       .map(({id,type,endpoint,etag,modified,revision})=>({id,type,endpoint,etag,modified,revision}))
   }
@@ -412,14 +412,16 @@ const ResearchCore = (() => {
     if(pause||sub.failures===3)notice(p,sub,sub.lastState,'','',[],true)
     return {state:'unavailable',failures:sub.failures}
   }
-  function releaseData(releases,prerelease){
+  function releaseData(releases,prerelease,accountReview=false){
     if(!Array.isArray(releases)||releases.length>100)return
     const rows=[]
     for(const r of releases){
       if(!r||!Number.isSafeInteger(r.id)||r.id<=0||typeof r.tag_name!=='string'||!r.tag_name||typeof r.draft!=='boolean'||typeof r.prerelease!=='boolean')return
       if(r.draft||(!prerelease&&r.prerelease))continue
       const detail=[r.tag_name,r.name||'',r.body||''].map(norm).join('\n')
-      rows.push({id:r.id,text:chars(detail,700),version:plain(r.updated_at,40)+'/'+detail.length+'/'+fingerprint(detail)})
+      const version=accountReview&&/^[a-f0-9]{64}$/.test(r.releaseHash)?r.releaseHash:
+        plain(r.updated_at,40)+'/'+detail.length+'/'+fingerprint(detail)
+      rows.push({id:r.id,text:chars(detail,700),version})
     }
     return rows
   }
@@ -463,7 +465,7 @@ const ResearchCore = (() => {
         reason='原句重新可定位，请人工复核'
       }
     }else if(!notModified){
-      const rows=releaseData(d.releases,s.prerelease)
+      const rows=releaseData(d.releases,s.prerelease,s.accountReview===true)
       if(!rows)return failure(p,s,q,'发布记录格式异常')
       const events=[]
       for(const row of rows){
@@ -494,7 +496,7 @@ const ResearchCore = (() => {
   const guid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i
   function validate(p){
     const ok=x=>requireValue(x,'项目数据不完整或包含不兼容的记录，当前项目未变更。')
-    requireValue(p?.format==='wudengcha.research'&&p.schema===schema,'请选择兼容雾灯查 0.3 或 0.4 的项目文件。')
+    requireValue(p?.format==='wudengcha.research'&&p.schema===schema,'请选择兼容的普尔查项目文件。')
     ok(typeof p.name==='string'&&typeof p.objective==='string'&&(!p.id||guid.test(p.id))&&Number.isSafeInteger(p.seq)&&p.seq>=0&&p.seq<1e9)
     ok(Array.isArray(p.imports))
     const known=new Set()
@@ -593,7 +595,7 @@ const ResearchCore = (() => {
     const k=keys=>head.findIndex(h=>keys.includes(h))
     const u=k(['网址','url_user','url','link','主页链接','链接']),name=k(['标题','name','名称','title']),review=k(['核对状态','review','状态'])
     const snippet=k(['摘要','snippet','备注']),origins=k(['desk_sources','来源','source']),previous=k(['旧标记'])
-    requireValue(u!==-1,'未找到网址列，请使用雾灯查导出的 CSV。')
+    requireValue(u!==-1,'未找到网址列，请使用普尔查导出的 CSV。')
     const rows=matrix.map(c=>({url:cleanLink(c[u]),title:plain(c[name],240),snippet:plain(c[snippet],500),
       oldReview:plain(c[previous]||c[review],160),origins:(c[origins]||'').split(/\|| \/ /).filter(Boolean).slice(0,24).map(o=>plain(o,130))}))
     return {rows:rows.filter(x=>x.url&&isSafeLink(x.url)),skipped:rows.filter(x=>!x.url||!isSafeLink(x.url)).length}
@@ -672,6 +674,7 @@ const ResearchCore = (() => {
       case 'watch':return subscribe(p,d)
       case 'adjust':{
         const s=by(p.subscriptions,d.id)
+        requireValue(!s.accountReview,'请在普尔查账号中管理这项订阅。')
         requireValue(s.state!=='已取消','此订阅已取消。')
         if(d.frequency&&['manual','week','day'].includes(d.frequency))s.frequency=d.frequency
         if(d.action==='resume'){

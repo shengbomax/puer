@@ -9,6 +9,7 @@ enum SupportPage:String,Identifiable {
 struct AppRelease: Codable, Equatable {
     let version:String
     let build:Int
+    var webAgent:String {"Puer/"+version}
     var label:String {"\(version) (\(build))"}
     var valid:Bool {
         version.range(of:#"^[0-9]{1,6}(\.[0-9]{1,6}){0,3}$"#,options:.regularExpression) != nil && build > 0
@@ -49,7 +50,7 @@ struct LocalUpgrade: Equatable {
               info["CFBundleExecutable"] as? String == "雾灯查",
               let version=info["CFBundleShortVersionString"] as? String,
               let raw=info["CFBundleVersion"] as? String,let build=Int(raw) else {
-            throw AIError("请选择雾灯查应用本体，不能使用快捷方式或其他软件。")
+            throw AIError("请选择普尔查应用本体，不能使用快捷方式或其他软件。")
         }
         let release=AppRelease(version:version,build:build)
         guard release.valid else {throw AIError("无法识别版本号。")}
@@ -82,7 +83,7 @@ struct LocalUpgrade: Equatable {
         let base=app.deletingLastPathComponent()
         let holder=base.appendingPathComponent(".wudengcha-update-"+UUID().uuidString,isDirectory:true)
         try files.createDirectory(at:holder,withIntermediateDirectories:false,attributes:[.posixPermissions:0o700])
-        let copy=holder.appendingPathComponent("雾灯查.app")
+        let copy=holder.appendingPathComponent("普尔查.app")
         var swapped=false
         defer {
             if !swapped {try? files.removeItem(at:holder)}
@@ -91,7 +92,13 @@ struct LocalUpgrade: Equatable {
         let staged=try Self.inspect(copy)
         guard staged.signature == signature,staged.release==release,staged.team==team,
               try Self.inspect(app)==old else {throw AIError("文件已改变，请重新选择。")}
-        guard renameatx_np(AT_FDCWD,app.path,AT_FDCWD,copy.path,UInt32(RENAME_SWAP))==0 else {
+        // Preserve the installation directory and its keychain binding during
+        // a verified upgrade. A new installation has a different directory.
+        let current=app.appendingPathComponent("Contents")
+        let replacement=copy.appendingPathComponent("Contents")
+        guard (try current.resourceValues(forKeys:[.isSymbolicLinkKey])).isSymbolicLink != true,
+              (try replacement.resourceValues(forKeys:[.isSymbolicLinkKey])).isSymbolicLink != true,
+              renameatx_np(AT_FDCWD,current.path,AT_FDCWD,replacement.path,UInt32(RENAME_SWAP))==0 else {
             throw AIError("不能替换此位置的应用，旧版本保持不变。")
         }
         swapped=true
@@ -99,14 +106,14 @@ struct LocalUpgrade: Equatable {
             let installed=try Self.inspect(app)
             guard installed.signature == signature else {throw AIError("更新后校验失败。")}
         } catch {
-            if renameatx_np(AT_FDCWD,app.path,AT_FDCWD,copy.path,UInt32(RENAME_SWAP)) == 0 {
+            if renameatx_np(AT_FDCWD,current.path,AT_FDCWD,replacement.path,UInt32(RENAME_SWAP)) == 0 {
                 swapped=false
                 throw AIError("校验失败，已经恢复旧版本。")
             }
             throw AIError("请从 \(copy.path) 恢复旧版本。")
         }
-        let archive=base.appendingPathComponent(".雾灯查备份",isDirectory:true)
-        let backup=archive.appendingPathComponent("雾灯查-\(old.release.version)-\(UUID().uuidString.prefix(8)).app")
+        let archive=base.appendingPathComponent(".普尔查备份",isDirectory:true)
+        let backup=archive.appendingPathComponent("普尔查-\(old.release.version)-\(UUID().uuidString.prefix(8)).app")
         do {
             try files.createDirectory(at:archive,withIntermediateDirectories:true)
             try files.moveItem(at:copy,to:backup)
@@ -209,7 +216,7 @@ struct UpdateSheet:View {
                 Image(nsImage:NSApp.applicationIconImage).resizable().frame(width:64,height:64)
                 VStack(alignment:.leading,spacing:6) {
                     Text(model.backup==nil ? "检查更新":"更新已安装").font(.title2.weight(.semibold))
-                    Text("雾灯查  \(AppRelease.current.version)  ·  Mac 版").foregroundStyle(DetectiveTheme.mist)
+                    Text("普尔查  \(AppRelease.current.version)  ·  Mac 版").foregroundStyle(DetectiveTheme.mist)
                 }
                 Spacer()
                 if model.ready || model.backup != nil {
@@ -218,7 +225,7 @@ struct UpdateSheet:View {
             }
             Divider()
             if let backup=model.backup {
-                Text(allowRestart ? "重新启动雾灯查，即可使用新版。":"请先保存清单或报告，退出并重新打开雾灯查即可使用新版。")
+                Text(allowRestart ? "重新启动普尔查，即可使用新版。":"请先保存清单或报告，退出并重新打开普尔查即可使用新版。")
                 Button("显示旧版备份"){NSWorkspace.shared.activateFileViewerSelecting([backup])}
             } else if model.busy {
                 HStack(spacing:12) {
@@ -229,7 +236,7 @@ struct UpdateSheet:View {
                 }
                 if model.offer != nil {ProgressView(value:model.progress)}
             } else if let item=model.selected {
-                Text("可以安装雾灯查 "+item.release.version).font(.headline)
+                Text("可以安装普尔查 "+item.release.version).font(.headline)
                 if model.downloaded {
                     Label("文件大小、SHA-256、版本与应用签名已核对",systemImage:"checkmark.shield")
                 } else {
@@ -238,7 +245,7 @@ struct UpdateSheet:View {
                 if item.team==nil {Text("此版本使用临时签名，只能校验完整性，无法验证作者。请确认来源可信。").foregroundStyle(DetectiveTheme.brass)}
             } else if let offer=model.offer {
                 Text("发现新版本  "+offer.version).font(.headline)
-                Text("Apple 芯片  ·  "+ByteCountFormatter.string(fromByteCount:Int64(offer.size),countStyle:.file)+"  ·  安装前会再次请你确认。")
+                Text("Mac 通用版  ·  "+ByteCountFormatter.string(fromByteCount:Int64(offer.size),countStyle:.file)+"  ·  安装前会再次请你确认。")
             }
             if !model.message.isEmpty {
                 Text(model.message).fixedSize(horizontal:false,vertical:true).textSelection(.enabled)
@@ -271,7 +278,7 @@ struct UpdateSheet:View {
             .environment(\.colorScheme,.dark).tint(DetectiveTheme.brass)
             .onAppear {if online {model.check()}}
             .onDisappear {model.stop()}
-            .alert("确认安装雾灯查 \(model.selected?.release.version ?? "")？",isPresented:$confirm) {
+            .alert("确认安装普尔查 \(model.selected?.release.version ?? "")？",isPresented:$confirm) {
                 Button("取消",role:.cancel){}
                 Button("确认安装"){model.install()}
             } message:{Text("将替换 \(Bundle.main.bundlePath)，并保留当前版本的备份。重新打开应用后生效。")}
@@ -283,7 +290,7 @@ struct UpdateSheet:View {
             DispatchQueue.main.async {
                 if error==nil,let app,app.processIdentifier != ProcessInfo.processInfo.processIdentifier {
                     NSApp.terminate(nil)
-                } else {model.message="请退出后手动重新打开雾灯查。"}
+                } else {model.message="请退出后手动重新打开普尔查。"}
             }
         }
     }
@@ -296,7 +303,7 @@ struct FeedbackDraft {
     var system=false
     var valid:Bool {!content.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty && content.count<=5000}
     var formatted:String {
-        var text="雾灯查 · \(kind)\n应用版本  \(AppRelease.current.label)"
+        var text="普尔查 · \(kind)\n应用版本  \(AppRelease.current.label)"
         if system {
             let os=ProcessInfo.processInfo.operatingSystemVersion
             text+="\n系统版本  macOS \(os.majorVersion).\(os.minorVersion).\(os.patchVersion)"
@@ -313,43 +320,43 @@ struct FeedbackSheet:View {
     var body:some View {
         VStack(alignment:.leading,spacing:14) {
             HStack {
-                Text("意见反馈").font(.title2.bold())
+                Text(tr("意见反馈")).font(.title2.bold())
                 Spacer()
-                Picker("类型",selection:$draft.kind) {
-                    ForEach(["使用建议","功能需求","搜索质量","故障报告"],id:\.self){Text($0)}
-                }.frame(width:156).disabled(preview)
+                Picker(tr("类型"),selection:$draft.kind) {
+                    ForEach(["使用建议","功能需求","搜索质量","故障报告"],id:\.self){Text(tr($0))}
+                }.frame(width:206).disabled(preview)
             }
-            Text("请说明遇到的情况、操作步骤或希望的改进。不要填写密码、密钥或个人隐私。").foregroundStyle(.secondary)
+            Text(tr("请说明遇到的情况、操作步骤或希望的改进。不要填写密码、密钥或个人隐私。")).foregroundStyle(.secondary)
             if preview {
                 ScrollView {Text(verbatim:draft.formatted).textSelection(.enabled).frame(maxWidth:.infinity,alignment:.leading)}
                     .frame(height:165)
             } else {
                 TextEditor(text:$draft.content).font(.body).padding(7).frame(height:165)
                     .overlay(RoundedRectangle(cornerRadius:7).stroke(Color.secondary.opacity(0.3)))
-                    .accessibilityLabel("反馈内容")
+                    .accessibilityLabel(tr("反馈内容"))
             }
             HStack {
-                Toggle("附上 macOS 版本",isOn:$draft.system).disabled(preview)
+                Toggle(tr("附上 macOS 版本"),isOn:$draft.system).disabled(preview)
                 Spacer()
                 Text("\(draft.content.count) / 5000").foregroundStyle(draft.content.count>5000 ? Color.orange:Color.secondary)
-                Button(preview ? "返回编辑":"预览"){preview.toggle()}.buttonStyle(.link)
+                Button(preview ? tr("返回编辑"):tr("预览")){preview.toggle()}.buttonStyle(.link)
             }
-            Text("文件只含反馈内容、类型和版本信息。不会自动发送，也不包含搜索记录或 AI 报告。")
+            Text(tr("文件只含反馈内容、类型和版本信息。不会自动发送，也不包含搜索记录或 AI 报告。"))
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
             if !note.isEmpty {Text(note).foregroundStyle(teal)}
             Divider()
             HStack {
-                Button("关闭"){dismiss()}.keyboardShortcut(.cancelAction)
+                Button(tr("关闭")){dismiss()}.keyboardShortcut(.cancelAction)
                 Spacer()
-                if let url {Link("打开反馈页面",destination:url)}
+                if let url {Link(tr("打开反馈页面"),destination:url)}
                 Button("复制反馈"){copyURL(draft.formatted);note="已复制到剪贴板"}.disabled(!draft.valid)
-                Button("导出反馈…"){
+                Button(tr("导出反馈…")){
                     let p=NSSavePanel()
                     p.allowedContentTypes=[.plainText]
-                    p.nameFieldStringValue="雾灯查反馈-"+draft.kind+".txt"
+                    p.nameFieldStringValue=tr("普尔查反馈-")+draft.kind+".txt"
                     if p.runModal() == .OK,let file=p.url {
-                        do {try draft.formatted.write(to:file,atomically:true,encoding:.utf8);note="已导出到 "+file.lastPathComponent}
-                        catch {note="无法写入，请选择其他目录。"}
+                        do {try draft.formatted.write(to:file,atomically:true,encoding:.utf8);note=tr("已导出到 ")+file.lastPathComponent}
+                        catch {note=tr("无法写入，请选择其他目录。")}
                     }
                 }.buttonStyle(.borderedProminent).disabled(!draft.valid)
             }.controlSize(.large)

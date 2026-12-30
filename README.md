@@ -1,27 +1,22 @@
-# 普尔查 puer 0.6.1
+# 普尔查 Puer 0.6.2
 
 从零散线索中，找到值得相信的出处。
 
-[访问官网](https://puer.shengbomax.top/)　·　[下载桌面版](https://shengbomax.top/puer/)　·　[GitHub 版本与校验值](https://github.com/shengbomax/wudengcha/releases/tag/0.6.1)
+普尔查是一款 AI 辅助的公开信息检索与分析工作台。检索网页、GitHub 项目和学术文献，打开原文核对引用，再导出带来源的 Word 报告。AI 服务按需接入。
 
-普尔查可以帮你检索公开网页、开源项目和学术文献。阅读原文时，可把值得引用的段落存进本机项目，逐句核对结论，导出带来源的 Word 报告。接入自己的 AI 服务是可选操作。
+[普尔查官网](https://puer.shengbomax.top/)　·　[当前稳定版下载](https://shengbomax.top/puer/)　·　[GitHub 发行记录](https://github.com/shengbomax/wudengcha/releases)
 
-| 系统 | 官网下载 | GitHub 直下 |
-| --- | --- | --- |
-| Windows 10 / 11，x64 | [下载 Windows 版](https://shengbomax.top/puer/windows/) | [`Puer-0.6.1-Windows-x64.exe`](https://github.com/shengbomax/wudengcha/releases/download/0.6.1/Puer-0.6.1-Windows-x64.exe) |
-| Mac，Apple 芯片，macOS 14 及以上 | [下载 Mac 版](https://shengbomax.top/puer/mac/) | [`Puer-0.6.1-macOS-arm64.dmg`](https://github.com/shengbomax/wudengcha/releases/download/0.6.1/Puer-0.6.1-macOS-arm64.dmg) |
+本分支是 **0.6.2 桌面客户端源码**。Mac 覆盖 Apple 芯片与 Intel，Windows 覆盖 x64、ARM64 与 x86，Linux 提供 x64 与 ARM64 的 DEB、RPM 和 tar.xz 构建。新安装包正在做发布前检查，已发布的稳定版请以 Releases 最新版为准。
 
-**下载慢或中断时**，请打开对应的官网页面，点击「下载 Windows 版」或「下载 Mac 版」，保持页面打开。新版 Edge 和 Chrome 会在页面内重试中断的下载，并在保存前核对 SHA-256。
+**源码与构建**　[Mac 工程](普尔查.xcodeproj) · [Swift 源码](Sources/) · [Windows 和 Linux 共享客户端](Windows/) · [Linux 打包](Linux/) · [从源码构建与核验](Docs/Build.md)
 
-下载无需登录。Windows 安装包为 131,287,503 字节，Mac 安装包为 56,427,740 字节。[查看完整校验值](https://shengbomax.top/puer/files/SHA256SUMS.txt)。如果文件大小或校验值不一致，请停止安装并重新下载。
-
-Mac 版使用本机临时签名，未经 Apple 公证。Windows 版未做代码签名。如果系统拦截，请先核对来源，保留系统安全防护。已安装桌面版的用户可以保存工作后在应用内检查更新，旧版会自动选择对应的兼容附件。
+仓库展示桌面用户端、测试和构建说明。账号后台与运维服务独立部署。开发构建默认使用离线账号示例，可直接体验访客检索。正式客户端可使用邮箱登录。仓库地址保留原名称，以便旧版继续检查更新。
 
 ## 登录与访客
 
 - **只想先搜一搜**　选择「以访客身份使用」，可以检索公开关键词、预览结果。查询电话号段、查看 IP、保存项目和导出报告等操作需要登录。
 - **创建账号**　点「注册账号」，使用自己控制的邮箱，为普尔查设置独立密码，在本次注册窗口输入最新邮件里的 6 位数字。重新获取后请展开最新邮件，先前的验证码不能用于新请求。
-- **换电脑登录**　Mac 和 Windows 共用同一账号。登录状态保存在这台电脑。退出登录、卸载、重置密码或撤销设备后需要重新登录。使用共用电脑时，请在离开前主动退出。
+- **换电脑登录**　Mac、Windows 和 Linux 可登录同一个账号。本机项目按账号分开保存，换电脑请先导出。Linux 需要已解锁的系统密钥环才能持久保存登录。退出登录、卸载、重置密码或撤销设备后需要重新登录。使用共用电脑时，请在离开前主动退出。
 - **切换语言**　在登录页或工作台选择 English 或中文。已打开的原网页、用户输入和引用材料保留原文。
 - **迁移项目**　原有本机项目库可复制给当前账号。请确认资料属于自己，按提示操作，原件保留。项目、摘录、导出文件及订阅保持在各自电脑，换机前请自行备份。
 
@@ -88,10 +83,11 @@ Mac 版使用本机临时签名，未经 Apple 公证。Windows 版未做代码�
 
 ## 第一次使用
 
-- **Mac** 需要 Apple 芯片与 macOS 14 或更高版本。打开 DMG，将「普尔查」拖到「应用程序」再启动。
-- **Windows** 面向 Windows 10 / 11 x64。运行 EXE 按向导安装，在开始菜单打开「普尔查」。本版没有 Windows 代码签名证书，系统可能显示未知发布者提示，请核对来源及校验值。
+- **Mac** 使用 macOS 14 或更高版本，Intel 和 Apple 芯片共用同一个安装包。打开 DMG，将「普尔查」拖到「应用程序」再启动。
+- **Windows** 在「设置 → 系统 → 关于」查看系统类型，选择 x64、ARM64 或 32 位 x86。运行 EXE 按向导安装，在开始菜单打开「普尔查」。本版没有 Windows 代码签名证书，系统可能显示未知发布者提示，请核对来源及校验值。
+- **Linux** 运行 `uname -m`，x86_64 选 x64，aarch64 选 ARM64。Ubuntu 或 Debian 选 DEB，Fedora 选 RPM，便携版需要可用的用户命名空间。
 - 已安装桌面版的用户可点「检查更新」。建议先导出项目备份。请使用新版打开包含 Crossref 记录的项目。
-- 登录进入工作台后，可按需接入 AI。文中图片为 Mac 版操作示例，两个平台的操作有少量差别。
+- 登录进入工作台后，可按需接入 AI。文中图片为 Mac 版操作示例，不同系统的操作有少量差别。
 
 **Mac 版使用本机临时签名，未经过 Apple 公证。** 从网上下载时，macOS 可能阻止打开。请先核对下载来源和 SHA-256。参阅 [Apple 的 Mac 应用安全说明](https://support.apple.com/zh-cn/102445)。
 
@@ -131,11 +127,11 @@ Mac 版使用本机临时签名，未经 Apple 公证。Windows 版未做代码�
 
 ## 接入云端 AI
 
-点击顶部「接入 AI」或按 ⌘,（Windows 用 Ctrl+,）。按照所选服务的指引在官方工具中授权，或在官方平台取得 API 密钥及模型 ID。安装了聊天客户端不一定代表配套工具已经登录。客户端订阅与 API 用量可能分开计费。
+点击顶部「接入 AI」或按 ⌘,（Windows 与 Linux 用 Ctrl+,）。按照所选服务的指引在官方工具中授权，或在官方平台取得 API 密钥及模型 ID。安装了聊天客户端不一定代表配套工具已经登录。客户端订阅与 API 用量可能分开计费。
 
 **DeepSeek Harness** 直接打开官方客户端，在模型设置中配置云端服务并按提示授权，再回来点「验证并连接」。普尔查先检查 [headless 支持](https://github.com/deepseek-ai/deepseek-harness/tree/master/packages/bundle/headless)，不需要复制命令到终端。Windows 会检测标准目录里的官方客户端。若独立调用没有可用模型，请切换到 DeepSeek API。
 
-两个平台都支持以下五家云端 API 和自定义兼容接口。Mac 和 Windows 均支持 Antigravity CLI 和 DeepSeek Harness。Mac 还可选 Codex、Qwen Code 和快捷指令。
+三个系统都支持以下五家云端 API 和自定义兼容接口。Mac 和 Windows 支持 Antigravity CLI 和 DeepSeek Harness。Linux 可使用云端 API，也可连接应用能识别的 Antigravity CLI 可执行文件。Mac 还可选 Codex、Qwen Code 和快捷指令。
 
 **接入 Gemini**　选择「Gemini」下的「Antigravity CLI」。首次使用先按 [Google 官方说明](https://antigravity.google/docs/cli/) 安装命令行工具，在 Mac 终端或 Windows PowerShell 执行 `agy login`。已登录可直接点「验证并连接」。普尔查使用该工具当前选择的模型和账号，每次通过标准输入发起独立请求。请留意模型、用量与工具的会话保留设置。Mac 上原有的 Gemini CLI 选项会自动迁移，需重新验证。Windows 检测官方默认安装位置 `%LOCALAPPDATA%\agy\bin\agy.exe`。如当前系统不支持工具的受限模式，或使用 Google AI Studio 密钥，请选「Gemini API」。
 
@@ -163,13 +159,13 @@ Mac 版使用本机临时签名，未经 Apple 公证。Windows 版未做代码�
 - 勾选的搜索服务会收到检索词。预览原页会访问目标网站和网页依赖的服务，可能留下网络记录。直接输入的公开 HTTPS 网址不会作为查询或报告材料。
 - 在「检索与隐私」中可按需连接自己的 [Khoj](https://github.com/khoj-ai/khoj) 知识库和 [Monica](https://github.com/monicahq/monica) 联系人服务。启用的私人服务会收到关键词与关联词。返回的私人资料、导入的报告和清单不交给 AI。
 - 应用会遮盖部分常见敏感内容。可选连接 [Presidio](https://github.com/data-privacy-stack/presidio) 分析服务进一步处理公开标题和摘要。启用后如脱敏失败，将停止该次 AI 分析。任何规则都有遗漏的可能，请在发送前复核。不要在检索词、模型 ID、网址和辅助说明中填写密钥。
-- Windows 可导入公开 HTTPS 链接、CSV 和 TXT。Mac 还支持导入 Sherlock、Maigret、DetectDee 报告和 HTML 书签。应用在本机识别网址、合并来源并保留核对标记。用 ⌘S 或 Ctrl+S 保存完整 CSV，文件未加密，请妥善保管。仅处理本人或有权使用的资料。
-- 使用「检查更新」时，客户端会访问 GitHub。发现更高的稳定版本后可下载匹配系统的安装包，核对大小和 SHA-256，经确认再安装。Mac 还会检查签名、备份旧版，并支持本地应用更新。没有更新入口的早期版本请从官网下载最新版。
+- Windows 和 Linux 可导入公开 HTTPS 链接、CSV 和 TXT。Mac 还支持导入 Sherlock、Maigret、DetectDee 报告和 HTML 书签。应用在本机识别网址、合并来源并保留核对标记。用 ⌘S 或 Ctrl+S 保存完整 CSV，文件未加密，请妥善保管。仅处理本人或有权使用的资料。
+- 使用「检查更新」时，客户端会访问 GitHub。发现更高的稳定版本后，应用会按系统和架构核对安装包、大小和 SHA-256。Linux 请按原有格式手动安装。Mac 还会检查签名、备份旧版，并支持本地应用更新。没有更新入口的早期版本请从官网下载最新版。
 - 「意见反馈」可导出 TXT，不会自动发送搜索记录或报告。详见[发布与验证说明](Docs/Build.md)。
 
 ## 快捷键
 
-Windows 支持 Ctrl+L 聚焦，Ctrl+, 接入 AI，Ctrl+S 保存清单，Ctrl+U 检查更新。以下是 Mac 快捷键。
+Windows 与 Linux 支持 Ctrl+L 聚焦，Ctrl+, 接入 AI，Ctrl+S 保存清单，Ctrl+U 检查更新。以下是 Mac 快捷键。
 
 | 操作 | 快捷键 |
 | --- | --- |

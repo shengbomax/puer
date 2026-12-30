@@ -132,7 +132,7 @@ private struct BriefEditor:NSViewRepresentable {
         let style=NSMutableParagraphStyle()
         style.lineSpacing=4
         editor.defaultParagraphStyle=style
-        editor.setAccessibilityLabel("AI 辅助搜索，选填。输入已知细节、检索方向或需要排除的内容")
+        editor.setAccessibilityLabel(tr("AI 辅助搜索，选填。输入已知细节、检索方向或需要排除的内容"))
         editor.delegate=context.coordinator
         editor.gainedFocus={ [weak handler=context.coordinator] in handler?.parent.focused=true }
         editor.lostFocus={ [weak handler=context.coordinator] in handler?.parent.focused=false }
@@ -162,6 +162,7 @@ private struct BriefEditor:NSViewRepresentable {
 }
 
 struct DirectionEditor:View {
+    @ObservedObject private var interfaceLanguage=AppLanguage.current
     @ObservedObject var model:SearchModel
     var compact=false
     let request:Int
@@ -173,20 +174,20 @@ struct DirectionEditor:View {
         VStack(alignment:.leading,spacing:compact ? 6:10) {
             HStack(spacing:8) {
                 Image(systemName:"sparkles").font(.system(size:14,weight:.medium)).foregroundStyle(DetectiveTheme.brass)
-                Text("AI 辅助搜索").font(.system(size:14,weight:.semibold)).foregroundStyle(DetectiveTheme.paper)
-                Text("选填").font(.callout).foregroundStyle(DetectiveTheme.mist.opacity(0.8))
+                Text(tr("AI 辅助搜索")).font(.system(size:14,weight:.semibold)).foregroundStyle(DetectiveTheme.paper)
+                Text(tr("选填")).font(.callout).foregroundStyle(DetectiveTheme.mist.opacity(0.8))
                 Spacer()
                 if !model.direction.isEmpty {
                     Text("\(model.direction.count) / 1000").monospacedDigit().font(.caption)
                         .foregroundStyle(model.validDirection ? DetectiveTheme.mist:Color.orange)
-                    Button("清空"){model.direction=""}.buttonStyle(.plain).font(.callout)
+                    Button(tr("清空")){model.direction=""}.buttonStyle(.plain).font(.callout)
                 }
             }
             BriefEditor(text:$model.direction,focused:$focused,request:request,send:send,previous:previous)
                 .frame(height:compact ? 43:62)
                 .overlay(alignment:.topLeading) {
                     if model.direction.isEmpty {
-                        Text("写下已知细节或想查的方向，例如「优先找官方组织和源码，排除入门教程」。")
+                        Text(tr("写下已知细节或想查的方向，例如「优先找官方组织和源码，排除入门教程」。"))
                             .font(.system(size:14)).lineSpacing(4).foregroundStyle(DetectiveTheme.mist.opacity(0.84))
                             .allowsHitTesting(false).accessibilityHidden(true)
                     }
@@ -195,18 +196,18 @@ struct DirectionEditor:View {
                 Button {model.showClues.toggle()} label:{
                     HStack(spacing:5) {
                         Image(systemName:model.showClues ? "chevron.up":"chevron.down").font(.caption.bold())
-                        Text(model.details.count>0 ? "本机线索 \(model.details.count)" : "电话、地区等")
+                        Text(model.details.count>0 ? localized("本机线索 \(model.details.count)","\(model.details.count) local clues") : tr("地区、机构等"))
                     }.padding(.vertical,4)
                 }.buttonStyle(.plain).foregroundStyle(DetectiveTheme.brass)
-                    .help("展开或收起仅在本机使用的辅助线索")
+                    .help(tr("展开或收起仅在本机使用的辅助线索"))
                 Divider().frame(height:12)
-                Label("直接搜索时，说明仅在本机筛选",systemImage:"lock")
+                Label(tr("直接搜索时，说明仅在本机筛选"),systemImage:"lock")
                     .font(.callout).foregroundStyle(DetectiveTheme.mist)
                 Spacer(minLength:4)
-                if focused {Text("⇧↩ 换行").font(.caption).foregroundStyle(DetectiveTheme.mist)}
+                if focused {Text(tr("⇧↩ 换行")).font(.caption).foregroundStyle(DetectiveTheme.mist)}
                 Button(action:refine) {
                     HStack(spacing:6) {
-                        Text(model.focus.fromAI && !model.edited ? "查看检索方案" : "AI 提炼")
+                        Text(model.focus.fromAI && !model.edited ? tr("查看检索方案") : tr("AI 提炼"))
                         Image(systemName:"arrow.up.right").font(.system(size:10,weight:.bold))
                     }.font(.system(size:13,weight:.medium))
                         .foregroundStyle(DetectiveTheme.brass)
@@ -214,7 +215,7 @@ struct DirectionEditor:View {
                         .background(DetectiveTheme.brass.opacity(0.1),in:RoundedRectangle(cornerRadius:6))
                         .overlay(RoundedRectangle(cornerRadius:6).stroke(DetectiveTheme.brass.opacity(0.32)))
                 }.buttonStyle(.plain).disabled(!model.guided || !model.valid || model.engines.isEmpty || model.running)
-                    .help("填写关键词和方向后，可交给已连接的云端 AI 提炼检索词。发送前可以核对内容。")
+                    .help(tr("填写关键词和方向后，可交给已连接的云端 AI 提炼检索词。发送前可以核对内容。"))
             }
             if model.showClues {
                 Divider()

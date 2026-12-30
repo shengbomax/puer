@@ -111,7 +111,7 @@ final class ResearchRuntime {
     init(url:URL=ResearchStore.location) throws {
         guard let js=JSContext() else {throw AIError("无法启动工作台。")}
         context=js
-        for name in ["ResearchCore","ResearchScholar","ResearchDiagnostic","ResearchWord","ResearchDesk"]{
+        for name in ["ResearchCore","ResearchScholar","ResearchDiagnostic","ResearchPersonal","ResearchWord","ResearchDesk"]{
             js.evaluateScript(try Self.script(name))
             guard js.exception==nil else {throw AIError("工作台脚本载入失败。")}
         }
@@ -128,7 +128,13 @@ final class ResearchRuntime {
         guard let fn=js.evaluateScript(body),fn.isObject,js.exception==nil else{throw AIError("项目服务启动失败。")}
         handler=fn
     }
+    private var phoneLoaded=false
     @discardableResult func call(_ op:String,_ data:[String:Any]=[:])throws->Any {
+        if op=="personalPhone",!phoneLoaded {
+            context.evaluateScript(try Self.script("ResearchPhoneData"))
+            guard context.exception==nil else{context.exception=nil;throw AIError("无法读取本机电话号段数据。")}
+            phoneLoaded=true
+        }
         let input=try Self.encode(["op":op,"data":data])
         guard let value=handler.call(withArguments:[input])?.toString(),context.exception==nil,
               let reply=try JSONSerialization.jsonObject(with:Data(value.utf8)) as? [String:Any] else{

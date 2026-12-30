@@ -1,0 +1,268 @@
+普尔查账号|Puer account
+正在打开普尔查…|Opening Puer…
+普尔查|Puer
+从零散线索中，|Follow the clues.
+找到值得相信的出处。|Find sources you can trust.
+本机测试版|Local test
+登录普尔查|Sign in to Puer
+使用邮箱和密码，继续你的研究。|Enter your email and password to continue.
+邮箱地址|Email address
+密码|Password
+请输入密码|Enter your password
+忘记密码？|Forgot password?
+登录|Sign in
+还没有账号？|New to Puer?
+注册账号|Create account
+以访客身份使用|Continue as guest
+返回访客工作台|Return to guest search
+本机会保持登录。访客仅可检索公开关键词，不能查询电话和 IP。|You’ll stay signed in on this device. Guests can search public keywords only. Phone and IP checks require sign-in.
+返回登录|Back to sign in
+注册普尔查账号|Create your account
+验证码会出现在下方。请设置测试专用密码。|Your code will appear below. Use a test-only password.
+邮箱验证码|Verification code
+6 位数字|6 digits
+重新获取|Resend code
+获取验证码|Get code
+本机收件箱已收到验证码，10 分钟内有效。|Your local code is ready. It expires in 10 minutes.
+一键填入|Fill code
+设置密码|Create a password
+请输入测试专用密码|Enter a test-only password
+15 至 128 个字符，可以是一句话。|Use 15–128 characters. A passphrase works well.
+确认密码|Confirm password
+再次输入密码|Repeat your password
+注册并登录|Create account and sign in
+仅模拟邮箱验证。注册后将在此 Mac 保持登录。|Email verification is simulated. You’ll stay signed in on this device.
+没有恢复码时，仍可用访客模式检索公开关键词。|Without a recovery code you can still use guest search.
+重设密码|Reset password
+使用在「账号与安全」中生成的一次性恢复码。|Use the one-time recovery code from Account security.
+一次性恢复码|Recovery code
+粘贴已保存的恢复码|Paste your saved recovery code
+显示{{1}}|Show {{1}}
+隐藏{{1}}|Hide {{1}}
+显示密码|Show password
+隐藏密码|Hide password
+显示设置密码|Show new password
+显示确认密码|Show password confirmation
+显示一次性恢复码|Show recovery code
+显示当前密码|Show current password
+尚无记录|No activity
+我的订阅|Subscriptions
+提醒收件箱|Inbox
+账号与安全|Account security
+账号中心|Account
+返回检索|Back to search
+退出登录|Sign out
+退出当前账号？|Sign out of this account?
+已保存的项目留在此账号的独立目录中。临时检索、未保存的清单和 AI 连接会关闭。|Saved projects stay in this account’s folder. Temporary searches, unsaved lists and AI connections will close.
+登录凭据|Sign-in details
+本机测试账号|Local test account
+本机模拟验证。重新打开应用会保持登录。共用 Mac 时请主动退出登录。|Verification is simulated. Reopening Puer keeps you signed in. Sign out before sharing this Mac.
+查询备案|Lookup log
+经你确认后，负责人可在本机按账号查看电话和 IP 查询时间、类型、脱敏值及完成状态。备案不含完整号码、完整 IP 和报告，注销账号时一并移除。|With your consent, the owner can review the time, type, masked value and status of your phone and IP checks on this Mac. Full numbers, IPs and reports are excluded. Deleting your account also removes these records.
+登录密码|Password
+更改后，其他设备会退出，旧恢复码也会失效。|Changing it signs out other devices and invalidates your recovery code.
+修改密码|Change password
+已生成。重新生成会立即停用旧码。|A code is available. Creating a new one immediately invalidates it.
+建议立即生成并自行妥善保存。忘记密码时可用于重设。|Create and store a code now so you can reset a forgotten password.
+重新生成|Replace code
+生成恢复码|Create code
+已登录的设备|Signed-in devices
+Mac · 当前设备|Mac · This device
+Windows · 当前设备|Windows · This device
+Linux · 当前设备|Linux · This device
+撤销登录|Revoke
+登录于 {{1}}　最近活动 {{2}}|Signed in {{1}}   ·   Last active {{2}}
+账号数据|Account data
+清除订阅与提醒|Clear subscriptions and alerts
+停止全部账号订阅，保留本机研究项目。|Stop all account subscriptions and keep local projects.
+清除记录|Clear
+注销测试账号|Delete test account
+永久移除这个账号和订阅，无法通过重新注册找回原项目。请先导出。|Permanently delete the account and subscriptions. Export projects first. A new account cannot reopen them.
+注销账号|Delete account
+永久注销这个账号？|Permanently delete this account?
+将移除 {{1}} 的登录信息、订阅、提醒、查询备案和所有设备会话。已保存的本机项目文件保留，但重新注册无法打开它们。|This removes credentials, subscriptions, alerts, lookup logs and sessions for {{1}}. Project files stay on disk but a new account cannot open them.
+该账号的电话和 IP 查询备案也将永久移除。|All phone and IP lookup records for this account will also be permanently removed.
+请先导出需要保留的项目。此操作无法撤销。|Export any projects you need first. This cannot be undone.
+我已备份需要的项目，确认注销。|I have backed up the projects I need and want to delete this account.
+确认注销|Confirm deletion
+当前密码|Current password
+请输入当前密码|Enter your current password
+生成一次性恢复码|Create a recovery code
+恢复码可以重设密码。生成后仅显示一次，以前的恢复码立即失效。|This code can reset your password. It is shown once. Older codes immediately expire.
+请保存这份恢复码|Save this recovery code
+请保存到你信任的密码管理器。关闭后无法再次查看，请勿发送给他人。|Save it in a trusted password manager. You cannot view it after closing this window. Keep it private.
+修改登录密码|Change password
+修改后，其他设备会退出，原有恢复码会失效。|Other devices will be signed out and your recovery code will expire.
+保存新密码|Save password
+撤销这台设备的登录？|Sign out this device?
+该设备需重新登录才能使用账号服务。已保存的本机文件不受影响。|The device will need to sign in again. Local files are unaffected.
+确认撤销|Revoke session
+清除全部订阅和提醒？|Clear all subscriptions and alerts?
+所有账号订阅都将停止，同时移除提醒和摘要。本机项目会保留。|All subscriptions will stop. Alerts and digests will be removed. Local projects will be kept.
+确认清除|Confirm
+取消这条订阅？|Cancel this subscription?
+停止检查 {{1}}，同时移除这条订阅的提醒。本机项目和复核记录会保留。|Stop checking {{1}} and remove its alerts. Local projects and reviews will be kept.
+确认取消|Unsubscribe
+取消|Cancel
+关闭|Close
+完成|Done
+订阅项目的正式版本|Follow project releases
+选择一个公开 GitHub 仓库。先记下当前版本，发布新版本或修改旧版说明时，再把变化放进收件箱。|Choose a public GitHub repository. Puer records its current release and alerts you to new versions and edited release notes.
+添加订阅|Subscribe
+试用离线示例|Try offline demo
+每个账号最多 3 个仓库。关闭应用后暂停检查，下次打开时补查。|Up to three repositories per account. Checks pause while Puer is closed and resume when you reopen it.
+添加仓库订阅|Subscribe to a repository
+选择正式版本来源|Select a release source
+演示仓库 · 完全离线|Demo repository · Offline
+账号服务记录账号标识、仓库名、检查时间、版本标识和提醒。首次检查成功时，本机会另存公开说明片段供复核。项目正文、摘录和 AI 密钥留在工作台。|The account service stores account and release IDs, repository name, check times and alerts. After the first successful check, this Mac keeps excerpts of public notes for review. Project content and AI keys stay in the workspace.
+同意记录当前状态，并在本机服务运行时每天检查一次。|Save a baseline and check daily while Puer is running.
+确认订阅|Subscribe
+使用虚构的发布记录，先建立基线，再模拟发布新版本和修改旧版说明。|The offline demo creates a baseline, then simulates a release and an edit to an earlier version.
+只向 api.github.com 查询 {{1}} 的最近 100 条发布记录，忽略草稿和预发布版本。GitHub 可见请求的网络出口。|Request the latest 100 releases of {{1}} from api.github.com. Drafts and prereleases are excluded. GitHub can see your public IP.
+已订阅 {{1}} / {{2}}　每天检查一次|{{1}} / {{2}} subscriptions   ·   Daily checks
+刷新|Refresh
+演示仓库|Demo repository
+离线示例　最新版本 {{1}}　上次检查 {{2}}|Offline demo   ·   Latest {{1}}   ·   Checked {{2}}
+GitHub　最新版本 {{1}}　上次检查 {{2}}|GitHub   ·   Latest {{1}}   ·   Checked {{2}}
+下次检查　{{1}}　上次成功 {{2}}|Next check {{1}}   ·   Last success {{2}}
+下次检查　{{1}}|Next check {{1}}
+上次检查 {{1}}|Last check {{1}}
+尚未检查|Not checked
+模拟发布 v1.1|Simulate v1.1
+模拟改写 v1.0|Edit v1.0 notes
+到项目复核|Review in project
+立即检查|Check now
+暂停|Pause
+恢复检查|Resume
+取消订阅|Unsubscribe
+关闭应用后暂停检查，重开时补查。提醒仅在本机收件箱显示。|Checks resume when you reopen Puer. Alerts appear in your local inbox.
+还没有变更提醒|No alerts yet
+第一次检查只记录当前版本。出现新的正式版本，或发布说明被修改后，你会在这里看到差异。|The first check records a baseline. Changes to releases and release notes will appear here.
+查看订阅|View subscriptions
+未读 {{1}} 条　最近 {{2}} 条记录|{{1}} unread   ·   Last {{2}} entries
+全部已读|Mark all as read
+发现新版本　{{1}}|New release   {{1}}
+版本说明已修改　{{1}}|Release notes edited   {{1}}
+演示仓库　新增版本不影响已引用的旧版。|Demo repository   ·   Existing citations are unaffected.
+演示仓库　请回到项目查看原句是否发生变化。|Demo repository   ·   Review the original text in the project.
+{{1}}　新增版本不影响已引用的旧版。|{{1}}   ·   Earlier citations are unaffected.
+{{1}}　请回到项目查看原句是否发生变化。|{{1}}   ·   Review the original text in the project.
+标为已读|Mark as read
+已读|Read
+每日摘要|Daily digest
+每天按北京时间汇总一次。测试版不会发送真实邮件。|Summarized once daily in Beijing time. This test build sends no real email.
+在本机核对原文|Review original text
+第一次打开会新建一个演示项目，里面有 v1.0 的原摘录和示例结论。可以在「订阅」查看差异，去「结论」核对影响。|The first review creates a demo project with a v1.0 excerpt and sample claim. See differences under Subscriptions and review their impact under Claims.
+获取公开版本说明，在已关联的本机项目里比对原文。首次复核会优先关联当前已保存项目里的同一仓库，否则新建复核项目。|Compare public release notes in a linked project. Puer links the same repository in your saved project when possible, or creates a review project.
+只更新本机项目，不会上传摘录或结论。切换项目时会保留已保存的内容。|Only local projects are updated. Excerpts and claims stay on this Mac. Saved changes are kept when you switch projects.
+打开复核项目|Open project
+操作未完成，请重试。|This operation did not finish. Try again.
+本机账号服务连接失败。请重试，也可以仅在本机使用。|The local account service is unavailable. Retry or continue as a guest.
+正在处理，请稍候…|Working…
+请输入完整的邮箱地址。|Enter a valid email address.
+密码长度应为 15 至 128 个字符。|Use 15–128 characters.
+两次密码不一致。|The passwords do not match.
+请输入密码。|Enter your password.
+请填写本机收件箱中的 6 位验证码。|Enter the six-digit code from the local inbox.
+请填入你保存的恢复码。|Enter your saved recovery code.
+密码已重设，其他设备已退出。请用新密码登录。|Password reset. Other devices were signed out. Use your new password to sign in.
+请阅读并勾选确认项。|Read and check the confirmation box.
+请输入当前密码。|Enter your current password.
+密码已修改，其他设备已退出。|Password changed. Other devices are signed out.
+已撤销登录。|Session revoked.
+已添加订阅。|Subscription added.
+已取消订阅。|Subscription cancelled.
+订阅和提醒已清除。|Subscriptions and alerts cleared.
+暂时无法打开账号服务|Account service unavailable
+已保存的项目会保留。可以稍后重试。|Your saved projects are safe. Try again later.
+重新连接|Reconnect
+返回工作台|Back to workspace
+邮箱或密码不正确，请重新输入。|Incorrect email or password. Try again.
+验证码有误或已失效，请核对后重试。|The code is incorrect or expired. Try again.
+登录已失效，请重新登录。|Your session has ended. Sign in again.
+请使用 15 至 128 个字符，可以是容易记住的一句话。|Use 15–128 characters. Try a memorable passphrase.
+这个密码太容易猜到，请换一句更长的话。|This password is too easy to guess. Try a longer passphrase.
+操作过于频繁，请稍后再试。|Too many attempts. Try again later.
+正在验证其他登录，请稍后再试。|Another sign-in is being verified. Try again soon.
+这个邮箱已在本机注册，请直接登录。|This email is already registered on this Mac. Sign in instead.
+验证码未送达，请重试。|The code could not be delivered. Try again.
+邮箱或恢复码不正确，或恢复码已使用。|Invalid email or recovery code, or the code was already used.
+这台设备已经退出或不可用。|That device is already signed out or unavailable.
+当前密码不正确。|The current password is incorrect.
+新密码需要和当前密码不同。|Choose a password different from your current one.
+密码已变更，请重新登录。|Your password has changed. Sign in again.
+请先确认注销范围。|Confirm what will be removed before deleting this account.
+请先获取当前邮箱的验证码。|Request a code for this email first.
+请先退出当前账号。|Sign out of the current account first.
+本机账号服务暂时不可用。可重试或仅在本机使用。|Account service unavailable. Retry or continue as a guest.
+本机账号服务暂时不可用。请重试或仅在本机使用。|Account service unavailable. Retry or continue as a guest.
+未能退出登录，请检查本机存储后重试。|Could not sign out. Check local storage and try again.
+账号已停用，请联系负责人。|This account is suspended. Contact the owner.
+负责人已暂停本机注册，已注册的账号仍可登录。|Registration is paused. Existing accounts can still sign in.
+每个账号最多试用 3 个仓库，请先取消一条订阅。|You can follow up to three repositories. Cancel a subscription first.
+请选择开放试用的仓库并确认订阅范围。|Choose a supported repository and confirm the subscription.
+已订阅该仓库，请管理已有订阅。|You already follow this repository. Manage your existing subscription.
+每个账号最多保存 3 个仓库。|The limit is three repositories per account.
+这条订阅不存在或已取消。|This subscription is no longer available.
+请先恢复订阅。|Resume the subscription first.
+演示已完成，可取消后重新订阅。|The demo is complete. Unsubscribe and add it again to restart.
+订阅已变化，请刷新。|Subscription changed. Refresh and try again.
+暂时无法读取版本说明，请稍后重试。|Release notes are unavailable. Retry later.
+发现 {{1}} 项变化|{{1}} changes detected
+发现新版本|New release
+版本说明已修改|Release notes edited
+已恢复|Resumed
+已放入本机收件箱|Delivered to your local inbox
+{{1}}　已放入本机收件箱|{{1}}   ·   Delivered to your local inbox
+已暂停|Paused
+已记录初始版本|Baseline saved
+正在记录初始版本|Saving baseline
+没有变化|No changes
+GitHub 暂时限流|GitHub rate limit
+仓库暂时不可用|Repository unavailable
+发布记录格式异常|Invalid release data
+请求超时|Request timed out
+连接未完成|Connection failed
+负责人已暂停|Paused by owner
+已恢复，等待检查|Resumed, awaiting check
+云端账号|Cloud account
+云端账号　0.6.2|Cloud account  ·  0.6.2
+云端账号服务暂不可用，请检查网络后重试。|Can’t reach the account service. Check your connection and try again.
+请输入新密码|Enter a new password
+向注册邮箱发送验证码，设置新密码。|Get a code at your registered email address and choose a new password.
+先设置密码，再到邮箱查收验证码。|Choose a password, then check your email for a code.
+请查收验证邮件，验证码 10 分钟内有效。|Check your email. The code expires in 10 minutes.
+发送邮箱验证码|Email me a code
+修改密码后，其他设备需要重新登录。|After resetting your password, sign in again on your other devices.
+邮箱和登录设备存于云端。电话及 IP 查询另行征求同意。项目保存在本机。|Email and sessions are stored in the cloud. Phone and IP checks require separate consent. Projects stay on this device.
+请填写邮箱中的 6 位验证码。|Enter the six-digit code sent to your email.
+订阅、版本摘要和提醒仅保存在这台电脑。第一次成功检查后，本机会保留公开说明片段，供你核对。|Subscriptions, release summaries and alerts stay on this device. After the first check, Puer saves public release excerpts here for review.
+每天按北京时间汇总一次，提醒保存在本机收件箱。|Alerts are grouped daily in Beijing time and saved to the local inbox.
+邮箱已验证|Verified email
+可以用同一邮箱在 Mac、Windows 和 Linux 登录。共用电脑时请主动退出登录。|Sign in with the same email on Mac, Windows and Linux. Sign out before sharing this device.
+经你同意后，负责人可在云端按账号查看时间、类型、已遮挡的号码或 IP 及状态。备案不含完整号码、完整 IP 或报告，注销时一并移除。|With consent, the owner can review time, type, masked phone or IP, and status by account in the cloud. Full values and reports are excluded. Records are removed when you delete your account.
+更改后，其他设备需要重新登录。|Changing your password signs out other devices.
+修改后，其他设备需要重新登录。|Sign in again on your other devices after changing it.
+删除云端账号、设备登录和脱敏备案。项目仍在本地，注销前请先导出。|Delete your account, device sessions, and masked records. Export local projects first.
+将移除 {{1}} 的云端账号、所有设备登录、脱敏备案和本机订阅。已保存的本机项目文件保留，但重新注册无法打开它们。|Delete the cloud account for {{1}}, all sessions, masked records and local subscriptions. Files stay here and will be inaccessible to a new account.
+暂未开放新注册。已有账号可直接登录。|Registration is closed. Existing users can still sign in.
+此账号受保护，无法执行该操作。|This account is protected.
+记录已变化或输入无效，请刷新后重试。|The record changed or the input is invalid. Refresh and try again.
+请求过于频繁，请稍后再试。|Too many requests. Try again later.
+邮箱或密码不正确，或邮箱尚未验证。|Check your email and password. Your address must be verified.
+验证码错误或已过期，请检查邮箱或重新获取。|Invalid or expired code. Check your email or request a new code.
+无法完成注册。请检查邮箱、密码或尝试登录。|Could not register. Check the email and password or try signing in.
+密码未更新，请使用不同的新密码后重试。|Password unchanged. Try a different password.
+账号身份无法确认。|Could not verify your account.
+无法安全保存登录状态，请检查系统凭据存储。|Could not save your session. Check the system credential store.
+密码已更改，请重新获取验证码。|Your password changed. Request another code.
+当前服务未要求邮箱验证，已停止注册。|Email verification is unavailable. Registration paused.
+无法读取设备清单。|Cannot load devices.
+无效设备。|Invalid device.
+请确认注销。|Confirm account deletion.
+无法注销，请稍后重试。|Unable to delete the account. Try again later.
+15 至 64 位，含大小写英文字母、数字和符号。|Use 15–64 characters with upper and lowercase letters, numbers and symbols.
+请用 15 至 64 位大小写英文字母、数字和符号组合，不含空格。|Use 15–64 characters with upper and lowercase letters, numbers and symbols, without spaces.
+邮件暂时无法发送，请检查邮箱或稍后重试。|Email could not be sent. Check the address or try again later.
+此邮箱已注册，请直接登录或重设密码。|This email is already registered. Sign in or reset the password.
+需要进行安全验证，请稍后再试。|A security check is required. Try again in a moment.

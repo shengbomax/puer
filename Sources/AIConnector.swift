@@ -161,7 +161,7 @@ struct AIConnection: Codable, Equatable {
     }
     static let key="wudengcha.cloud.connection.v1"
     static func current() -> AIConnection {
-        if let data=UserDefaults.standard.data(forKey:key),let item=try? JSONDecoder().decode(Self.self,from:data) {
+        if !AccountBuild.active,let data=UserDefaults.standard.data(forKey:key),let item=try? JSONDecoder().decode(Self.self,from:data) {
             return item
         }
         var item=AIConnection()
@@ -176,7 +176,7 @@ struct AIConnection: Codable, Equatable {
         return saved
     }
     func remember() {
-        guard ready else {return}
+        guard ready,!AccountBuild.active else {return}
         if let data=try? JSONEncoder().encode(normalized) { UserDefaults.standard.set(data,forKey:Self.key) }
     }
 }

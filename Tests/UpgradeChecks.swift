@@ -19,7 +19,7 @@ func checkUpgradePaths() async {
     }
     print("OK DeepSeek desktop route, isolated capability probe contract and simulated verification")
     let digest="ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
-    let name="Wudengcha-0.10-macOS-arm64.dmg"
+    let name="Puer-0.10-macOS-universal.dmg"
     let url="https://github.com/shengbomax/wudengcha/releases/download/0.10/"+name
     func sample(tag:String="0.10",address:String=url,hash:String=digest,size:Int=3,
                 draft:Bool=false,preview:Bool=false,count:Int=1)->PublishedUpdate? {
@@ -42,7 +42,7 @@ func checkUpgradePaths() async {
     precondition(sample(hash:"")==nil && sample(size:-1)==nil && sample(size:Int.max)==nil)
     precondition(sample(preview:true)==nil && sample(draft:true)==nil && sample(count:0)==nil && sample(count:2)==nil)
     for address in [url+"?x",url+"/..",url.replacingOccurrences(of:"github.com",with:"github.com.example.org"),
-                    url.replacingOccurrences(of:"shengbomax",with:"other"),url.replacingOccurrences(of:"macOS-arm64.dmg",with:"Windows-x64.exe")] {
+                    url.replacingOccurrences(of:"shengbomax",with:"other"),url.replacingOccurrences(of:"macOS-universal.dmg",with:"Windows-x64.exe")] {
         precondition(sample(address:address)==nil)
     }
     precondition(ReleaseRedirect.allowed(URL(string:"https://release-assets.githubusercontent.com/file?x=y")!))

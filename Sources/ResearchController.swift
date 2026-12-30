@@ -7,6 +7,23 @@ import UniformTypeIdentifiers
     @Published var alerts=0
     @Published var name=""
     @Published var problem=""
+    var profileLocation:URL?
+    weak var accounts:PuerAccounts?
+    private var canResearch:Bool {
+        !AccountBuild.active || (accounts?.member != nil && accounts?.research === self)
+    }
+    var accountTest:Bool {AccountBuild.active && CommandLine.arguments.contains("--verify-accounts")}
+    var hasTemporaryProject:Bool {
+        guard let info=try? runtime?.call("state") as? [String:Any] else {return false}
+        return (info["id"] as? String ?? "").isEmpty && (info["sources"] as? Int ?? 0)>0
+    }
+    func applyAccountReview(_ evidence:[String:Any]) throws {
+        guard canResearch,profileLocation != nil,model?.running != true,checker?.running != true else {
+            throw AIError("请等当前检索或订阅检查完成后再复核。")
+        }
+        try service().call("accountReview",evidence)
+        try updateInfo()
+    }
     private var runtime:ResearchRuntime?
     private var checker:ProjectChecker?
     weak var model:SearchModel?
@@ -22,8 +39,6 @@ import UniformTypeIdentifiers
     private var generationKey=""
     private var sessionClues=Set<String>()
     private var scholarTasks=[String:Task<[[String:Any]],Never>]()
-    private var exitJob:Task<String,Error>?
-    private func closeDiagnostics(){exitJob?.cancel();exitJob=nil}
     private var scholarID=""
     var scholarFixture:(([[String:String]]) async -> [[String:Any]])?
     var isQA:Bool {CommandLine.arguments.contains("--verify") || Bundle.main.bundleIdentifier=="app.wudengcha.mac.qa"}
@@ -32,15 +47,17 @@ import UniformTypeIdentifiers
         if let runtime {checker=ProjectChecker(runtime)}
     }
     private func service()throws->ResearchRuntime{
+        guard canResearch else {throw AIError("访客只能进行公开关键词检索。")}
         if let runtime{return runtime}
         let url=isQA ? FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString).appendingPathComponent("research-v3.sqlite"):ResearchStore.location
-        let fresh=try ResearchRuntime(url:url)
+        let fresh=try ResearchRuntime(url:profileLocation ?? url)
         runtime=fresh
         checker=ProjectChecker(fresh)
         return fresh
     }
     func attach(model:SearchModel,analysis:ReportSession){
         self.model=model;self.analysis=analysis
+        guard canResearch else {model.roundSink=nil;return}
         model.roundSink={ [weak self] round in
             guard let self else{return}
             do{
@@ -48,7 +65,7 @@ import UniformTypeIdentifiers
                 try service().call("record",round)
             }catch{problem=error.localizedDescription}
         }
-        if isQA || schedule != nil {return}
+        if isQA || accountTest || schedule != nil {return}
         schedule=Task { [weak self] in
             while !Task.isCancelled {
                 if let self {
@@ -93,6 +110,7 @@ import UniformTypeIdentifiers
         }catch{problem=error.localizedDescription}
     }
     func extract(_ page:PageReader,_ hit:WebHit,_ mode:String) {
+        guard canResearch else{return}
         guard model?.running != true else {problem="请等待检索完成或先停止，再提取原文。";return}
         Task{
             do{
@@ -111,7 +129,7 @@ import UniformTypeIdentifiers
         }
     }
     func dismiss(){
-        closeDiagnostics()
+        cancelPersonal(clear:true)
         stopScholar()
         stopAI()
         reader=nil;captured=nil;nav=""
@@ -122,7 +140,7 @@ import UniformTypeIdentifiers
         generation?.cancel();generation=nil
         cloud?.cancel();cloud=nil;cloudPlan=nil;generationKey=""
     }
-    func stop(){schedule?.cancel();schedule=nil;stopAI();stopScholar();closeDiagnostics()}
+    func stop(){cancelPersonal(clear:true);schedule?.cancel();schedule=nil;stopAI();stopScholar()}
     private func stopScholar(){
         scholarID=""
         for task in scholarTasks.values {task.cancel()}
@@ -172,7 +190,7 @@ import UniformTypeIdentifiers
         let word=op=="exportWord"
         let picker=NSSavePanel(),ext=word ? "docx":"json"
         picker.allowedContentTypes=[UTType(filenameExtension:ext) ?? .data]
-        picker.nameFieldStringValue="雾灯查"+(word ? "核对报告":"研究项目")+"."+ext
+        picker.nameFieldStringValue="普尔查"+(word ? "核对报告":"研究项目")+"."+ext
         picker.message=word ? "导出已核对的内容和本机来源。":"项目文件含摘录、备注、订阅和报告，请妥善保管。"
         guard await picker.begin() == .OK,let path=picker.url else{return false}
         guard path.pathExtension.lowercased()==ext else {throw AIError("请保留文件扩展名。")}
@@ -214,29 +232,183 @@ import UniformTypeIdentifiers
         guard generationKey==key,plan==analysis.config.normalized,analysis.known(plan) else{throw AIError("已取消或已切换服务。")}
         return try service.call("answer",["answer":answer,"provider":key])
     }
+    // The renderer passes a session id and choices. It cannot specify the
+    // address to look up, the AI prompt, or the document parts to write.
+    private var personalID=""
+    private var personalRun=""
+    private var addressReceipt=""
+    private var writingReceipt=""
+    func endPrivateSession() {
+        cancelPersonal(clear:true)
+        if route=="identity" {presented=false}
+    }
+    private func checkedResult(_ result:Any, sid:String, kind:String, receiptID:String)async throws->Any {
+        guard AccountBuild.active else{return result}
+        let phone=kind=="matched"
+        guard let accounts,let view=result as? [String:Any],
+              let row=view[phone ? "num":"exit"] as? [String:Any],let masked=row["masked"] as? String,
+              !receiptID.isEmpty,personalID==sid else {
+            cancelPersonal(clear:true)
+            throw AIError(AccountBuild.cloud ? "未能保存云端查询备案，请重试。":"未能保存本机查询备案，请重试。")
+        }
+        let type=phone ? "phone":(row["version"] as? Int==6 ? "ipv6":"ipv4")
+        writingReceipt=receiptID
+        defer {if writingReceipt==receiptID {writingReceipt=""}}
+        do {
+            try await accounts.authorizePersonal(self,receipt:[
+                "id":receiptID,"kind":type,"masked":masked,"outcome":kind
+            ])
+        } catch {
+            if personalID==sid {cancelPersonal(clear:true)}
+            throw AIError(AccountBuild.cloud ? "云端未确认备案，已清空查询结果。请检查登录和网络后重试。":"未能保存本机查询备案，结果已清空。请检查登录和存储后重试。")
+        }
+        guard personalID==sid else{throw AIError("本次查询已清空。")}
+        if kind=="detected" {addressReceipt=receiptID}
+        return result
+    }
+    private var personalIP:Task<String,Error>?
+    private var personalGeo:Task<[String:Any],Error>?
+    var personalFixture:((String,String) async throws -> String)?
+    private func cancelPersonal(clear:Bool){
+        guard !personalID.isEmpty else{return}
+        personalIP?.cancel();personalIP=nil;personalGeo?.cancel();personalGeo=nil;personalRun=""
+        stopAI()
+        _=try? runtime?.call(clear ? "personalClear":"personalCancel",["sid":personalID])
+        if clear{personalID="";addressReceipt=""}
+    }
+    private func personal(_ action:String,_ data:[String:Any],_ service:ResearchRuntime)async throws->Any{
+        if AccountBuild.active && !["personalClear","personalCancel"].contains(action) {
+            guard let accounts,writingReceipt.isEmpty else {throw AIError("请稍候再试。")}
+            if action=="personalOpen" {
+                guard data["consent"] as? Bool==true,data["acknowledgeRecord"] as? Bool==true else {
+                    throw AIError(AccountBuild.cloud ? "请先同意仅查询本人信息和云端脱敏备案。":"请先同意仅查询本人信息和本机脱敏备案。")
+                }
+            }
+            try await accounts.authorizePersonal(self)
+            guard canResearch,writingReceipt.isEmpty else {throw AIError("本次查询已清空。")}
+        }
+        if action=="personalOpen" {
+            guard data["consent"] as? Bool==true else{throw AIError("请先阅读并确认免责声明。")}
+            cancelPersonal(clear:true)
+            personalID=UUID().uuidString
+            return try service.call(action,["sid":personalID,"consent":true])
+        }
+        guard let sid=data["sid"] as? String,!sid.isEmpty,sid==personalID else{throw AIError("本次查询已清空。")}
+        let base:[String:Any]=["sid":sid]
+        switch action {
+        case "personalClear","personalCancel":cancelPersonal(clear:action=="personalClear");return true
+        case "personalPhone":
+            stopAI()
+            let number=data["number"] as? String ?? ""
+            let result=try service.call(action,["sid":sid,"number":number,"region":data["region"] as? String ?? ""])
+            if number.isEmpty {return result}
+            return try await checkedResult(result,sid:sid,kind:"matched",receiptID:UUID().uuidString)
+        case "personalReveal","personalState":return try service.call(action,base)
+        case "personalMine","personalAnalyse":
+            let fixture=(isQA || accountTest) ? personalFixture:nil
+            guard data["confirmed"] as? Bool==true,(!(isQA || accountTest) || fixture != nil),
+                  personalIP==nil,personalGeo==nil else{throw AIError("请先确认本次 IP 查询。")}
+            stopAI()
+            let run=UUID().uuidString
+            personalRun=run
+            var input:[String:Any]=["sid":sid,"run":run,"confirmed":true]
+            defer{if personalRun==run{personalIP=nil;personalGeo=nil;personalRun=""}}
+            if action=="personalMine" {
+                addressReceipt=""
+                try service.call("personalStart",input)
+                let job=Task {
+                    if let fixture{return try await fixture("mine","")}
+                    return try await WorkbenchDiagnostics.check()
+                }
+                personalIP=job
+                input["address"]=try await job.value
+                guard !job.isCancelled,personalID==sid,personalRun==run else{throw AIError("检测已取消。")}
+                let value=try service.call("personalFound",input)
+                return try await checkedResult(value,sid:sid,kind:"detected",receiptID:run)
+            }
+            guard let address=try service.call("personalTarget",input) as? String,WorkbenchDiagnostics.valid(address)
+                else{throw AIError("请先获取本次出口。")}
+            let job=Task { () throws -> [String:Any] in
+                if let fixture{
+                    let json=try await fixture("lookup",address)
+                    return (try JSONSerialization.jsonObject(with:Data(json.utf8)) as? [String:Any]) ?? [:]
+                }
+                return try await WorkbenchDiagnostics.lookup(address)
+            }
+            personalGeo=job
+            input["result"]=try await job.value
+            guard !job.isCancelled,personalID==sid,personalRun==run else{throw AIError("分析已取消。")}
+            let value=try service.call("personalMatched",input)
+            return try await checkedResult(value,sid:sid,kind:"analysed",receiptID:addressReceipt)
+        case "personalPreview","personalSend":
+            let fixture=(isQA || accountTest) ? personalFixture:nil
+            let plan=analysis?.config.normalized
+            if fixture==nil {
+                guard !isQA,!accountTest,let analysis,let plan,!analysis.busy,analysis.known(plan) else{throw AIError("请先在首页接入并选中 AI。")}
+            }
+            let label=fixture==nil ? (plan?.destination ?? ""):"本机模拟 AI"
+            if action=="personalPreview" {
+                stopAI()
+                generationKey=UUID().uuidString;cloudPlan=plan
+                return try service.call(action,["sid":sid,"key":generationKey,"rev":data["rev"] as? Int ?? -1,"provider":label])
+            }
+            let key=generationKey
+            guard !key.isEmpty,data["key"] as? String==key,data["confirmed"] as? Bool==true,
+                  cloudPlan==plan,generation==nil else{throw AIError("请重新预览并确认本次发送。")}
+            var input:[String:Any]=["sid":sid,"key":key,"confirmed":true,"provider":label]
+            guard let prompt=try service.call(action,input) as? String else{throw AIError("请先预览本次发送内容。")}
+            let runner=CloudRun()
+            cloud=runner
+            let job=Task { () throws -> String in
+                if let fixture{return try await fixture("ai",prompt)}
+                guard let analysis,let plan else{throw AIError("请检查 AI 连接。")}
+                return try await runner.generate(plan,prompt:prompt,secret:analysis.key(for:plan))
+            }
+            generation=job
+            defer{if generationKey==key{stopAI()}}
+            do{input["answer"]=try await job.value}
+            catch{throw AIError("AI 服务暂时不可用。已保留本机结果，可稍后重新预览。")}
+            guard !job.isCancelled,sid==personalID,generationKey==key,plan==analysis?.config.normalized,
+                  fixture != nil || (plan.map{analysis?.known($0)==true} ?? false) else{throw AIError("已取消或已切换服务。")}
+            return try service.call("personalAnswer",input)
+        case "personalExport":
+            guard !isQA else{throw AIError("自检不打开文件对话框。")}
+            let picker=NSSavePanel()
+            picker.allowedContentTypes=[UTType(filenameExtension:"docx") ?? .data]
+            picker.nameFieldStringValue="普尔查个人隐私查询报告.docx"
+            picker.message="仅保存遮盖后的报告。导出文件包含大致区域等信息，请妥善保管。"
+            guard await picker.begin() == .OK,let path=picker.url else{return false}
+            guard path.pathExtension.lowercased()=="docx",sid==personalID,
+                  let doc=try service.call("personalWord",data) as? [String:Any],
+                  let parts=doc["parts"] as? [String:String] else{throw AIError("报告已变化，请重新生成。")}
+            try ReportDocument.saveParts(parts,at:path)
+            return true
+        default:throw AIError("不支持此项隐私操作。")
+        }
+    }
     func act(_ action:String,_ data:[String:Any])async throws->Any {
         let service=try service()
+        if action.hasPrefix("personal"){return try await personal(action,data,service)}
         switch action{
+        case "language":
+            guard AccountBuild.active,let value=data["code"] as? String,["zh","en"].contains(value) else {
+                throw AIError("无法切换语言。")
+            }
+            AppLanguage.current.set(value)
+            return true
         case "view":
             var view=try service.desktop("view") as? [String:Any] ?? [:]
             view["route"]=route
+            if AccountBuild.active {view["localPreview"]=AccountBuild.local;view["recordLookups"]=true;view["cloudAccounts"]=AccountBuild.cloud}
             if data["directory"] as? Bool == true {view["directory"]=Index.rows("Maigret")}
             view["codes"]=Dictionary(uniqueKeysWithValues:CallingCode.list.map{($0.id,$0.code)})
             if let analysis,analysis.known(analysis.config) {view["provider"]=analysis.config.destination}
+            if isQA && personalFixture != nil {view["provider"]="本机模拟 AI"}
             if let link=model?.extras.presidio,link.enabled{view["presidio"]=link.address?.host ?? "已配置的服务"}
             return view
         case "connections":return try service.call(action)
         case "runtimeStats":return WorkbenchDiagnostics.stats()
-        case "diagnosticClose":closeDiagnostics();return true
-        case "checkExit":
-            guard !isQA,data["confirmed"] as? Bool==true,exitJob==nil else{throw AIError("请先确认本次出口检测。")}
-            let task=Task {try await WorkbenchDiagnostics.check()}
-            exitJob=task
-            defer{if !task.isCancelled{exitJob=nil}}
-            let ip=try await task.value
-            guard !task.isCancelled else{throw AIError("检测已取消。")}
-            return ip
-        case "exit":closeDiagnostics();stopScholar();presented=false;return true
+        case "exit":cancelPersonal(clear:true);stopScholar();presented=false;return true
         case "scholarBegin","scholarOne","scholarStop":return try await scholarStep(action,data,service)
         case "scholarCancel":stopScholar();return true
         case "scholarAdd":return try service.call(action,data)
@@ -323,6 +495,7 @@ struct ResearchSurface:NSViewRepresentable {
         let config=WKWebViewConfiguration()
         config.websiteDataStore = .nonPersistent()
         config.preferences.javaScriptCanOpenWindowsAutomatically=false
+        AccountBuild.localize(config,"Study")
         config.userContentController.addScriptMessageHandler(context.coordinator,contentWorld:.page,name:"studio")
         let view=WKWebView(frame:.zero,configuration:config)
         view.navigationDelegate=context.coordinator;view.uiDelegate=context.coordinator

@@ -63,6 +63,18 @@ function settings(input) {
 // Use the native executable from Google's Windows installer. Never run a shell
 // shim, search the working directory or accept an executable from the renderer.
 function antigravityPath() {
+  if(process.platform==='linux'){
+    for(const candidate of ['/usr/bin/agy','/usr/local/bin/agy',path.join(os.homedir(),'.local','bin','agy'),path.join(os.homedir(),'.agy','bin','agy')]){
+      try{
+        const file=fs.realpathSync(candidate),st=fs.statSync(file)
+        if(!st.isFile()||!(st.mode&0o111)||st.mode&0o022||![0,process.getuid()].includes(st.uid))continue
+        const fd=fs.openSync(file,'r'),signature=Buffer.alloc(4)
+        try{fs.readSync(fd,signature,0,4,0)}finally{fs.closeSync(fd)}
+        if(signature.equals(Buffer.from([127,69,76,70])))return file
+      }catch{}
+    }
+    return null
+  }
   const base=process.env.LOCALAPPDATA
   if(process.platform!=='win32'||!base||!path.isAbsolute(base))return null
   const exe=path.join(base,'agy','bin','agy.exe')
@@ -98,6 +110,12 @@ function agyEnvironment(temp,probe){
   const env={TEMP:temp,TMP:temp,NO_COLOR:'1',TERM:'dumb'}
   for(const key of ['SystemRoot','WINDIR','SystemDrive','COMSPEC','ProgramFiles','PROCESSOR_ARCHITECTURE']){
     if(process.env[key])env[key]=process.env[key]
+  }
+  if(process.platform==='linux'){
+    env.PATH='/usr/local/bin:/usr/bin:/bin'
+    env.HOME=probe?temp:os.homedir()
+    env.TMPDIR=temp
+    if(!probe)for(const key of ['XDG_CONFIG_HOME','XDG_DATA_HOME','XDG_RUNTIME_DIR','DBUS_SESSION_BUS_ADDRESS'])if(process.env[key])env[key]=process.env[key]
   }
   if(env.SystemRoot)env.PATH=path.join(env.SystemRoot,'System32')+';'+env.SystemRoot
   if(probe)return {...env,USERPROFILE:temp,HOME:temp,LOCALAPPDATA:temp,APPDATA:temp}
@@ -170,7 +188,7 @@ class AntigravityClient {
     const status=await this.status(signal,exe)
     if(!status.installed)throw Error('未找到 Antigravity CLI。请按官方说明安装，或改用 Gemini API。')
     if(!status.compatible)throw Error('当前 agy 不支持受限的单次调用。请更新 Antigravity CLI，或使用 Gemini API。')
-    if(!status.loggedIn)throw Error('请先在 PowerShell 运行 agy login，再返回雾灯查重新检测。')
+    if(!status.loggedIn)throw Error('请先在 PowerShell 运行 agy login，再返回普尔查重新检测。')
     return antigravityAnswer(await this.run(exe,'message',signal,prompt))
   }
 }
@@ -275,4 +293,4 @@ class Connections {
     return {body:answer,provider:provider.label,items,warning:citations(answer,items.length),created:new Date().toISOString()}
   }
 }
-module.exports={portals,brands,harnessPath,settings,generate,Connections,verification,antigravity,AntigravityClient,antigravityAnswer}
+module.exports={antigravityPath,portals,brands,harnessPath,settings,generate,Connections,verification,antigravity,AntigravityClient,antigravityAnswer}

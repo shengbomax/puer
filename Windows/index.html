@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; connect-src 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>雾灯查</title>
+<title>普尔查</title>
 <link rel="stylesheet" href="style.css">
+<script defer src="assets/PuerLocale.js"></script>
 <script defer src="art.js"></script>
 <script defer src="renderer.js"></script>
 </head>
@@ -20,16 +21,17 @@
   <button class="gold" id="connect" data-icon="spark">接入 AI</button>
   <select id="activeAI" aria-label="选择已验证的 AI" hidden></select>
   <button id="list" data-icon="tray">我的清单 <b id="count"></b></button>
+  <button id="interfaceLanguage" data-language hidden>English</button>
+  <button id="account" class="gold" hidden>我的账号</button>
   <button id="quickUpdate" class="icon" data-icon="update" title="检查更新  Ctrl+U" aria-label="检查更新"></button>
   <button id="feedback" data-icon="message">意见反馈</button>
 </header>
 <main>
 <section class="desk">
-  <div class="brand"><img src="assets/Detective.png" alt=""><div><h1>雾灯查</h1><span>WUDENGCHA</span></div></div>
-  <nav id="specialists" aria-label="专项检索与项目">
-    <button id="privacy" data-icon="lock" title="GhostTrack · 在本机核对自己的隐私信息">隐私自查</button>
-    <button id="scholar" data-icon="report" title="按关键词或 DOI 检索学术文献">学术检索</button>
-    <button id="projects" data-icon="folder">打开研究项目</button>
+  <div class="brand"><img src="assets/Detective.png" alt=""><div><h1>普尔查</h1><span>puer</span></div></div>
+  <nav id="specialists" aria-label="查询方式">
+    <button id="keywordMode" aria-current="page" data-icon="find">关键词查询</button>
+    <button id="identity" data-icon="lock" title="查询我的公网 IP 和电话号段，生成个人隐私报告">个人隐私查询</button>
   </nav>
   <form id="searchForm" autocomplete="off">
     <div class="searchline">
@@ -48,21 +50,13 @@
         <label for="direction" data-icon="spark">AI 辅助搜索 <small>选填</small></label>
         <textarea rows="2" id="direction" maxlength="1000" placeholder="写下已知细节或想查的方向，例如「优先找官方组织和源码，排除入门教程」。"></textarea>
         <div class="row">
-          <button type="button" id="toggleClues" class="gold" aria-expanded="false" data-icon="down">电话、地区等</button>
+          <button type="button" id="toggleClues" class="gold" aria-expanded="false" data-icon="down">地区、机构等</button>
           <small data-icon="lock">直接搜索时，说明只在本机筛选</small>
           <span class="fill"></span>
           <button type="button" id="refine" class="subtle">AI 提炼</button>
         </div>
         <div id="clues" hidden>
-          <details id="phoneTerms">
-            <summary>隐私保护协议</summary>
-            <p>仅可核对本人号码，禁止跟踪、骚扰或识别他人。号码只在本机比对公开结果的标题和摘要，不用于联网反查。匹配不能证明身份，也不能判断本人位置。</p>
-            <p>取消勾选会清空电话栏并停止后续比对。已返回的公开网页内容仍可能包含号码。请检查原文，再决定是否保存、导出或交由 AI 处理。</p>
-          </details>
-          <label class="phoneAgreement"><input type="checkbox" id="phoneConsent" aria-describedby="phoneTerms">我已阅读并同意《隐私保护协议》，仅核对本人号码</label>
           <div class="row">
-            <button type="button" id="prefix" aria-label="选择国家或地区的电话区号" disabled></button>
-            <input id="phone" type="tel" autocomplete="off" maxlength="30" aria-label="电话" placeholder="同意协议后可比对号码" disabled>
             <input id="place" maxlength="60" aria-label="地区" placeholder="地区">
           </div>
           <div class="cols">
@@ -78,7 +72,7 @@
         <small id="sendNote" hidden>回车后把上方辅助词和关键词一起发送给公开搜索引擎，GitHub 仅接收关键词。</small>
       </section>
       <div id="engines"></div>
-      <div id="planActions" class="row"><button type="button" id="plan" class="gold" data-icon="options">检索计划</button><span id="taskName">综合检索</span></div>
+      <div id="planActions" class="row"><button type="button" id="scholar" data-icon="report">学术检索</button><button type="button" id="projects" data-icon="folder">打开研究项目</button><button type="button" id="plan" class="gold" data-icon="options">检索计划</button><span id="taskName">综合检索</span></div>
       <p id="homeNote">从零散线索中，找到值得相信的出处。</p>
     </div>
   </form>
@@ -87,7 +81,7 @@
   <aside>
     <div id="filters"></div>
     <div class="row actions"><button id="profiles">仅主页</button><button id="all">显示全部</button><button id="sourceInfo">来源状态</button></div>
-    <div id="hits"></div>
+    <div id="hits" translate="no"></div>
     <div class="row actions bottom"><button id="collect" data-icon="tray">加入清单</button><button id="analysis" class="primary" data-icon="report">摘要速览</button><button id="previousReport" hidden>查看报告</button></div>
   </aside>
   <section class="reader">
@@ -106,7 +100,7 @@
 
 <dialog id="aiDialog" aria-label="接入 AI">
   <section id="choice">
-    <div class="row"><img class="badge" src="assets/Detective.png" alt=""><div><h2 id="welcome">欢迎使用雾灯查</h2><p>选择云端服务，按提示接入。可验证多个 AI，搜索时随时切换。</p></div></div>
+    <div class="row"><img class="badge" src="assets/Detective.png" alt=""><div><h2 id="welcome">欢迎使用普尔查</h2><p>选择云端服务，按提示接入。可验证多个 AI，搜索时随时切换。</p></div></div>
     <div id="brands"></div>
     <div id="connectedList"></div>
     <div class="dialogFoot"><small data-icon="lock">直接搜索无需 AI，自动分析需另行同意。</small><button id="skip">暂不接入，直接搜索</button></div>
@@ -137,7 +131,7 @@
   </section>
   <section id="connected" hidden>
     <h2 id="successLabel">已验证连接</h2>
-    <p>可在顶部切换已验证的服务。退出雾灯查时清除本次输入的 API 密钥，已登录的外部工具保持原有状态。</p>
+    <p>可在顶部切换已验证的服务。退出普尔查时清除本次输入的 API 密钥，已登录的外部工具保持原有状态。</p>
     <label><input id="auto" type="checkbox"> 搜索完成后，自动分析公开结果</label>
     <div class="dialogFoot"><button id="addAI">继续接入其他 AI</button><button class="primary" id="doneAI">开始搜索</button></div>
   </section>
@@ -153,7 +147,6 @@
     <div class="dialogFoot"><button type="button" data-close>关闭</button><button type="submit" class="primary">应用设置</button></div>
   </form>
 </dialog>
-<dialog id="countries"><h2>电话区号</h2><input id="countryFilter" aria-label="筛选区号" placeholder="输入国家、地区或拨号代码"><div id="countryList"></div><button data-close>关闭</button></dialog>
 <dialog id="planDialog"><h2>检索计划</h2>
   <div class="cols"><label>任务<select id="subject"><option value="general">综合检索</option><option value="organization">查组织</option><option value="repository">找仓库</option><option value="academic">学术作品</option></select></label>
   <label>优先匹配的组织<input id="scope" maxlength="39" placeholder="可选 · 仅用于本机排序"></label></div>
@@ -185,12 +178,13 @@
   <div class="row"><img class="badge" src="assets/Detective.png" alt=""><div><h2>检查更新</h2><p id="installed"></p></div></div>
   <h3 id="updateStatus" role="status">正在检查 GitHub 稳定版…</h3>
   <progress id="downloadProgress" max="100" hidden></progress>
-  <p>仅在主动检查时访问 GitHub。核对文件大小和 SHA-256 后，请你确认是否安装。</p>
+  <p id="installNote">仅在主动检查时访问 GitHub。核对文件大小和 SHA-256 后，请你确认是否安装。</p>
   <div class="dialogFoot"><button id="releases">打开发布页</button><button id="closeUpdate">关闭</button><button id="install" class="primary" hidden>下载并核验</button></div>
 </dialog>
 <dialog id="help">
   <h2>使用指南</h2>
-  <h3>隐私自查 · GhostTrack</h3><p>勾选隐私保护协议后，仅核对本人信息。可在本机比对当前项目、粘贴的文字或一份不超过 1 MB 的 UTF-8 TXT/CSV 文件。先核对同一行多项信息，再勾选整改清单。切换板块或撤回会清空。请勿在联网关键词或 AI 辅助说明里填写号码等隐私信息。</p>
+  <h3>个人隐私查询</h3><p>登录后仅可查询本人信息。确认同意后，管理员可以按账号查看查询时间、类别、遮盖后的号码或 IP 和处理状态。本机核对号段。查询公网 IP 会访问 ipify，另行确认后由 ipwho.is 分析。向 AI 提交前可核对脱敏摘要。</p>
+  <h3>本机资料自查</h3><p>勾选隐私保护协议后，仅核对本人信息。可在本机比对当前项目、粘贴的文字或一份不超过 1 MB 的 UTF-8 TXT/CSV 文件。先核对同一行多项信息，再勾选整改清单。切换板块或撤回会清空。请勿在联网关键词或 AI 辅助说明里填写号码等隐私信息。</p>
   <h3>学术检索</h3><p>输入关键词或 DOI，分别向 Crossref 和 OpenAlex 查询。此入口不使用综合检索的密钥。核对题名、作者、年份和撤稿提示，再将所需文献加入研究项目。引用前请打开原文复核。</p>
   <h3>输入关键词，按回车</h3><p>点「关联词」可再添加两个词，每个词分别搜索。Sherlock 只匹配已返回的公开链接，不能据同名判断身份。</p>
   <p>必应、DuckDuckGo、OpenAlex、百度和 360 搜索默认开启。勾选 GitHub 可检索仓库和组织，勾选 Google 搜索会打开官方结果页。点击「检索计划」可核对每个来源会收到什么。</p>

@@ -1,0 +1,811 @@
+普尔查 · 研究工作台|Puer · Workspace
+研究工作台|Workspace
+研究项目|Projects
+正在打开本机工作台…|Opening the workspace…
+返回检索|Back to search
+手机与 IP|Phone & IP
+本机资料自查|Local self-check
+未接入 AI|AI disconnected
+已选择 {{1}}|Selected {{1}}
+已选择 {{1}}。完整号码、IP、具体区域、网络名称和查询时间不会放入提示词。|Selected {{1}}. The prompt excludes full numbers, IP addresses, precise locations, network names and lookup times.
+本机整理 · 未发送给 AI|Local results · Not sent to AI
+AI 辅助 · {{1}}|AI assisted · {{1}}
+仅本机|Local only
+离开后清空临时结果，保留脱敏备案|Temporary results clear when you leave. Masked records remain.
+流程参考 GhostTrack · 仅限本人|Inspired by GhostTrack · For your own data only
+清空并撤回同意|Clear and withdraw consent
+免责声明|Privacy notice
+我的查询功能基于GitHub开源项目，仅用于查询个人隐私数据，请勿用于非法用途|This feature uses open-source projects on GitHub. Only check your own information and use it lawfully.
+本机负责人可按账号查看查询时间、类型、脱敏号码或 IP 及完成状态。备案不含完整号码、完整 IP 或报告。清空本页不会删除备案，注销账号会一并移除。|The owner of this Mac can see your account, lookup time, type, masked phone or IP and status. Full numbers, IPs and reports are excluded. Records remain when you clear this page and are removed when you delete your account.
+我仅查询本人的信息，并同意上述本机脱敏备案。|I am checking only my own information and agree to the masked local log described above.
+我的查询|My details
+查询我的号码和出口|Check my number and public IP
+我的电话号码|My phone number
+选填，只在本机查询|Optional · Checked locally
+国家或地区区号|Country or region code
+手机号或国际号码|Phone or international number
+显示号码|Show number
+遮盖号码|Hide number
+仅查电话号段|Check phone only
+我的公网 IP|My public IP
+点击查询后，ipify 会看到本次公网出口。普尔查会自动把该 IP 发给 ipwho.is 分析大致区域和网络运营商。两个服务都不会收到号码。|ipify detects your public IP. Puer then sends it to ipwho.is for the approximate region and network provider. Neither service receives your phone number.
+查询我的 IP 并分析|Check my IP
+查询手机号和我的 IP|Check phone and IP
+仅重试 IP 归属分析|Retry IP analysis
+停止本次操作|Stop
+查询结果|Results
+导出 Word|Export Word
+AI 隐私报告|AI privacy report
+预览发送内容|Preview request
+确认发送给|Confirm sending to
+下方是将交给 AI 的完整提示词，不含号码、IP、运营商名称和具体地区。联网服务可看到本次请求的出口。发送可能消耗你的额度。|Review the full AI prompt below. Your number, IP, provider and specific location are excluded. The service can see your network’s public IP. Sending may use your quota.
+暂不发送|Back
+确认发送并生成报告|Send and generate report
+个人隐私查询报告|Privacy report
+在这里查看自己的网络和电话信息。|Review your own network and phone information.
+公网 IP|Public IP
+自动获取出口地址，接着分析网络归属。|Detect your public address and check the network.
+电话号段|Phone prefix
+离线核对号码类型、参考地区、初始运营商和时区。|Check number type, approximate region, original carrier and time zone offline.
+隐私报告|Privacy report
+两项查询完成后，可预览脱敏摘要，再决定是否使用 AI。|Once both checks finish, review a masked summary and decide whether to use AI.
+离开页面后将清空临时结果，保留本机脱敏备案。|Temporary results clear when you leave. Your masked lookup records remain on this Mac.
+AI 分析与建议|AI analysis and recommendations
+根据脱敏摘要生成，请对照上方结果核实。|Generated from a masked summary. Verify against the results above.
+个人复查清单|Your checklist
+显示地址|Show IP
+遮盖地址|Hide IP
+地址已清空，请重新查询。|The IP was cleared. Check again.
+完成我的 IP 归属分析和本人号码查询后可生成 AI 报告。|Complete the phone and IP checks to generate an AI report.
+如需 AI 解读，请先导出本机报告，再返回首页接入 AI。|For AI analysis, export this local report and connect AI from the home screen.
+重新预览|Preview again
+未能开启本次查询，请重新同意。|Could not start this check. Review the notice and try again.
+已停止。|Stopped.
+未能完成，请检查连接后重试。|Check your connection and try again.
+已取得公网 IP，正在分析该地址的网络归属…|Public IP detected. Checking the network…
+两项查询已完成。可以查看报告或预览 AI 发送内容。|Both checks complete. View the report or preview the AI request.
+IP 分析完成。补充本人号码即可合并报告。|IP analysis complete. Add your own phone number for a combined report.
+号段已在本机核对。|Phone prefix verified locally.
+正在向 ipify 获取本次出口…|Getting your public IP from ipify…
+未发送任何 AI 请求。|No AI request was sent.
+已提交脱敏摘要，正在等待 AI 生成报告…|Masked summary sent. Waiting for the report…
+AI 报告已生成，请核对后再导出。|AI report ready. Review before exporting.
+已导出遮盖后的 Word 报告，请妥善保管。|Masked Word report exported. Keep it private.
+已取消导出。|Export cancelled.
+已停止等待。已发出的请求无法撤回。|Stopped waiting. A sent request cannot be recalled.
+本次查询已停止。|Lookup stopped.
+未能保存本机查询备案，结果已清空。请检查登录和存储后重试。|Could not save the masked record. Results cleared. Check your sign-in and disk space, then try again.
+未能保存本机查询备案，请重试。|Could not save the local record. Try again.
+请先同意仅查询本人信息和本机脱敏备案。|Confirm that this is your own information and agree to masked logging.
+请检查本人号码和区号。国际号码请以 + 或 00 开头。|Check your number and calling code. International numbers must start with + or 00.
+未取得可分析的公网 IP。请检查当前网络后重试。|No usable public IP. Check the network and try again.
+服务方返回的地址或网络资料不一致，已停止分析。|The provider returned inconsistent network data. Analysis stopped.
+我的手机号|My phone
+本次出口　{{1}}　IPv{{2}}　·　ipify　{{3}}|Public IP   {{1}}   IPv{{2}}   ·   ipify   {{3}}
+大致区域　{{1}}|Approximate area   {{1}}
+网络运营商　{{1}}|Network provider   {{1}}
+参考时区　{{1}}　·　ipwho.is　{{2}}|Time zone   {{1}}   ·   ipwho.is   {{2}}
+未取得网络归属资料。|Network details unavailable.
+这是单次请求的出口。代理分流、共享网络和动态分配都可能改变它，归属区域无法定位到本人或街道。|This is the network exit for one request. Proxies, shared networks and dynamic addresses can change it. It cannot identify a person or street address.
+本机匹配　{{1}}　·　{{2}}　·　{{3}}|Local match   {{1}}   ·   {{2}}   ·   {{3}}
+号段参考地区　{{1}}　·　参考时区　{{2}}|Prefix region   {{1}}   ·   Time zone   {{2}}
+号段初始运营商　{{1}}　·　phonenumbers {{2}}　{{3}}|Original carrier   {{1}}   ·   phonenumbers {{2}}   {{3}}
+号段符合编制规则不代表正在使用，携号转网可能改变运营商。无法据此判断机主身份或实时位置。|A valid prefix does not confirm an active number. Carriers can change after porting. It cannot establish who owns a number or their current location.
+本机交叉核对|Local comparison
+{{1}}。这项比较不能证明身份、实际所在地或资料已经泄露。公开资料中同时出现号码和出口地址时，旁人可能更容易将两条记录关联起来。|{{1}}. This comparison cannot establish identity, location or exposure. Publishing a phone number and a public IP together may help others link them.
+分享网络日志或截图前遮盖地址。更换网络后重新检测，确认需要保护的出口。|Mask addresses before sharing logs or screenshots. Check again after changing networks.
+检查简历、公开主页和账号找回方式，移除不需要公开的号码，避免将验证码转交他人。|Review your résumé, public profiles and recovery settings. Remove unnecessary phone numbers and keep verification codes private.
+如需检查两项是否出现在同一份材料，请使用本机资料自查。保存报告后妥善保管文件。|Use Local self-check to see if both appear in a file. Keep exported reports private.
+缺少可比较的国家或地区信息|Insufficient region information
+国家或地区代码相同|Region codes match
+国家或地区代码不同|Region codes differ
+移动号码|Mobile
+固定电话|Landline
+固定或移动号码|Fixed or mobile
+网络电话|VoIP
+免费电话|Toll-free
+高资费号码|Premium rate
+个人号码|Personal number
+分摊付费号码|Shared cost
+寻呼号码|Pager
+统一接入号码|Universal access
+语音信箱|Voicemail
+未提供|Unavailable
+未收录|Unknown
+无更细记录|No finer region available
+公网 IP 能透露什么|What a public IP can reveal
+手机号能透露什么|What a phone number can reveal
+两项信息同时公开的影响|Risks of publishing both
+建议先做的事|First steps
+怎样复查|How to check again
+无法切换语言。|Could not switch languages.
+研究项目与原文核对|Projects and source review
+资料自查|Self-check
+资料|Sources
+关系|Links
+结论|Claims
+订阅|Watches
+手动核对|Manual
+公开索引|Public indexes
+项目库|Projects
+保存为项目|Save project
+选段分析|Analyse
+预览报告|Preview report
+{{1}} 份资料|{{1}} sources
+{{1}} 个选段|{{1}} excerpts
+{{1}} 条可采用|{{1}} confirmed
+{{1}} 条待处理|{{1}} pending
+已保存在本机|Saved locally
+临时研究，退出前请保存|Temporary project. Save before quitting.
+来源状态|Source status
+检索记录 {{1}}|Search history {{1}}
+历史报告 {{1}}|Report history {{1}}
+查找与复用|Find and reuse
+离开本页会清空本次自查信息|Your self-check clears when you leave
+当前项目　{{1}}|Current project   {{1}}
+书目仅供回查，双源收录不代表两份独立证据。|Matching entries in two indexes are not independent evidence.
+临时研究|Temporary project
+未命名项目|Untitled project
+尚未检查|Not checked
+未标记|Unmarked
+相关|Relevant
+无关|Unrelated
+待核对|To review
+组织|Organization
+项目|Project
+仓库|Repository
+网址|URL
+作品|Work
+每天一次|Daily
+每周一次|Weekly
+仅手动检查|Manual
+已暂停|Paused
+已连接 {{1}}|Connected to {{1}}
+未订阅|Not subscribed
+待复核|Needs review
+可采用|Confirmed
+存在冲突|Conflicting
+检查受阻|Check blocked
+监测中|Watching
+人工确认|Manually confirmed
+支持|Supports
+冲突|Conflicts
+不足|Insufficient
+仅提及|Mentions
+返回|Back
+请返回检索，从公开结果右侧选中文本，再点「原文核对」。|Return to search, select text in the preview of a public result, then click “Check text”.
+操作未完成，请重试。|Could not finish. Try again.
+已选择|Selected
+离开本页会清空查询和报告|Leaving clears your results and report
+· 添加后自动保存|· Saved automatically
+· 添加后请到资料页保存|· Save new items under Sources
+当前还没有记录|No records yet
+离线演示 · 虚构资料|Offline demo · Fictional data
+来源资料|Source material
+次命中|matches
+导入项目或 CSV|Import project or CSV
+复用资料|Reuse sources
+检索结果会收集在这里。|Search results will appear here.
+从公开出处开始|Start with a public source
+返回检索，输入关键词。选中结果后，在右侧网页选一段能支持结论的原文。|Return to search and enter keywords. Select a result, then highlight text that supports your claim.
+接着上次的研究|Continue a project
+打开已保存的项目，可离线阅读选段和报告。|Open a saved project to read excerpts and reports offline.
+{{1}}　第 {{2}} 条|{{1}}   Result {{2}}
+旧标记　{{1}}|Previous label   {{1}}
+{{1}} 次命中 · 只计 1 份资料|{{1}} matches · 1 source
+核对清单|Review checklist
+· 第|· Version
+版 ·|·
+个选段|excerpts
+写一条结论|Write a claim
+手写一条结论，或让 AI 根据选段生成初稿。|Write a claim or ask AI to draft one from your excerpts.
+先写一句能核对的话|Start with a testable statement
+每条结论分别关联原文。即使没有接入 AI，也可以手动完成核对。|Link each claim to the original text. You can review each one manually.
+新建结论|New claim
+最近的摘录|Recent excerpts
+请先选择依据|Choose evidence first
+查看资料|View sources
+第 {{1}} 版 · {{2}} · {{3}}|Version {{1}} · {{2}} · {{3}}
+曾确认 · 检查受阻|Previously confirmed · Check blocked
+上次确认于|Last confirmed
+。暂时无法核实最新版，保留历史记录，恢复后再比对。|. Latest version unavailable. Compare again when access returns.
+暂时无法核实原文，请待来源恢复后再确认。|Source unavailable. Wait for access before confirming again.
+请读完原句、时间和限制条件，再决定是否采用。|Check the quote, date and limitations before accepting.
+请对照不同来源，修订结论或更正冲突关系。|Compare sources, then revise the claim or resolve the conflicting relationship.
+还没有原文明确支持这句话。|No excerpt clearly supports this claim yet.
+已经人工确认。修改这句话或换版后需要重新核对。|Manually confirmed. Changes to the claim or version require a fresh review.
+适用时间　{{1}}　·　第 {{2}} 版|Applies to   {{1}}   ·   Version {{2}}
+查看修订与确认记录|Revision and confirmation history
+原文证据与出处|Evidence and sources
+尚未关联原文|No excerpts linked
+点击修订，从本项目选取原句。|Click Revise to choose text from this project.
+选择依据|Select evidence
+来源关系|Source relationships
+新增关系|Add relationship
+记录组织、仓库、网址和作品之间可核对的联系。|Document links between organizations, repositories, URLs and works.
+用原文说明关系|Support relationships with evidence
+例如，仓库记录的所有者字段可以说明该仓库属于哪个组织。|For example, the owner field can identify the organization that owns a repository.
+名称相近仍需核对|Similar names need verification
+平台标识、仓库路径、分叉关系和原文都可以留作依据。|Platform IDs, repository paths, forks and original text can all serve as evidence.
+使用同一依据的结论|Claims with the same evidence
+关系依据|Supporting evidence
+本机复核|Local review
+订阅管理|Manage subscriptions
+账号订阅 · 本机复核|Account subscriptions · Local review
+发布记录|Releases
+从资料中订阅|Subscribe from sources
+尚未订阅。每个项目可启用 10 项。|No subscriptions. Each project can have 10 active subscriptions.
+只跟踪重要变化|Track important changes
+在资料中选择网页原文或 GitHub 仓库。明确同意后，才会按计划检查。|Choose a page excerpt or GitHub repository from Sources. Scheduled checks require consent.
+选择资料|Choose source
+在应用内查看提醒|View alerts in Puer
+应用运行期间检查到期项，重开后补查一次。订阅不会调用 AI 或发送系统通知。|Due checks run while Puer is open and resume once at startup. No AI calls or system notifications.
+最近尝试　{{1}}|Last attempt   {{1}}
+上次成功　{{1}}|Last success   {{1}}
+此处保留复核记录。要更新差异，请在订阅该仓库的账号中点击「到项目复核」。|Reviews are kept here. To update the comparison, use “Review in project” in the subscribed account.
+已取消|Canceled
+检查频率|Check frequency
+变化对照|Compare changes
+还没有变化提醒。|No changes yet.
+另存项目副本|Save a copy
+编辑研究项目|Edit project
+保存为本机项目|Save as local project
+项目名称|Project name
+· 副本|· Copy
+如 Swift 仓库迁移核对|E.g. Swift repository migration
+研究目标|Research goal
+这次要核实哪几个问题？|What do you want to verify?
+{{1}}保存后，同一项目内的检索、摘录和决定会自动写入本机。可随时从项目库新建临时研究。|{{1}}After saving, searches, excerpts and decisions in this project are stored on this Mac. Start temporary research from the library at any time.
+保存项目|Save project
+请先检索并保存至少一份资料。|Search and save at least one source.
+证据关系|Evidence type
+不引用|No citation
+修订|Revise
+版|version
+结论 · 每次只核对一句话|Claim · One statement at a time
+准确写出事实，保留时间、适用条件和限制。|State facts precisely, including dates, scope and limitations.
+适用时间|Applicable date
+如 2024 年 6 月 10 日或指定版本|E.g. June 10, 2024 or a specific version
+修订理由 · 必填|Reason for revision · Required
+记录理由|Rationale
+说明原文能证明什么|What does the text establish?
+过去的版本和确认记录将保留。本次修改需重新人工确认。|Past versions and confirmations are kept. This revision needs a new manual review.
+关联原文|Link excerpts
+可以先记下问题，补齐原文前不会进入正式正文。|Save questions now. Claims stay out of the final report until supporting text is provided.
+保存待核结论|Save for review
+请先检索或导入资料。|Search or import sources first.
+更正关系|Correct relationship
+平台来源|Platform source
+引用原文|Cite excerpt
+使用平台字段|Use platform field
+平台字段或补充说明|Platform field or notes
+例如 owner.login = swiftlang|E.g. owner.login = swiftlang
+选择原文后以该段所属页面为准。保存为候选关系，再人工确认。|Selecting an excerpt uses its original page. Save a candidate, then confirm it manually.
+保存候选|Save candidate
+请先保存项目，再从资料中选择订阅。|Save the project, then choose a subscription under Sources.
+恢复订阅|Resume subscription
+订阅 GitHub 正式版本|Subscribe to GitHub releases
+订阅所选原文|Subscribe to selected text
+请求地址|Request URL
+包含预发布版本|Include prereleases
+只向上述目标请求公开内容，站点会收到你的网络地址。首次成功记录基线。后续仅在应用运行时检查并在这里提醒。不会把内容交给 AI。|Only public content is requested from this address. The site sees your network address. The first successful check sets a baseline. Future checks run while Puer is open. Alerts appear here. No data is sent to AI.
+同意并恢复|Agree and resume
+同意并订阅|Agree and subscribe
+核对所选原文|Verify selected text
+从本页正文中选择原文|Select an excerpt from this page
+保存至　{{1}} · {{2}}|Save to   {{1}} · {{2}}
+本页正文|Page text
+拖动选择 1 至 600 字，只保留选区和少量上下文。|Select 1–600 characters. Only the selection and a little context will be kept.
+保存方式|How to save
+新增独立选段|Add a separate excerpt
+替换并保留旧版 ·|Replace and keep previous version ·
+请核对上下文及否定词。只有在下一步主动选段并确认，才会向 AI 发送内容。|Check context and negation. Sending text to AI requires selecting excerpts and confirming in a separate step.
+仅保存选段|Save excerpt only
+选择原文交给 AI|Choose excerpts for AI
+本次使用|Using
+先返回检索，选择「接入 AI」并完成验证，也可以继续手动撰写结论。|From Search, select “Connect AI” and verify a connection, or write claims manually.
+每批最多 10 段，每段最多 600 字。仅允许从公开检索中直接提取的选段。导入、跨项目复用和已失效的摘录都不会发送。|Choose up to 10 excerpts of 600 characters each from public results. Imported, reused and expired excerpts are excluded.
+下一步会先向已配置的 Presidio 服务 {{1}} 发送经过本机遮盖的选段，完成脱敏后再由你核对发送给 AI 的内容。|Locally masked excerpts go to the configured Presidio service {{1}} first. After redaction, you review the text before sending it to AI.
+当前没有可发送的选段。|No eligible excerpts.
+同意脱敏并预览|Agree and preview
+{{1}} · {{2}} 第 {{3}} 版 · 确认于 {{4}}|{{1}} · {{2}} version {{3}} · Confirmed {{4}}
+{{1}} 第 {{2}} 版 · 摘于 {{3}}|{{1}} version {{2}} · Saved {{3}}
+历史报告 ·|Past report ·
+可采用报告|Confirmed report
+资料清单|Source list
+导入的历史快照，未在本机复核。|Imported snapshot. Unverified on this Mac.
+来源与原文|Sources and excerpts
+目前没有符合条件的结论。可以先导出资料清单，核对后再生成正文。|No confirmed claims yet. Export a source list now and create a report after review.
+另附未决问题，与正式正文分开|Include open questions in a separate appendix
+{{1}} 份资料　·　{{2}} 条可采用　·　{{3}} 条待处理　{{4}}|{{1}} sources   ·   {{2}} confirmed   ·   {{3}} pending   {{4}}
+更新于 {{1}}|Updated {{1}}
+恢复项目|Restore project
+归档|Archive
+上一版|Previous version
+已归档项目|Archived projects
+本机项目库|Local project library
+保存后自动记录检索。上一版恢复为单独副本。归档会暂停后台检查，可随时恢复。|Saved projects keep a search history. Restore a previous version as a separate copy. Archiving pauses checks until you restore the project.
+这里还没有项目。|No projects yet.
+返回项目库|Back to projects
+查看归档|Archives
+新建临时研究|New temporary project
+保留当前临时研究吗？|Save this temporary project?
+切换后未保存的检索、摘录和结论将从这次会话中清除。|Switching clears unsaved searches, excerpts and claims from this session.
+放弃临时内容并继续|Discard and continue
+先保存项目|Save project first
+全部本机项目|All local projects
+收录日期|Date added
+资料相关性|Relevance
+只复制选定的资料和摘录。原有结论、确认和订阅不会转入。|Only selected sources and excerpts are copied. Claims, confirmations and subscriptions stay in the original project.
+{{1}} · {{2}} 个选段 · {{3}}|{{1}} · {{2}} excerpts · {{3}}
+没有符合条件的已保存资料。|No matching saved sources.
+预览清单差异|Preview list changes
+新增 {{1}} 条，合并 {{2}} 条，跳过 {{3}} 条。|{{1}} added, {{2}} merged, {{3}} skipped.
+保留旧标记及来源。导入内容仅供本机核对，原文件保持不变。|Original labels and sources are kept. Imported data is for local review. The original file stays unchanged.
+确认导入|Confirm import
+预览交换项目|Preview shared project
+{{1}} 份资料　·　{{2}} 个摘录　·　{{3}} 份历史报告|{{1}} sources   ·   {{2}} excerpts   ·   {{3}} past reports
+作为临时项目打开，原文件保持不变。已有的 {{1}} 项订阅不会联网，原结论需在本机重新确认。|Opens a temporary project, leaving the original file unchanged. The {{1}} existing subscriptions stay offline. Reconfirm claims on this Mac.
+确认打开|Confirm and open
+{{1}}　·　{{2}} 份资料  {{3}}|{{1}}   ·   {{2}} sources   {{3}}
+综合|General
+学术|Academic
+已确认的检索记录|Confirmed search history
+暂无检索记录。|No searches yet.
+历史报告|Past reports
+{{1}} 条结论 · {{2}} 个引用 · {{3}}{{4}}|{{1}} claims · {{2}} references · {{3}} {{4}}
+导出 Word 时保留项目内的版本快照。后续修改不会改写旧报告。|Exporting Word saves a snapshot in this project. Future edits leave earlier reports intact.
+项目已保存到本机。|Project saved on this Mac.
+归档这个项目？|Archive this project?
+可从已归档列表恢复。归档期间不检查订阅，恢复后继续原有计划。|Restore it from Archives. Subscription checks pause while archived and resume on the original schedule.
+这些项目已复用其中的资料，副本将保留。|Projects that reused these sources keep their copies.
+没有其他项目引用它。|No other projects cite this one.
+确认归档|Confirm archive
+资料已复用。结论需重新判断。|Sources reused. Review claims again.
+清单与原标记已导入。|List and original labels imported.
+项目已导出，请妥善保管其中的个人备注。|Project exported. Keep your personal notes private.
+资料标记已保存。|Source label saved.
+已保存原文。|Excerpt saved.
+已保存。请对照原文后单独确认。|Saved. Check the original before confirming separately.
+采用这句结论？|Accept this claim?
+确认时间、措辞和证据都准确后，这句话将纳入新报告。|Confirm the date, wording and evidence to include the claim in new reports.
+继续核对|Keep reviewing
+确认采用|Confirm claim
+已纳入可采用报告。|Included in the confirmed report.
+已从新报告撤回，历史报告保持原样。|Removed from new reports. Past reports are unchanged.
+已保存候选关系。|Candidate saved.
+正在记录初始版本…|Recording the first version…
+已恢复订阅。|Subscription resumed.
+停止订阅？|Stop this subscription?
+取消后不会再检查。以前的记录会保留，之后也可以重新订阅。|Checks will stop. Past records stay available. You can subscribe again later.
+保留|Keep
+确认取消|Confirm cancellation
+订阅已取消。|Subscription canceled.
+订阅已暂停。|Subscription paused.
+检查频率已更新。|Check frequency updated.
+正在复查已授权的来源…|Rechecking approved sources…
+预览本次发送|Preview this request
+将交给|Send to
+，共 {{1}} 个选段。|, {{1}} excerpts.
+只同意这一次，可能消耗云端额度。关闭后不会继续发送，已发送的内容无法从本机撤回。|One-time consent. Usage charges may apply. Closing stops new requests. Data already sent cannot be recalled.
+同意并生成初稿|Agree and draft
+AI 正在核对选段|AI is checking excerpts
+等待云端回复。收到后会检查引用编号、原文版本和证据关系。|Waiting for a reply. References, versions and evidence types will be checked.
+已生成|Created
+条初稿，需逐句核对。|drafts. Review each claim.
+所选材料尚不足以形成结论。|These sources are insufficient for a claim.
+已导出 Word 文档。|Word document exported.
+未能完成操作。|Could not complete this action.
+项目未载入，请返回检索再试一次。|Project did not load. Return to Search and try again.
+手机号|Mobile number
+检查公开联系页和简历，移除不必要的号码，或改用专门的工作号码。|Check public contact pages and CVs. Remove unnecessary numbers or use a dedicated work number.
+邮箱|Email
+检查公开资料的联系设置。若收到异常登录提醒，请到服务官网核对账号活动。|Check your public contact settings. Review unusual sign-in alerts on the official service website.
+用户名|Username
+核对是否为自己的账号，再检查公开昵称、头像和跨平台主页链接。|Verify the account is yours, then review your public name, avatar and profile links.
+IP 地址|IP address
+检查公开日志和截图，分享前遮盖地址。共享网络和动态分配都会造成误判。|Check public logs and screenshots. Mask addresses before sharing. Shared networks and dynamic addresses can lead to false matches.
+标题|Title
+请先阅读并勾选隐私保护协议。|Read and accept the privacy agreement first.
+请填写自己的手机号。|Enter your own mobile number.
+请检查区号与号码。国际号码需带 + 或 00，本地号码至少 5 位。|Check the dialing code and number. Use + or 00 for international numbers and at least 5 digits for local numbers.
+请输入完整邮箱地址，如 name@example.org。|Enter a full email address, e.g. name@example.org.
+用户名限 2 至 64 位，可含字母、汉字、数字、下划线、点和短横线。|Use 2–64 letters, Chinese characters, numbers, underscores, periods or hyphens.
+请输入完整的 IPv4 地址，如 192.0.2.10。|Enter a complete IPv4 address, e.g. 192.0.2.10.
+请至少填写一项自己的信息。|Enter at least one of your own details.
+每次请选择一个文件。|Choose one file at a time.
+仅支持 UTF-8 编码的 TXT 或 CSV 文件。|Choose a UTF-8 TXT or CSV file.
+请选择非空且不超过 1 MB 的文件。|Choose a nonempty file up to 1 MB.
+无法读取文件，请检查文件是否为非空的 UTF-8 文本。|Cannot read this file. Check that it contains UTF-8 text.
+请等文件读取完成，或移除文件。|Wait for the file to load or remove it.
+粘贴的内容超过 50,000 个字符，请分段核对。|Split text into sections of up to 50,000 characters.
+请粘贴文字、选择文件或勾选当前项目资料。|Paste text, select a file or include the current project.
+行|line
+本机文件|Local file
+粘贴文本|Pasted text
+资料第|Source
+条|items
+· 选段|· Excerpt
+先核对同一行的多项信息，确认哪些属于本人。|Review lines with multiple matches first to confirm what belongs to you.
+已回看原文，排除同名或相似号码。|Checked the original for similar names or numbers.
+已移除非必要信息或限制可见范围。|Removed unnecessary details or limited visibility.
+已重新核对修改后的资料。|Rechecked the revised material.
+本次整改清单|Review checklist
+已完成 0 / {{1}}|Complete 0 / {{1}}
+请在原资料中自行修改。勾选仅供这次核对，重新检查会重置。|Edit the original yourself. Starting a new check resets these marks.
+份项目资料|project sources
+已检查{{1}}。同一处重复出现只计一次，同名或相同数字可能属于他人。未命中也无法排除其他地方存在泄露。|Checked {{1}}. Repeats at one location count once. Similar names and numbers may belong to others. No match here does not rule out exposure elsewhere.
+{{1}} 优先核对　{{2}} 行同时出现多项信息|{{1}} Check first   {{2}} lines with multiple details
+请先确认这些信息是否属于你，再移除不需要公开的内容。出现在同一行无法证明属于同一人。|Confirm which details belong to you before removing any. Items on the same line may refer to different people.
+查看位置{{1}}|Show locations{{1}}
+核对位置{{1}}|Review locations{{1}}
+复查 · 上一稿 → 修改稿|Recheck · Previous → Revised
+处|matches
+多项同现|Multiple matches
+同一字段每行只计一次。次数相同，内容或位置仍可能改变。下方只列修改稿中的位置。|Each field counts once per line. Content and locations may change even when counts are equal. Locations below refer to the revision.
+在本机核对自己的信息出现在哪些资料里。|Check where your details appear in local material.
+自查方式|Check mode
+本人信息|My details
+本人账号报告|My account report
+仅供核对你已有的 Maigret 报告。支持 UTF-8 CSV、JSON、JSONL 和 NDJSON，最多 1 MB 或 5,000 条。|Review an existing Maigret report for your own accounts. UTF-8 CSV, JSON, JSONL or NDJSON, up to 1 MB or 5,000 items.
+选择本人报告|Choose my report
+按核对状态筛选|Filter by status
+全部主页|All profiles
+记录冲突|Conflicts
+本人确认|Confirmed by me
+同一主页的记录会合并，冲突项排在最前。同名的不同主页独立保留。标记只代表你的判断。切换方式会清空本次内容。|Duplicate profiles merge, with conflicts first. Different profiles with the same name stay separate. Marks reflect your judgment. Switching modes clears this check.
+我的信息|My details
+至少填一项|Enter at least one
+国家或地区|Country or region
+本地或国际号码|Local or international number
+@用户名|@username
+IPv4 地址|IPv4 address
+核对当前项目的 {{1}} 份资料|Include {{1}} sources from this project
+粘贴准备发布的简历、个人简介或日志片段，最多 50,000 字符|Paste a CV, bio or log excerpt, up to 50,000 characters
+本机自查文件|Local file for review
+UTF-8 TXT / CSV · 最多 1 MB|UTF-8 TXT / CSV · Up to 1 MB
+移除|Remove
+修改稿|Revision
+隐私保护协议|Privacy agreement
+阅读使用范围和数据处理说明|Scope and data handling
+只核对本人信息。|Check your own information only.
+请仅使用你有权处理的资料。禁止查询他人隐私、跟踪定位、骚扰、冒用身份或用于其他违法活动。请勿填入密码、验证码或密钥。|Only use material you are authorized to process. Do not investigate others’ private data, track, harass, impersonate or use this feature unlawfully. Never enter passwords, verification codes or keys.
+自查只在本机进行。|Checks run locally.
+所选文件仅在本机按行只读核对。本次输入和结果不会发给搜索引擎或 AI，也不会写入项目或报告。取消勾选、切换板块或关闭工作台会清空本次输入和结果，原有项目和剪贴板保持不变。|Files are read line by line on this Mac. Inputs and results stay out of search engines, AI, projects and reports. Withdrawing consent, switching sections or closing the workspace clears them. Existing projects and clipboard contents are unchanged.
+结果需人工核对。|Verify matches manually.
+仅比对所选资料中的完整文字和号码，不查询泄露库或实时位置。匹配不能证明身份或泄露，未匹配也不能证明安全。|Only complete text and numbers in the selected materials are compared. No breach databases or live locations are queried. Matches cannot establish identity or exposure. No matches cannot guarantee privacy.
+我已阅读并同意隐私保护协议，确认只核对本人信息且有权使用所选资料。|I accept the privacy agreement, will check only my own information and have permission to use the selected material.
+更换文件|Replace file
+正在本机读取…|Reading locally…
+已选 1 份文件 · 按物理行核对|1 file selected · Checking line by line
+已完成|Completed
+显示输入|Show input
+遮盖输入|Hide input
+选择修改版复查|Check revision
+只检查一份文件，取消项目资料并清空粘贴文本后，可选择修改版复查。|To compare revisions, select one file, deselect project sources and clear pasted text.
+等|et al.
+作者未收录|Authors unavailable
+年份未知|Year unknown
+已标记撤稿|Retraction flagged
+有更新提示|Update flagged
+书目有差异|Metadata differs
+第 {{1}} 条|Result {{1}}
+参考文献草稿|Draft reference
+复制引用|Copy citation
+逐源核对|Compare sources
+索引可能互相引用。不同来源的被引数口径不同，缺少撤稿标记也不能排除撤稿。引用前请查阅原文和出版方公告。|Indexes can cite each other. Citation counts differ by source and a missing retraction flag is inconclusive. Check the original and publisher notices before citing.
+题名、主题、作者或 DOI|Title, topic, author or DOI
+输入论文题名、主题、作者或 DOI|Enter a title, topic, author or DOI
+点击检索后，仅将检索词发送给 Crossref 和 OpenAlex。每个来源最多取前 20 条，不调用 AI。|Searching sends your terms to Crossref and OpenAlex. Up to 20 results per source. No AI calls.
+用 DOI 找到一篇论文|Find a paper by DOI
+粘贴 DOI 或 doi.org 链接，核对两个索引是否指向同一篇文献。也可以从主题开始，按年份、作者和文献类型缩小范围。|Paste a DOI or doi.org link and check whether both indexes identify the same paper. Or start with a topic and filter by year, author and type.
+填入示例 DOI|Try example DOI
+从书目到原文|From citation to paper
+逐项对照作者、刊物和撤稿提示。打开原站查看原文后，再决定是否把书目加入当前项目。|Check authors, journal and retraction notices. Read the original on the publisher’s site before adding the record to your project.
+选中的书目可以随资料清单导出 Word。原文选段和结论仍需单独核对。|Export selected citations with your source list as a Word file. Excerpts and claims require separate review.
+查文献|Search papers
+已复制参考文献草稿。|Draft reference copied.
+已选中引用，请按 ⌘C 或 Ctrl+C 复制。|Citation selected. Press ⌘C or Ctrl+C to copy.
+已加入资料。书目尚未作为结论依据。|Added to sources. The reference is not yet evidence for a claim.
+显示|Showing
+篇|papers
+没有符合筛选条件的文献|No papers match these filters
+试试清除筛选或放宽年份范围。|Clear filters or broaden the year range.
+正在等待另一来源|Waiting for the other source
+已有来源先返回，稍后会更新这一页。|Results from one source are ready. This page will update shortly.
+没有找到匹配的文献|No matching papers
+暂时无法核对文献|Cannot check references right now
+换一个关键词或检查 DOI 拼写。未收录不代表论文不存在。|Try a different keyword or check the DOI. Papers may be missing from an index.
+请检查网络或稍后重试。来源未返回有效数据，无法判断是否存在匹配。|Check the network or try later. No valid data was returned, so matches are unknown.
+筛选本批结果|Filter results
+重置|Reset
+文献类型|Publication type
+全部类型|All types
+排序|Sort
+综合相关性|Relevance
+最新发表|Newest
+被引数从高到低|Most cited
+同一 DOI 合并显示。双源被引数优先展示 OpenAlex，不相加。|Records with the same DOI are merged. OpenAlex counts take priority and are never added together.
+文献|Papers
+书目详情|Reference details
+已停止。保留已返回的书目。|Stopped. Available references retained.
+已停止检索。|Search stopped.
+检索已停止|Search stopped
+可以修改检索词后重试。|Edit the search terms and retry.
+正在核对书目|Checking references
+任一来源受限时，仍会显示另一来源的结果。|If one source is limited, the other can still return results.
+仅补查|Retry only
+，保留其他来源…|, keeping other results…
+正在查询 Crossref 和 OpenAlex…|Searching Crossref and OpenAlex…
+部分来源未能完成，已保留可用结果。|Some sources were unavailable. Results retained.
+检索未完成|Incomplete search
+请检查检索条件，稍后重试。|Check your filters and try again later.
+来源限流 · 稍后再试|Rate limited · Try later
+验证或授权受限|Verification or access restricted
+未找到该文献|Paper not found
+连接或服务异常|Connection or service error
+本轮还没有已完成的公开请求。|No public requests have finished yet.
+发出请求的来源|Sources contacted
+结果与耗时|Results and duration
+手动补查 ·|Manual retry ·
+重试|Retry
+起点 +|Start +
+排队|Queued
+· 等待|· Wait
+请求|Request
+· 本机|· Local
+不可用|Unavailable
+本次连接|Connections
+只列本次公开检索的初始请求域名。网页预览、私人来源、AI 和未发出的请求均不计入。每组从本轮开始计时，耗时包含服务端响应时间。|Initial domains of public searches in this round. Previews, private sources, AI and unsent requests are excluded. Durations start at the beginning of each group and include server response times.
+查询本人的出口 IP 或电话号段，请返回首页打开「个人隐私查询」。|To check your own IP or phone prefix, return home and open Privacy check.
+运行详情|Performance
+仅统计普尔查主进程，不含独立网页进程。CPU 以单核 100% 为基准，可超过 100%。收起即停止采样。|Only the main Puer process is measured. Each CPU core counts as 100%. Collapsing stops sampling.
+综合检索 · 最近一轮|General search · Last round
+学术检索 · 当前一轮|Academic search · Current round
+暂时无法读取本轮状态。|Status temporarily unavailable.
+采样中…|Sampling…
+· 　常驻内存|· Resident memory
+无法识别本人报告。请选择 Maigret 的 CSV、JSON、JSONL 或 NDJSON 文件。|Choose a Maigret CSV, JSON, JSONL or NDJSON report.
+报告超过 5,000 条，请分批核对。|Split reports larger than 5,000 records into batches.
+报告中的平台|Platform
+有记录|Recorded
+未知|Unknown
+仅核对你主动选择的本人报告。不会访问报告中的网址。|Only your selected report is checked. Puer will not visit the URLs it contains.
+个主页 ·|profiles ·
+项冲突 · 已核对|conflicts · Reviewed
+项 · 合并|items · Merged
+条 · 跳过|items · Skipped
+遮盖网址|Mask URLs
+显示域名与路径|Show domain and path
+· 地址已遮盖|· URL masked
+报告中|Report
+条记录|records
+第|No.
+核对状态|Review status
+此筛选条件下没有主页。|No profiles match this filter.
+页|pages
+下一页|Next
+请选择一份非空且不超过 1 MB 的 UTF-8 报告。|Select a nonempty UTF-8 report up to 1 MB.
+未读到有效报告。请核对文件格式、网址列和 UTF-8 编码，每份最多 5,000 条。|No valid report. Check the format, URL field, UTF-8 encoding and 5,000-record limit.
+AI 回复格式异常或含不适合展示的信息。已保留本机报告，请重新预览后再试。|The AI reply had an invalid format or inappropriate content. Your local report is available. Preview the request before trying again.
+本次出口|Public IP
+大致区域|Approximate region
+网络运营商|Network provider
+参考时区|Time zone
+本机匹配|Local match
+号段参考地区|Prefix region
+·　参考时区|· Time zone
+号段初始运营商|Original carrier
+本次隐私查询已清空，请重新确认。|This check was cleared. Confirm again.
+请先阅读免责声明并确认仅查询本人信息。|Read the notice and confirm that you will only check your own details.
+请确认本次 IP 查询。|Confirm this IP lookup.
+本次出口检测已取消。|IP check canceled.
+请先获取自己的公网 IP。|Get your public IP first.
+已停止本次归属分析。|Network analysis stopped.
+请先完成本人 IP 和手机号查询，再预览发送内容。|Finish both IP and phone checks before previewing.
+请重新预览并确认本次发送。|Preview and confirm the request again.
+已取消或已切换 AI 服务。|Canceled or AI provider changed.
+查询结果已变更，请重新导出。|Results changed. Export again.
+不支持这项隐私操作。|Unsupported privacy action.
+请输入论文题名、主题、作者或 DOI。|Enter a title, topic, author or DOI.
+请缩短查询并移除不可见字符。|Shorten the query and remove hidden characters.
+检索词或 DOI 最多 140 字。|Use up to 140 characters.
+请检查 DOI 格式，或删除网址后用题名检索。|Check the DOI or remove the URL and search by title.
+请移除电话、邮箱、网络地址或密钥。个人信息请使用隐私自查。|Remove phone numbers, email addresses, network addresses or keys. Use Self-check for personal information.
+期刊论文|Journal article
+会议论文|Conference paper
+论文|Article
+综述|Review
+图书章节|Book chapter
+图书|Book
+专著|Monograph
+学位论文|Thesis
+预印本|Preprint
+在线稿件|Online manuscript
+数据集|Dataset
+标准|Standard
+社论|Editorial
+更正声明|Correction notice
+撤稿声明|Retraction notice
+评审意见|Peer review
+来信|Letter
+软件|Software
+其他|Other
+作者仅展示前 100 位。|Only the first 100 authors are shown.
+部分作者资料缺失。|Some author details are missing.
+撤稿|Retraction
+撤回|Withdrawal
+更正|Correction
+关注声明|Expression of concern
+更新|Update
+Crossref 记录了|Crossref reports
+通知|Notice
+本条是撤稿通知，请核对被撤论文。|This item is a retraction notice. Check the withdrawn paper.
+OpenAlex 标记为已撤稿。|OpenAlex flags this paper as retracted.
+标题含撤稿或撤回提示，请核实原文。|The title mentions a retraction or withdrawal. Check the original.
+【已标记撤稿】|[Retraction flagged]
+【书目信息待核对】|[Metadata needs review]
+题名|Title
+年份|Year
+刊物|Journal
+作者|Authors
+卷|Volume
+期|Issue
+页码|Pages
+撤稿标记|Retraction flag
+未收到响应|No response
+来源返回格式异常|Invalid source format
+未返回相同 DOI 的有效条目|No valid record with this DOI
+未返回有效书目|No valid references
+收到|Received
+未检索到结果|No results
+，跳过|, skipped
+条无效记录|invalid records
+请填写四位年份。|Enter a four-digit year.
+起始年份不能晚于结束年份。|The start year must precede or equal the end year.
+本次检索已停止。|Search stopped.
+检索标识无效。|Invalid search ID.
+当前来源不可补查。|This source cannot be retried.
+来源已停止或结果已过期。|Source stopped or results expired.
+来源限流，冷却中|Rate limited. Cooling down
+访问受限，请稍后再试|Access restricted. Try again later
+冷却中，未发送|Waiting before retry
+正在补查|Retrying
+等待返回|Waiting
+份资料|sources
+条可采用|confirmed
+条待处理|pending
+检索记录|Search history
+筛选列表|Filter list
+筛选当前列表|Filter this list
+历史选段|Past excerpt
+疑似转载 · 独立性未知|Possible repost · Independence unknown
+最近检查受阻，上次成功|Check blocked. Last success
+撰写结论|Write claim
+订阅选段|Watch excerpt
+建立关系|Link items
+无|None
+无索引摘要|No index summary
+平台编号|Platform ID
+次命中 · 只计 1 份资料|matches · 1 source
+本机资料，未记录网络命中。|Local source. No web matches recorded.
+个人备注 · 仅保存在项目中|Private note · Kept in this project
+记录要回查的日期、版本或疑点|Note dates, versions and questions to check
+保存标记|Save label
+订阅正式版本|Watch releases
+原文与上下文|Text and context
+在应用内重看|Open in Puer
+还没有摘录|No excerpts yet
+导入的材料仅保存在本机。请重新检索并从公开结果中摘录。|Imported material stays local. Search again and select text from a public result.
+打开原网页|Open original
+AI 初稿|AI draft
+人工撰写|Written manually
+初始版本|First version
+未注明|Unspecified
+撤销采用|Withdraw
+待确认|Awaiting review
+关系方向|Link direction
+· 修正自|· Updated from
+暂时没有关联结论。|No linked claims yet.
+已撤销|Revoked
+撤销关系|Remove link
+已读|Read
+旧版|Previous
+本次检查|Current check
+两次展示的片段相同。请打开仓库的发布记录，核对完整说明和格式变化。|Both excerpts look identical. Check the repository release for the full details and formatting changes.
+影响已确认结论|Affects confirmed claims
+关注的选段|Watched excerpt
+GitHub 发布记录|GitHub releases
+从账号订阅手动导入的版本记录|Releases imported manually from account subscriptions
+· 包含预发布|· Includes prereleases
+· 仅在应用运行时检查|· Checks while Puer is open
+保存频率|Save schedule
+立即检查|Check now
+暂停|Pause
+恢复|Resume
+取消订阅|Unsubscribe
+副本的订阅会暂停。|Subscriptions in the copy will be paused.
+保存后，同一项目内的检索、摘录和决定会自动写入本机。可随时从项目库新建临时研究。|Once saved, searches, excerpts and decisions in this project are saved on this Mac. Start new temporary research in the library at any time.
+起点类型|From type
+起点|From
+终点类型|To type
+终点|To
+项目、组织名或标准标识|Project, organization or identifier
+指向|Relationship
+如 属于、分叉自、疑似转载|E.g. owned by, fork of, possible repost
+依据日期|Evidence date
+本机|Local
+临时|Temporary
+未连接|Disconnected
+历史结论，检查受阻|Historical claim, check blocked
+适用时间未注明|Applicable time unspecified
+· 最近检查受阻，上次成功|· Check blocked. Last success
+当前|Current
+条提醒|alerts
+编辑项目|Edit project
+另存副本|Save a copy
+导入 JSON 或 CSV|Import JSON or CSV
+导出项目 JSON|Export project JSON
+标题、网址、选段或备注|Title, URL, excerpt or notes
+输入关键词|Enter keywords
+域名|Domain
+如 github.com|E.g. github.com
+组织或项目|Organization or project
+如 swiftlang|E.g. swiftlang
+查找|Find
+复用到当前项目|Reuse in project
+份历史报告|past reports
+· 补查|· Retry
+旧记录 · 整轮耗时|Past record · Total duration
+· 导入|· Imported
+有|Present
+项信息需要核对|details need review
+所选资料中未找到匹配|No matches in the selected material
+（仅列前 50 行）|(first 50 lines)
+处匹配|matches
+未匹配|No match
+（仅列前 50 处）|(first 50 matches)
+只检查标题、摘要、网址和已存原文选段。|Only titles, summaries, URLs and saved excerpts are checked.
+可粘贴文字或选择一份本人有权处理的文件。|Paste text or choose one file you have permission to process.
+开始本机自查|Run local check
+请对照下方来源核实|Check against sources below
+未收录 DOI，仅按 OpenAlex 编号辨识|No DOI. Identified by OpenAlex ID only
+开放获取|Open access
+未标为开放获取|Not flagged for open access
+开放状态未知|Open access unknown
+暂无被引数据|No citation data
+被引|Cited
+次|times
+打开 DOI 原站|Open DOI link
+打开 OpenAlex|Open OpenAlex
+查看已加资料|View saved source
+加入项目资料|Add to project
+被引未知|Citation count unknown
+有撤稿标记|Retraction flagged
+该索引未标记撤稿|No retraction flag in this index
+未提供明确撤稿状态|Retraction status unavailable
+起始年|From year
+不限|Any
+结束年|To year
+姓名或姓氏|Full name or surname
+仅开放获取|Open access only
+隐藏已标记撤稿|Hide retractions
+当前项目|Current project
+依据不足|Insufficient evidence
+选段分析 {{1}}|Analyze {{1}} excerpts
+主页 {{1}} 核对状态|Profile {{1}} status
+{{1}} 条提醒|{{1}} alerts
+{{1}} · {{2}} 次命中|{{1}} · {{2}} matches
+{{1}} · 第 {{2}} 版 · {{3}} 个选段|{{1}} · Version {{2}} · {{3}} excerpts
+第 {{1}} 次　·　{{2}} ms|Attempt {{1}} · {{2}} ms
+已完成 {{1}} / {{2}}|Completed {{1}} / {{2}}
+有 {{1}} 项信息需要核对|{{1}} details need review
+{{1}} 处匹配|{{1}} matches
+补查 {{1}}|Retry {{1}}
+打开研究项目|Open projects
+完成查询时，普尔查会将账号、时间、类型、已遮挡的号码或 IP 和完成状态保存到云端，供负责人核查。备案不含完整号码、完整 IP、位置或报告。清空页面不会删除备案，注销账号时一并移除。|Puer saves your account ID, time, type, masked phone or IP, and status in the cloud for owner review. Full numbers, full IPs, locations and reports are excluded. Clearing this screen keeps the record. Deleting your account removes it.
+我仅查询本人信息，并同意将上述脱敏记录提交至云端。|I am checking only my information and agree to the masked cloud record described above.
+离开后清空临时结果，云端保留脱敏备案。|Temporary results clear when you leave. Masked records remain in the cloud.
+未能保存云端查询备案，请重试。|Could not save the masked record. Try again.
+云端未确认备案，已清空查询结果。请检查登录和网络后重试。|The cloud did not confirm the record. Results cleared. Check your connection and sign-in.
+请先同意仅查询本人信息和云端脱敏备案。|Confirm this is your own information and agree to masked cloud logging first.

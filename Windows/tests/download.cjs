@@ -9,10 +9,10 @@ const {releases,allowedRedirect,verifyFile}=require('../updater.cjs')
 const product='https://puer.shengbomax.top/'
 const home='https://shengbomax.top/puer/'
 const origin=new URL(home).origin
-const release=releases+'/download/0.6.1/'
+const release=releases+'/download/0.6.2/'
 const packages=[
-  {platform:'mac',name:'Puer-0.6.1-macOS-arm64.dmg',hash:process.env.MAC_SHA256?.toLowerCase()},
-  {platform:'windows',name:'Puer-0.6.1-Windows-x64.exe',hash:process.env.WINDOWS_SHA256?.toLowerCase()}
+  {platform:'mac',name:'Puer-0.6.2-macOS-universal.dmg',hash:process.env.MAC_SHA256?.toLowerCase()},
+  {platform:'windows',name:'Puer-0.6.2-Windows-x64.exe',hash:process.env.WINDOWS_SHA256?.toLowerCase()}
 ]
 const source=process.env.DOWNLOAD_SOURCE
 let stage='configuration'
@@ -46,14 +46,14 @@ function windowsBlockHashes(filename,item){
   }
 }
 async function releaseFiles(root){
-  stage='release Puer-0.6.1-SHA256SUMS.txt'
-  const manifest=await getRelease('Puer-0.6.1-SHA256SUMS.txt')
+  stage='release Puer-0.6.2-SHA256SUMS.txt'
+  const manifest=await getRelease('Puer-0.6.2-SHA256SUMS.txt')
   const lines=(await manifest.text()).trim().split(/\r?\n/).map(line=>line.trim().split(/\s+\*?/))
   for(const item of packages){
     const rows=lines.filter(row=>row[1]===item.name)
     check(rows.length===1&&rows[0].length===2&&rows[0][0].toLowerCase()===item.hash,'Digest manifest differs from verified build')
   }
-  console.log('PASS anonymous public Puer-0.6.1-SHA256SUMS.txt matches both build hashes')
+  console.log('PASS anonymous public Puer-0.6.2-SHA256SUMS.txt matches both build hashes')
   for(const item of packages){
     stage='public release '+item.platform
     const response=await getRelease(item.name)
@@ -66,8 +66,7 @@ async function releaseFiles(root){
     if(source==='release' && item.platform==='windows')windowsBlockHashes(destination,item)
   }
 }
-// The updater is unchanged from 0.5.2. Check its real public metadata and
-// download the compatibility asset only on the disposable Windows runner.
+// Confirm that each target can find the right asset without touching the other installers.
 async function checkWindowsUpdate(root,windows){
   stage='anonymous Windows update from 0.5.2'
   const {latest,download}=require('../updater.cjs')
@@ -79,13 +78,21 @@ async function checkWindowsUpdate(root,windows){
   }
   const signal=AbortSignal.timeout(600000)
   const update=await latest('0.5.2',signal,send)
-  check(update.available&&update.version==='0.6.1'&&update.size===windows.size&&update.hash===windows.hash,
+  check(update.available&&update.version==='0.6.2'&&update.size===windows.size&&update.hash===windows.hash,
     'Published upgrade does not match the verified Windows build')
-  const current=await latest('0.6.1',signal,send)
-  check(current.version==='0.6.1'&&!current.available,'Installed version would repeat the upgrade')
+  const catalog=require('../../Docs/desktop.json')
+  for(const [key,asset] of Object.entries(catalog.packages)){
+    if(key==='mac') continue
+    const [os,cpu,ext]=key.split('-')
+    const target={os:os==='linux'?'linux':'win32',arch:cpu==='x86'?'ia32':cpu||'x64',format:ext==='tar'?'tar.xz':ext||'exe'}
+    const offer=await latest('0.6.1',signal,send,target)
+    check(offer.available&&offer.name===asset.name&&offer.size===asset.size&&offer.hash===asset.sha256,'Wrong update: '+key)
+  }
+  const current=await latest('0.6.2',signal,send)
+  check(current.version==='0.6.2'&&!current.available,'Installed version would repeat the upgrade')
   const result=await download(update,root,signal,()=>{})
   check(await verifyFile(result.file,windows),'Updater download differs from the Puer installer')
-  console.log('PASS Windows 0.5.2 finds 0.6.1, compatibility bytes match, current version remains current')
+  console.log('PASS Windows 0.5.2 finds 0.6.2, compatibility bytes match, current version remains current')
 }
 function classify(raw,item){
   const url=new URL(raw)
@@ -148,7 +155,7 @@ async function clickDownload(browser,root,item,guide){
     const landing=await page.goto(product,{waitUntil:'load',timeout:90000})
     check(landing?.status()===200&&page.url()===product&&!blocked,'Independent homepage unavailable')
     const intro=await page.locator('body').innerText()
-    check(intro.includes('普尔查')&&intro.includes('0.6.1')&&!/雾灯查|归一查|wudengcha/i.test(intro),
+    check(intro.includes('普尔查')&&intro.includes('0.6.2')&&!/雾灯查|归一查|wudengcha/i.test(intro),
       'Unexpected product branding on independent homepage')
     await page.locator('a.primary[href="#get"]').click()
     await page.waitForURL(product+'#get')
@@ -162,11 +169,15 @@ async function clickDownload(browser,root,item,guide){
     entering=false
     console.log('Checked independent entry',guide?item.platform:'download page')
     check(response?.status()===200&&page.url()===home+route&&!blocked,'Page unavailable or unexpected redirect')
-    const buttons=page.locator('a.get-app, a.download')
+    const buttons=page.locator('a[data-package]')
     const visible=await page.locator('body').innerText()
-    check(visible.includes('普尔查') && visible.includes('0.6.1') && !/雾灯查|wudengcha/i.test(visible),'Stale product branding or version')
-    check(await buttons.count()===(guide?1:2),'Missing or duplicate download controls')
-    const link=guide?buttons:page.locator('a.get-app#'+item.platform)
+    check(visible.includes('普尔查') && visible.includes('0.6.2') && !/雾灯查|wudengcha/i.test(visible),'Stale product branding or version')
+    check(await buttons.count()===(guide?(item.platform==='mac'?1:3):10),'Missing or duplicate download controls')
+    const link=page.locator('a[data-package="'+item.platform+'"]')
+    if(!await link.isVisible()){
+      const parent=link.locator('xpath=ancestor::details[1]')
+      await parent.locator('summary').first().click()
+    }
     check(await link.getAttribute('download')===item.name,'Unexpected download filename on page')
     const href=new URL(await link.getAttribute('href'),page.url())
     check(href.origin===origin&&href.pathname.startsWith('/puer/files/'),'The button must begin on the official site')
@@ -182,7 +193,7 @@ async function clickDownload(browser,root,item,guide){
     const [download]=await Promise.all([
       Promise.race([
         page.waitForEvent('download',{timeout:480000}),
-        page.locator('[data-download-status]').filter({hasText:/下载中断|校验失败/})
+        page.locator('[data-download-status]').filter({hasText:/下载中断|校验失败|暂时无法完成下载/})
           .waitFor({state:'visible',timeout:480000}).then(()=>{throw new CheckFailure('Site requires another click or reports a checksum failure')})
       ]),
       link.click({timeout:30000})
@@ -197,6 +208,7 @@ async function clickDownload(browser,root,item,guide){
     for(const extra of context.pages())if(extra!==page)checkExtraPage(extra.url())
     check(!unexpectedPage,'Website opened another page')
     check(page.url()===home+route,'Page changed after click')
+    check(!fallback,'Website switched to a fallback request')
     if(item.platform==='windows')check(!fallback&&parts>0,
       'Expected same-site Windows transfer. fallback='+fallback+' parts='+parts)
     console.log('Verified download duration in seconds',stage,((Date.now()-started)/1000).toFixed(1))

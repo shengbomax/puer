@@ -38,22 +38,22 @@ struct ResearchPlan:View {
     var body:some View {
         VStack(alignment:.leading,spacing:16) {
             HStack {
-                Label("检索计划",systemImage:"list.bullet.rectangle").font(.title2.bold())
+                Label(tr("检索计划"),systemImage:"list.bullet.rectangle").font(.title2.bold())
                 Spacer()
-                Text("\(terms.count) 个词 · \(engines.count) 个来源").foregroundStyle(.secondary)
+                Text(localized("\(terms.count) 个词 · \(engines.count) 个来源","\(terms.count) terms · \(engines.count) sources")).foregroundStyle(.secondary)
             }
-            Picker("任务",selection:$task){
-                Text("综合检索").tag("general");Text("查组织").tag("organization")
-                Text("找仓库").tag("repository");Text("学术作品").tag("academic")
+            Picker(tr("任务"),selection:$task){
+                Text(tr("综合检索")).tag("general");Text(tr("查组织")).tag("organization")
+                Text(tr("找仓库")).tag("repository");Text(tr("学术作品")).tag("academic")
             }.pickerStyle(.segmented)
             HStack {
                 ForEach(0..<3,id:\.self){index in
-                    TextField(index==0 ? "主关键词":"关联词 \(index+1)",text:$words[index])
+                    TextField(index==0 ? tr("主关键词"):"关联词 \(index+1)",text:$words[index])
                 }
             }.textFieldStyle(.roundedBorder)
             HStack {
-                TextField("优先匹配的组织名（仅本机排序）",text:$owner).textFieldStyle(.roundedBorder)
-                Toggle("精确短语",isOn:$exact)
+                TextField(tr("优先匹配的组织名（仅本机排序）"),text:$owner).textFieldStyle(.roundedBorder)
+                Toggle(tr("精确短语"),isOn:$exact)
             }
             Divider()
             ScrollView {
@@ -63,23 +63,23 @@ struct ResearchPlan:View {
                             Toggle(engine.rawValue,isOn:Binding(get:{engines.contains(engine)},set:{on in
                                 if on {engines.insert(engine)}else{engines.remove(engine)}
                             })).frame(width:145,alignment:.leading)
-                            Text(verbatim:!engines.contains(engine) ? "不发送":sent(engine))
+                            Text(verbatim:!engines.contains(engine) ? tr("不发送"):sent(engine))
                                 .frame(maxWidth:.infinity,alignment:.leading).foregroundStyle(engines.contains(engine) ? .primary:.secondary)
                                 .textSelection(.enabled)
                         }
                     }
                     if !model.extras.enabled.isEmpty {
-                        Text("已连接的个人服务也会查询相同关键词。可在检索与隐私设置中关闭。")
+                        Text(tr("已连接的个人服务也会查询相同关键词。可在检索与隐私设置中关闭。"))
                     }
                 }.padding(.vertical,5)
             }
-            Text(engines.contains(.google) ? "Google 在右侧打开官方结果页。只会按上表发送，辅助说明仅在本机排序。":"在本机选择任务和排序方式，每个词单独检索。辅助说明仅在本机使用。")
+            Text(engines.contains(.google) ? tr("Google 在右侧打开官方结果页。只会按上表发送，辅助说明仅在本机排序。"):tr("在本机选择任务和排序方式，每个词单独检索。辅助说明仅在本机使用。"))
                 .font(.callout).foregroundStyle(.secondary)
             HStack {
-                Button("恢复默认"){engines=SearchEngine.standard;task="general";owner="";exact=false}
+                Button(tr("恢复默认")){engines=SearchEngine.standard;task="general";owner="";exact=false}
                 Spacer()
-                Button("取消"){dismiss()}.keyboardShortcut(.cancelAction)
-                Button("确认并检索"){
+                Button(tr("取消")){dismiss()}.keyboardShortcut(.cancelAction)
+                Button(tr("确认并检索")){
                     let active=terms
                     model.input=active.first ?? ""
                     model.alias=active.dropFirst().first ?? ""

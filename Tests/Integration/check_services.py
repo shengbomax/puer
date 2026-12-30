@@ -1,6 +1,7 @@
 """Exercise the native connectors with synthetic inputs on macOS loopback only."""
 from pathlib import Path
 import os
+import hashlib
 import plistlib
 import json
 import subprocess
@@ -54,8 +55,8 @@ def main():
         (app / "Contents/Info.plist").write_bytes(plistlib.dumps(info))
         subprocess.run(["ditto","Resources",str(app / "Contents/Resources")],check=True)
         subprocess.run(["ditto","Tools/Artwork/Detective.png",str(app / "Contents/Resources/Detective.png")],check=True)
-        subprocess.run(["swiftc","-swift-version","5","-module-cache-path",str(build / "modules"),
-                        "-target","arm64-apple-macos14.0","-parse-as-library",*sources,"-o",str(binary)],check=True)
+        subprocess.run(["swiftc","-swift-version","5","-module-cache-path",str(build / ("modules-"+hashlib.sha256(os.fsencode(root)).hexdigest()[:12])),
+                        "-target",os.uname().machine+"-apple-macos14.0","-parse-as-library",*sources,"-o",str(binary)],check=True)
         subprocess.run(["codesign","--force","--sign","-",str(app)],check=True)
         if len(sys.argv)==2 and sys.argv[1] in ('--search-matrix','--retest-public','--scholar-public'):
             subprocess.run([str(binary),sys.argv[1]],check=True,timeout=1500)

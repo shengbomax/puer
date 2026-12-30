@@ -97,7 +97,7 @@ extension CloudClient {
         case .chatGPT:return "在 Codex 中使用 ChatGPT 账号登录。也可将下方命令粘贴到终端并回车，按浏览器提示授权。已有 Codex 登录可直接验证。"
         case .antigravity:return "已登录 Antigravity CLI 可直接验证。首次使用时，在终端运行 agy login，按浏览器提示登录 Google 账号。验证和分析会使用 agy 当前选中的云端模型。"
         case .qwen:return "在终端启动 Qwen Code，输入 /auth，按提示选择 Qwen 账号或 QwenCloud，完成云端服务授权。"
-        case .deepSeek:return "在 DeepSeek Harness 的模型设置中配置并选中云端服务，按官方提示完成授权。只登录聊天网页不会连接雾灯查。"
+        case .deepSeek:return "在 DeepSeek Harness 的模型设置中配置并选中云端服务，按官方提示完成授权。只登录聊天网页不会连接普尔查。"
         }
     }
     var loginCommand:String? {

@@ -12,7 +12,7 @@ const ResearchLiterature=(()=>{
     const risky=flags(paper)
     return `<div class="stack">
       <div class="between wrap"><span class="gold">${e(origin(paper))}</span><small>第 ${paper.number} 条</small></div>
-      <h2>${e(paper.title)}</h2>
+      <h2 translate="no">${e(paper.title)}</h2>
       ${risky?`<div class="schAlert"><strong>${e(risky)}</strong>${paper.warnings.map(w=>'<p>'+e(w)+'</p>').join('')}
         ${paper.conflicts.length?'<p>请对照下方来源核实'+e(paper.conflicts.join('、'))+'。</p>':''}</div>`:''}
       <div class="stack tight">
@@ -32,7 +32,7 @@ const ResearchLiterature=(()=>{
       <div class="stack tight">
         <h3>逐源核对</h3>
         ${paper.records.map(r=>`<details class="schSource" ${risky?'open':''}><summary>${sourceNames[r.engine]}　·　${r.year||'年份未知'}　·　${r.citedBy==null?'被引未知':'被引 '+r.citedBy+' 次'}</summary>
-          <p>${e(r.title)}</p><p>${e(authors(r,100))}</p>
+          <p translate="no">${e(r.title)}</p><p>${e(authors(r,100))}</p>
           <p>${e([r.venue,r.rawType,r.volume&&'卷 '+r.volume,r.issue&&'期 '+r.issue,r.pages].filter(Boolean).join(' · '))}</p>
           <p>${e(r.url)}</p><p>${r.retracted?'有撤稿标记':r.retracted===false?'该索引未标记撤稿':'未提供明确撤稿状态'}</p></details>`).join('')}
         <p class="caption">索引可能互相引用。不同来源的被引数口径不同，缺少撤稿标记也不能排除撤稿。引用前请查阅原文和出版方公告。</p>
@@ -132,7 +132,7 @@ const ResearchLiterature=(()=>{
       const container=q('List')
       container.innerHTML=list.map(row=>`<button class="item" data-paper="${row.number}">
         <small class="between"><span>${e(origin(row))}</span><span>${row.year||'年份未知'}</span></small>
-        <strong>${e(row.title)}</strong><span class="caption">${e(authors(row))}</span>
+        <strong translate="no">${e(row.title)}</strong><span class="caption">${e(authors(row))}</span>
         <small>${e([row.type,row.venue].filter(Boolean).join(' · '))}</small>
         ${flags(row)?'<span class="warn">'+e(flags(row))+'</span>':''}</button>`).join('')
       container.scrollTop=0

@@ -7,7 +7,8 @@ const ResearchDesk=(()=>{
     let results=null,started=''
     // The desktop renderer can select a result, never submit metadata as a trusted hit.
     const scholar=()=>typeof ResearchScholar!=='undefined'?ResearchScholar:require('./ResearchScholar.js')
-    let stream=null,general=[]
+    let stream=null,general=[],personal=null
+    const identity=()=>personal??=(typeof ResearchPersonal!=='undefined'?ResearchPersonal:require('./ResearchPersonal.js')).session()
     const diagnostics=()=>typeof ResearchDiagnostic!=='undefined'?ResearchDiagnostic:require('./ResearchDiagnostic.js')
     const academic=()=>stream??=scholar().session()
     function snapshot(value){
@@ -122,10 +123,64 @@ const ResearchDesk=(()=>{
         default:throw Error('不支持此操作。')
       }
     }
+    // Only the trusted native account window can submit a public snapshot. No project
+    // data is an input to the account API. Use the same release/claim rules as local watches.
+    function accountReview(data) {
+      const {repo,releases,original}=data
+      insist(typeof repo==='string'&&/^[a-z0-9-]{1,39}\/[a-z0-9_.-]{1,100}$/.test(repo)
+        &&Array.isArray(releases)&&releases.length<=100,'版本记录不可用，请重新检查。')
+      const demo=repo==='example/training-notes'
+      const url='https://github.com/'+repo
+      insist(core.identity(url)===url,'仓库地址有误。')
+      const matches=p=>p.sources.find(s=>s.key===url&&s.origin==='public')
+      const linked=p=>p.subscriptions.find(s=>s.accountReview===true&&s.state==='监测中'&&s.source===matches(p)?.id)
+      // Prefer the already-linked project. Link a matching active project only on explicit review.
+      const target=projects().filter(p=>!p.broken).find(linked)
+      const local=!demo&&project.id&&matches(project)&&!project.subscriptions.some(s=>
+        s.type==='github'&&s.source===matches(project).id&&s.state!=='已取消')
+      const next=target?clone(target):local?clone(project):core.fresh()
+      insist(project.id||(!project.sources.length&&!project.rounds.length&&!project.claims.length),
+        '请先在工作台保存临时研究，再打开复核项目。')
+      const apply=(op,d)=>core.apply(next,op,d)
+      if(!next.id){
+        apply('_identify',{id:store({action:'uuid'})})
+        apply('title',{name:demo?'演示 · 离线导出（虚构资料）':'版本复核 · '+repo,
+          objective:demo?'用虚构的 v1.0 说明练习核对原句和结论。':'对照正式发布说明，在本机核对原文。'})
+        apply('_record',{words:[repo],rows:[{url,title:demo?'演示仓库（虚构资料）':repo,engine:'github'}]})
+      }
+      const source=matches(next)
+      insist(source,'没有可复核的公开仓库。')
+      let watch=linked(next)
+      const check=rows=>{
+        const outcome=apply('_check',{id:watch.id,revision:watch.revision,endpoint:watch.endpoint,status:'ok',releases:rows})
+        insist(['baseline','changed','same'].includes(outcome.state),'版本记录无效，未改变项目。')
+      }
+      if(!watch){
+        if(demo){
+          const text=original?.[0]?.body
+          insist(text==='v1.0 支持离线导出。','演示样例不可用。')
+          const quote=apply('_capture',{url,selection:core.excerpt(text,0,text.length)})
+          const cid=apply('revise',{text:'【演示】该工具 v1.0 可以离线导出。',links:[{quote,version:1,relation:'支持'}]})
+          apply('confirm',{id:cid,rev:1,human:true})
+        }
+        const id=apply('watch',{type:'github',source:source.id,frequency:'manual',consent:true})
+        watch=next.subscriptions.find(s=>s.id===id)
+        watch.accountReview=true
+        if(Array.isArray(original))check(original)
+      }
+      check(releases)
+      next.updated=new Date().toISOString()
+      finish(next)
+      capture=null;transfer=null;batch=null;stream?.clear();results=null;general=[]
+      return {project:next.id,sub:watch.id}
+    }
     function handle(op,d={}){
+      if(op==='personalWord')return {parts:word({personal:identity().apply(op,d)})}
+      if(op.startsWith('personal'))return identity().apply(op,d)
       switch(op){
         case 'desktop':return desktop(d.action,d.data)
         case 'state':return core.summary(project)
+        case 'accountReview':return accountReview(d)
         case 'scholarClear':stream?.clear();results=null;return true
         case 'scholarBegin':results=null;return academic().start(d,d.token)
         case 'scholarTake':return academic().take(d)
@@ -250,7 +305,7 @@ const ResearchDesk=(()=>{
           store({action:'put',id:p.id,body:JSON.stringify(core.validate(p))})
           return result
         }
-        case 'dismiss':capture=null;batch=null;transfer=null;stream?.clear();results=null;return true
+        case 'dismiss':personal=null;capture=null;batch=null;transfer=null;stream?.clear();results=null;return true
         default:throw Error('未授权的命令。')
       }
     }

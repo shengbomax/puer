@@ -20,7 +20,7 @@ const button=(label,action,style)=>{
 const click=(id,action)=>{$(id).onclick=run(action)}
 const submit=(id,action)=>{$(id).onsubmit=run(async ev=>{ev.preventDefault();await action()})}
 const run=fn=>async(...args)=>{try{await fn(...args)}catch(err){notice(err.message || '操作失败，请重试。')}}
-let timer,pulse,busy=false,started=0,info,brand,chosen='',connections=[],country='CN',countryItems=[]
+let timer,pulse,busy=false,started=0,info,brand,chosen='',connections=[]
 let entries=[],local=[],states=[],queries=[],checked=new Set(),filter='',profiles=false,includeExcluded=false,selectedID=''
 let taskType='general',owner='',planNumber=0,progressive=false,reviewID=''
 let collection={rows:[],dirty:false},report=null,initial=true
@@ -93,21 +93,6 @@ click('clearSuggestion',resetSuggestion)
 click('related',()=>{collapse('moreWords','related');resetSuggestion();if(!$('moreWords').hidden)$('word2').focus()})
 click('expand',()=>collapse('options','expand'))
 click('toggleClues',()=>collapse('clues','toggleClues'))
-$('phoneConsent').onchange=run(async()=>{
-  const allowed=$('phoneConsent').checked
-  $('prefix').disabled=$('phone').disabled=!allowed
-  $('phone').placeholder=allowed?'电话号码（仅本机比对）':'同意协议后可比对号码'
-  if(!allowed){
-    $('phone').value=''
-    $('countryFilter').value=''
-    selectCountry('CN')
-    const revised=await api.forgetPhone()
-    if(revised&&revised.length===entries.length&&revised.every(row=>entries.some(old=>row.id===old.id))){
-      entries=revised
-      drawRows()
-    }
-  }
-})
 for(const id of ['keyword','word2','word3','direction'])$(id).oninput=resetSuggestion
 $('direction').onkeydown=ev=>{
   if(ev.key==='Enter'&&!ev.shiftKey&&!ev.isComposing) {ev.preventDefault();$('searchForm').requestSubmit()}
@@ -130,11 +115,16 @@ click('refine',async()=>{
 function queryInput(){
   return {words:words(),task:taskType,scope:owner,direction:value('direction'),qualifier:value('qualifier'),
     exact:$('exact').checked,engines:all('#engines input:checked').map(el=>el.value),
-    clues:{phoneConsent:$('phoneConsent').checked,phone:$('phoneConsent').checked?value('phone'):'',
-      country:info.codes[country],place:value('place'),organization:value('organization'),exclude:value('exclude')}}
+    clues:{place:value('place'),organization:value('organization'),exclude:value('exclude')}}
 }
+click('interfaceLanguage',async()=>{
+  const code=window.PuerLocale.code==='en'?'zh':'en'
+  window.PuerLocale.select(await api.language(code))
+})
+click('account',()=>api.account())
 click('studio',()=>api.studio(''))
-click('privacy',()=>api.studio('privacy'))
+click('keywordMode',()=>$('keyword').focus())
+click('identity',()=>api.studio('identity'))
 click('scholar',()=>api.studio('scholar'))
 click('projects',()=>api.studio('manage'))
 click('extract',()=>api.studio('selection'))
@@ -305,19 +295,19 @@ const services=[
 function aiHub(){
   if(!$('aiDialog').open)modal('aiDialog')
   show('choice');show('setup',false);show('connected',false)
-  text('welcome',initial?'欢迎使用雾灯查':'接入云端 AI')
+  text('welcome',initial?'欢迎使用普尔查':'接入云端 AI')
   text('skip',initial&&!connections.length?'暂不接入，直接搜索':'完成')
   $('aiForm').reset();$('apiKey').value='';drawConnections()
 }
 function setup(key) {
   brand=key
   show('choice',false);show('connected',false);show('setup')
-  show('geminiModes',brand==='gemini')
+  show('geminiModes',brand==='gemini'&&info.hasCLI)
   show('baseRow',brand==='custom');show('workspaceRow',brand==='qwen')
   show('harnessOption',brand==='deepseek'&&info.harness)
   $('harness').checked=brand==='deepseek'&&info.harness
   $('model').value=brand==='deepseek'?'deepseek-flash':''
-  credentials(brand==='gemini')
+  credentials(brand==='gemini'&&info.hasCLI)
 }
 let statusRequest=0
 const usesAntigravity=()=>brand==='gemini'&&$('antigravityMode').getAttribute('aria-pressed')==='true'
@@ -498,29 +488,6 @@ submit('config',async()=>{
   text('homeNote',flags.hasPrivate?'已启用私人来源 · 只有公开结果用于 AI 报告':'Sherlock 优先匹配主页　·　回车搜索所选来源')
   notice(flags.redacting?'已启用 Presidio，脱敏失败时分析会停止。':'已应用检索设置。')
 })
-function flag(code) {
-  const el=make('img')
-  el.src='assets/flags/'+code.toLowerCase()+'.svg';el.alt=code;el.onerror=()=>el.remove()
-  return el
-}
-function selectCountry(code) {
-  country=code
-  $('prefix').replaceChildren(flag(code),make('span',code+' +'+info.codes[code]))
-}
-function countries(){
-  const q=value('countryFilter').toLowerCase()
-  const list=$('countryList')
-  list.replaceChildren()
-  for(const [code,name,dial] of countryItems){
-    if(![code,name,'+'+dial].join(' ').toLowerCase().includes(q))continue
-    const b=button('',()=>{selectCountry(code);$('countries').close();$('phone').focus()})
-    b.append(flag(code),make('span',name),make('small',code+'　+'+dial))
-    list.append(b)
-  }
-  if(!list.children.length)list.append(make('p','未找到该地区或区号，请换一个关键词。'))
-}
-click('prefix',()=>{$('countryFilter').value='';countries();modal('countries');$('countryFilter').focus()})
-$('countryFilter').oninput=countries
 click('feedback',()=>modal('feedbackDialog'))
 click('exportFeedback',async()=>{if(await api.feedback(value('feedbackText')))notice('已导出反馈文件，没有对外发送。')})
 async function update(){
@@ -535,8 +502,11 @@ async function update(){
 click('quickUpdate',update);click('update',update);click('releases',()=>api.releases())
 click('install',async()=>{
   $('install').disabled=true;show('downloadProgress');$('downloadProgress').value=0
-  text('updateStatus','正在下载 Windows 安装包…')
-  try{if(!await api.install())text('updateStatus','已取消安装，当前版本保持不变。')}
+  text('updateStatus','正在下载安装包…')
+  try{
+    if(!await api.install())text('updateStatus','已取消安装，当前版本保持不变。')
+    else if(info.linux)text('updateStatus','已核验并保存。请关闭普尔查后，用系统安装器或解压工具完成更新。')
+  }
   catch(err){text('updateStatus',err.message)}
   finally{$('install').disabled=false;show('downloadProgress',false)}
 })
@@ -580,7 +550,12 @@ api.listen(event=>{
     clearInterval(pulse);progress(Math.round(96*event.done/event.total),event.source+' 已响应　'+event.done+' / '+event.total)
   } else if(event.type==='revisit'){
     present(event.data,true);run(()=>preview(entries[0]))()
-  } else if(event.type==='research'){
+  } else if(event.type==='language')window.PuerLocale.select(event.code)
+  else if(event.type==='account'){
+    text('account',event.label)
+    if(event.guest)document.body.classList.add('guest')
+  }
+  else if(event.type==='research'){
     text('studio',event.alerts?'研究工作台 · '+event.alerts+' 条提醒':'研究工作台')
     text('homeNote',event.name?'当前项目　'+event.name:'从零散线索中，找到值得相信的出处。')
   } else if(event.type==='projectError')notice('无法读取本机项目，请检查文件。')
@@ -590,21 +565,32 @@ api.listen(event=>{
   } else if(event.type==='loaded' && event.id===selectedID) text('previewURL',event.url)
   else if(event.type==='unavailable'&&event.id===selectedID)$('previewHint').querySelector('h2').textContent='网页加载失败，可在浏览器中打开'
   else if(event.type==='key' && !modalOpen()){
-    if(event.key==='u')$('quickUpdate').click()
+    if(event.key==='u')$(info?.localPreview?'account':'quickUpdate').click()
     if(event.key==='l'){$('keyword').focus();$('keyword').select()}
-    if(event.key===',')$('connect').click()
+    if(event.key===','&&!info?.guest)$('connect').click()
     if(event.key==='s'&&collection.rows.length)$('saveList').click()
   }
 })
 async function start(){
   info=await api.start()
-  text('version','雾灯查 '+info.version)
-  text('installed','雾灯查 '+info.version+' · Windows x64')
-  const display=new Intl.DisplayNames('zh-Hans',{type:'region'})
-  const priority=['CN','HK','MO','TW','US','GB','CA','SG','JP','KR','AU']
-  const order=c=>priority.includes(c)?priority.indexOf(c):priority.length
-  countryItems=Object.entries(info.codes).map(([k,v])=>[k,display.of(k)||k,v]).sort((a,b)=>order(a[0])-order(b[0])||a[1].localeCompare(b[1],'zh'))
-  selectCountry('CN')
+  if(info.online){
+    show('interfaceLanguage');show('account');text('account',info.account)
+    if(info.guest){
+      document.body.classList.add('guest')
+      document.title='普尔查 · 访客'
+      $('keyword').placeholder='输入关键词或公开用户名'
+      $('keyword').setAttribute('aria-label','输入关键词或公开用户名')
+      text('homeNote','访客可检索公开关键词。登录后可使用个人隐私查询和研究项目。')
+    }
+  }
+  if(info.localPreview) {
+    show('quickUpdate',false);show('update',false)
+    show('account');text('account',info.account)
+    document.title='普尔查 · 本机测试'
+  }
+  text('version','普尔查 '+info.version+(info.localPreview?' · 本机测试':''))
+  text('installed','普尔查 '+info.version+' · '+info.platform)
+  if(info.linux)text('installNote','从 GitHub 获取与当前架构和格式相符的文件。校验后由你选择保存位置。')
   for(const id of [...info.defaultSources,'github','google']){
     const name=info.names[id]
     const label=make('label',name),check=make('input');check.type='checkbox';check.value=id;check.checked=info.defaultSources.includes(id)
@@ -612,7 +598,7 @@ async function start(){
   }
   for(const [key,title,detail] of services){
     const el=button('',()=>setup(key));el.dataset.brand=key
-    el.append(window.serviceMark(key),make('strong',title),make('small',detail))
+    el.append(window.serviceMark(key),make('strong',title),make('small',key==='gemini'&&!info.hasCLI?'Gemini API':detail))
     $('brands').append(el)
   }
   buildServices()

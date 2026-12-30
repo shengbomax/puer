@@ -8,49 +8,165 @@ const {clean,publicUrl}=require('./core.cjs')
 const {core,codes}=require('./resources.cjs')
 const {openDesk,checker,zipWord,captureScript}=require('./research.cjs')
 const {redact,scholarResponse}=require('./network.cjs')
-function createStudio({parent,cloud,settings,preview,testing,notify,revisit}){
-  const session=openDesk(path.join(app.getPath('userData'),'research-v3.sqlite'))
+function createStudio({parent,cloud,settings,preview,testing,notify,revisit,profileFile,accounts,locale,changeLanguage}){
+  const session=openDesk(profileFile||path.join(app.getPath('userData'),'research-v3.sqlite'))
   const monitor=checker(session),{handle,desktop}=session
   const file=path.join(__dirname,'assets','Research.html'),entry=pathToFileURL(file).href
   const clues=new Set(),phones=new Set()
   const protectedClues=()=>[...clues,...phones]
   let win=null,route='',controller=null,provider=null,captured=null,scholarJob=null
-  let exitCheck=null
-  function stopExit(){
-    exitCheck?.abort()
-    exitCheck=null
-  }
-  async function checkExit(confirmed){
-    if(testing||confirmed!==true||exitCheck)throw Error('请先确认本次出口检测。')
-    const task=new AbortController()
-    exitCheck=task
-    const signal=AbortSignal.any([AbortSignal.timeout(10000),task.signal])
+  // Keep IP/network state and AI consent separate from the research project.
+  let personalID='',personalTask=null,personalPlan=null,receiptID='',saving=false
+  async function publish(view,kind){
+    if(!accounts)return view
+    const phone=kind==='phone'
+    if(phone&&!view.num)return view
+    if(!phone&&kind==='detected')receiptID=randomUUID()
+    const id=phone?randomUUID():receiptID
+    const sid=view.sid
+    saving=true
     try{
-      const isolated=require('electron').session.fromPartition('wudengcha-exit',{cache:false})
-      const reply=await isolated.fetch('https://api64.ipify.org/',{method:'GET',redirect:'error',
-        credentials:'omit',cache:'no-store',signal,headers:{Accept:'text/plain'}})
-      if(reply.status!==200||reply.redirected){await reply.body?.cancel();throw Error()}
-      let answer=''
-      for await(const part of reply.body){
-        if(answer.length+part.length>64)throw Error()
-        answer+=Buffer.from(part).toString('latin1')
+      if(!id||sid!==personalID)throw Error('查询已取消。')
+      await accounts.authorize({
+        id,kind:phone?'phone':view.exit.version===6?'ipv6':'ipv4',
+        masked:phone?view.num.masked:view.exit.masked,outcome:phone?'matched':kind
+      })
+      if(sid!==personalID)throw Error('查询已取消。')
+      return view
+    }catch(e){
+      if(sid===personalID)cancelPersonal(true)
+      throw Error('未能保存云端查询备案，请重新确认并重试。')
+    }finally{saving=false}
+  }
+  function cancelPersonal(clear=false){
+    if(!personalID)return
+    personalTask?.abort()
+    personalTask=null;personalPlan=null
+    handle(clear?'personalClear':'personalCancel',{sid:personalID})
+    if(clear){personalID='';receiptID=''}
+  }
+  async function privateLookup(address,owner){
+    if(testing){
+      if(!address)return '8.8.4.4'
+      if(address!=='8.8.4.4')throw Error('离线样例地址不符。')
+      return {success:true,ip:address,country_code:'US',country:'United States',region:'Example',
+        connection:{asn:15169,isp:'Example network'},timezone:{id:'America/Chicago'}}
+    }
+    if(address&&!require('node:net').isIP(address))throw Error('出口地址无效。')
+    const isolated=require('electron').session.fromPartition('wudengcha-identity',{cache:false})
+    const source=address?'https://ipwho.is/'+address:'https://api64.ipify.org/'
+    const signal=AbortSignal.any([owner.signal,AbortSignal.timeout(12000)])
+    try{
+      const reply=await isolated.fetch(source,{method:'GET',redirect:'error',cache:'no-store',credentials:'omit',signal,
+        headers:{Accept:address?'application/json':'text/plain'}})
+      if(reply.status!==200||reply.redirected){await reply.body?.cancel();throw Error(reply.status===429?'limited':'invalid')}
+      let length=0
+      const parts=[]
+      for await(const chunk of reply.body){
+        length+=chunk.length
+        if(length>(address?32768:64))throw Error('oversize')
+        parts.push(Buffer.from(chunk))
       }
-      const ip=answer.trim()
-      if(signal.aborted||task!==exitCheck||!/^[0-9a-f:.]{2,45}$/i.test(ip)||!require('node:net').isIP(ip))throw Error()
-      return ip
-    }catch{throw Error('无法检测本次出口。')}
-    finally{if(exitCheck===task)exitCheck=null}
+      signal.throwIfAborted()
+      const text=Buffer.concat(parts).toString('utf8').trim()
+      if(address)return JSON.parse(text)
+      if(!require('node:net').isIP(text))throw Error()
+      return text
+    }catch(error){
+      if(error.message==='limited')throw Error('查询服务暂时限流，请稍后再试。')
+      throw Error(address?'暂时查不到网络归属资料。':'未能获取本次公网 IP。')
+    }
+  }
+  async function personal(action,data){
+    if(saving&&action!=='personalClear')throw Error('请等待当前操作完成。')
+    if(action==='personalOpen'){
+      if(accounts){
+        if(data.acknowledgeRecord!==true||data.consent!==true)throw Error('请先确认脱敏备案。')
+        await accounts.authorize()
+      }
+      if(data.consent!==true)throw Error('请先确认免责声明。')
+      cancelPersonal(true)
+      personalID=randomUUID()
+      return handle(action,{sid:personalID,consent:true})
+    }
+    const sid=personalID
+    if(!sid||sid!==data.sid)throw Error('本次隐私查询已清空。')
+    if(action==='personalClear'||action==='personalCancel'){cancelPersonal(action==='personalClear');return true}
+    if(action==='personalReveal'||action==='personalState')return handle(action,{sid})
+    if(action==='personalPhone'){
+      if(personalPlan)cancelPersonal()
+      if(personalTask)throw Error('请等待当前操作完成。')
+      return publish(handle(action,{sid,region:data.region,number:data.number}),'phone')
+    }
+    if(action==='personalMine'||action==='personalAnalyse'){
+      if(data.confirmed!==true||personalTask)throw Error('请先确认本次 IP 查询。')
+      personalPlan=null
+      const run=randomUUID(),state={sid,run,confirmed:true},owner=new AbortController()
+      personalTask=owner
+      try{
+        const mine=action==='personalMine'
+        if(accounts)await accounts.authorize()
+        if(owner!==personalTask||owner.signal.aborted||sid!==personalID)throw Error('查询已取消。')
+        if(mine){receiptID='';handle('personalStart',state)}
+        const address=mine?'':handle('personalTarget',state)
+        const result=await privateLookup(address,owner)
+        if(owner!==personalTask||owner.signal.aborted||sid!==personalID)throw Error('查询已取消。')
+        return await publish(mine?handle('personalFound',{...state,address:result}):handle('personalMatched',{...state,result}),mine?'detected':'analysed')
+      }finally{if(personalTask===owner)personalTask=null}
+    }
+    if(action==='personalPreview'||action==='personalSend'){
+      if(personalTask)throw Error('请等待当前操作完成。')
+      const {selected}=settings()
+      const target=cloud.get(selected)
+      const provider=target.label
+      if(action==='personalPreview'){
+        personalPlan={key:randomUUID(),target}
+        return handle(action,{sid,rev:data.rev,provider,key:personalPlan.key})
+      }
+      if(!personalPlan||personalPlan.target!==target||personalPlan.key!==data.key||data.confirmed!==true)
+        throw Error('请重新预览并确认本次发送。')
+      const state={sid,key:personalPlan.key,provider,confirmed:true}
+      const prompt=handle(action,state)
+      const owner=new AbortController()
+      personalTask=owner
+      try{
+        let answer
+        try{answer=await cloud.call(target,prompt,owner.signal)}
+        catch{throw Error('AI 服务暂时不可用。请稍后重新预览。')}
+        if(owner!==personalTask||owner.signal.aborted||sid!==personalID||settings().selected!==selected||cloud.get(selected)!==target)
+          throw Error('已取消或已切换服务。')
+        return handle('personalAnswer',{...state,answer})
+      }finally{if(personalTask===owner){personalTask=null;personalPlan=null}}
+    }
+    if(action==='personalExport'){
+      if(testing)throw Error('自检不打开文件对话框。')
+      const picker=await dialog.showSaveDialog(win,{defaultPath:'普尔查个人隐私查询报告.docx',
+        filters:[{name:'Word',extensions:['docx']}]})
+      if(!picker.filePath||picker.canceled)return false
+      if(sid!==personalID||path.extname(picker.filePath).toLowerCase()!=='.docx')throw Error('请保持当前查询并使用 .docx 扩展名。')
+      const result=handle('personalWord',{sid,rev:data.rev})
+      const temp=picker.filePath+'.'+randomUUID()+'.tmp'
+      try{
+        await fs.promises.writeFile(temp,zipWord(result.parts),{flag:'wx',mode:0o600})
+        if(sid!==personalID||handle('personalState',{sid}).rev!==data.rev)throw Error('查询已变化。')
+        await fs.promises.rename(temp,picker.filePath)
+      }catch(e){await fs.promises.unlink(temp).catch(()=>{});throw e}
+      return true
+    }
+    throw Error('不支持此项隐私操作。')
   }
   const alert=()=>{
     const {projects,summary}=desktop('view')
     notify({type:'research',name:summary.id?summary.name:'',alerts:projects.reduce((sum,x)=>sum+(x.alerts||0),0)})
   }
   const schedule=async()=>{
+    if(accounts&&!accounts.member)return
     if(!testing&&!win)try{await monitor.tick();alert()}catch{notify({type:'projectError'})}
   }
   const timer=setInterval(schedule,90000)
   timer.unref()
   function record(query,results,supplement=false){
+    if(accounts&&!accounts.member)return
     for(const x of [query.clues.place,query.clues.organization,query.clues.exclude])if(x)clues.add(x)
     if(query.clues.phoneConsent&&query.clues.phone)phones.add(query.clues.phone.normalize('NFKC').replace(/\D/g,''))
     const rows=results.rows.filter(r=>!r.private&&!r.direct&&!r.browserOnly&&
@@ -131,19 +247,21 @@ function createStudio({parent,cloud,settings,preview,testing,notify,revisit}){
     return handle('scholarOne',{token,response})
   }
   async function show(page=''){
+    if(accounts&&!accounts.member)throw Error('请登录后使用此功能。')
     if(win){win.focus();return true}
     route=page
     if(page==='selection'||page==='body')await extract(page)
+    if(accounts&&!accounts.member)throw Error('请登录后使用此功能。')
     const studio=new BrowserWindow({parent:parent(),modal:true,show:false,width:1290,height:824,minWidth:930,minHeight:610,
-      title:'雾灯查 · 研究工作台',autoHideMenuBar:true,backgroundColor:'#0d1917',webPreferences:{sandbox:true,
-        contextIsolation:true,nodeIntegration:false,webSecurity:true,webviewTag:false,disableDialogs:true,
+      title:'普尔查 · 研究工作台',autoHideMenuBar:true,backgroundColor:'#0d1917',webPreferences:{sandbox:true,
+        contextIsolation:true,nodeIntegration:false,webSecurity:true,webviewTag:false,disableDialogs:true,additionalArguments:locale?.arguments||[],
         devTools:false,spellcheck:false,backgroundThrottling:!testing,preload:path.join(__dirname,'studio-preload.cjs')}})
     win=studio
     const wc=studio.webContents
     wc.setWindowOpenHandler(()=>({action:'deny'}))
     for(const name of ['will-navigate','will-redirect','will-attach-webview'])wc.on(name,e=>e.preventDefault())
     studio.on('closed',()=>{
-      if(win===studio){win=null;stopExit();cancelScholar();cancel();captured=null;alert()}
+      if(win===studio){win=null;cancelPersonal(true);cancelScholar();cancel();captured=null;alert()}
     })
     try{await studio.loadFile(file)}
     catch{studio.destroy();throw Error('本机工作台加载失败，请重新安装。')}
@@ -152,7 +270,7 @@ function createStudio({parent,cloud,settings,preview,testing,notify,revisit}){
   }
   async function save(action,data){
     const word=action==='exportWord',ext=word?'docx':'json'
-    const picker=await dialog.showSaveDialog(win,{defaultPath:word?'雾灯查核对报告.docx':'雾灯查研究项目.json',
+    const picker=await dialog.showSaveDialog(win,{defaultPath:word?'普尔查核对报告.docx':'普尔查研究项目.json',
       filters:[{name:ext.toUpperCase(),extensions:[ext]}]})
     if(picker.canceled||!picker.filePath)return false
     const target=picker.filePath
@@ -192,17 +310,18 @@ function createStudio({parent,cloud,settings,preview,testing,notify,revisit}){
     }finally{if(controller?.signal===signal)cancel()}
   }
   async function act(action,data){
+    if(action==='language')return changeLanguage(data.code)
+    if(accounts&&!accounts.member&&!['personalClear','exit'].includes(action))throw Error('请登录后使用此功能。')
+    if(action.startsWith('personal'))return personal(action,data)
     const {selected,config}=settings()
-    if(action==='view')return {...desktop('view'),route,codes,directory:data?.directory?require('./assets/Maigret.json'):undefined,provider:selected?cloud.get(selected).label:'',
+    if(action==='view')return {...desktop('view'),localPreview:!!profileFile&&!accounts,recordLookups:!!accounts,cloudAccounts:!!accounts,route,codes,directory:data?.directory?require('./assets/Maigret.json'):undefined,provider:selected?cloud.get(selected).label:'',
       presidio:config.presidio?new URL(config.presidio.url).host:''}
     if(action==='connections')return handle('connections')
     if(action==='runtimeStats'){
       const cpu=process.cpuUsage()
       return {time:performance.now()/1000,cpu:(cpu.user+cpu.system)/1000000,rss:process.memoryUsage.rss()}
     }
-    if(action==='checkExit')return checkExit(data.confirmed)
-    if(action==='diagnosticClose'){stopExit();return true}
-    if(action==='exit'){stopExit();cancelScholar();setImmediate(()=>win?.close());return true}
+    if(action==='exit'){cancelPersonal(true);cancelScholar();setImmediate(()=>win?.close());return true}
     if(['scholarBegin','scholarOne','scholarStop'].includes(action))return scholarStep(action,data)
     if(action==='scholarCancel')return cancelScholar()
     if(action==='scholarAdd')return handle('scholarAdd',{token:data.token,index:data.index,id:data.id})
@@ -244,10 +363,15 @@ function createStudio({parent,cloud,settings,preview,testing,notify,revisit}){
   ipcMain.handle('wudengcha:studio',async(event,request)=>{
     if(!win||event.sender!==win.webContents||event.senderFrame!==win.webContents.mainFrame||event.senderFrame?.url!==entry)
       return {ok:false,error:'已拒绝网页请求。'}
+    if(accounts&&!accounts.member)return {ok:false,error:'请登录后使用此功能。'}
     try{return {ok:true,value:await act(request.action,request.data||{})}}
     catch(e){return {ok:false,error:/^[\u3400-\u9fff]|^(AI|CSV|Presidio) /.test(e.message)?clean(e.message):'操作未完成。请检查本机项目文件、可用空间和连接。'}}
   })
   return {session,record,show,schedule,forgetPhone(){phones.clear()},get protectedClues(){return protectedClues()},get window(){return win},
-    close(){clearInterval(timer);stopExit();monitor.close();cancelScholar();cancel();phones.clear();session.close()}}
+    suspend(){
+      if(win&&!win.isDestroyed())win.destroy()
+      cancelPersonal(true);cancelScholar();cancel();phones.clear();captured=null
+    },
+    close(){ipcMain.removeHandler("wudengcha:studio");clearInterval(timer);cancelPersonal(true);monitor.close();cancelScholar();cancel();phones.clear();session.close()}}
 }
 module.exports={createStudio}

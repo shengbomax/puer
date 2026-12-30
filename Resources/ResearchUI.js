@@ -10,7 +10,7 @@ const date=time=>String(time||'').slice(0,10)
 const find=(arr,id)=>arr.find(o=>o.id===id)
 const latest=c=>c.versions[c.versions.length-1]
 const titles={bing:'必应',duck:'DuckDuckGo',alex:'OpenAlex',crossref:'Crossref',baidu:'百度',so:'360 搜索',github:'GitHub',google:'Google 搜索'}
-const names={privacy:'隐私自查',scholar:'学术检索',sources:'资料',relations:'关系',claims:'结论',subscriptions:'订阅'}
+const names={privacy:'资料自查',scholar:'学术检索',sources:'资料',relations:'关系',claims:'结论',subscriptions:'订阅'}
 const marks=['未标记','相关','无关','待核对'],typeNames=['组织','项目','仓库','网址','作品']
 const freq={day:'每天一次',week:'每周一次',manual:'仅手动检查'}
 const symbols={
@@ -87,8 +87,26 @@ async function refresh(){
 }
 let cleanup
 function navigation(){
+  if(window.PuerLocale && !$('langToggle')) {
+    const toggle=document.createElement('button')
+    toggle.id='langToggle'
+    toggle.className='small'
+    toggle.dataset.language=''
+    toggle.textContent=window.PuerLocale.code==='en'?'中文':'English'
+    $('connection').after(toggle)
+    toggle.onclick=async()=>{
+      const code=window.PuerLocale.code==='en'?'zh':'en'
+      try{await call('language',{code});window.PuerLocale.select(code)}
+      catch{note('无法切换语言。')}
+    }
+  }
+  if(vm.localPreview)document.querySelector('.ver').textContent=document.querySelector('.ver').textContent+' 本机测试'
   $('connection').textContent=vm.provider?'已连接 '+vm.provider:'手动核对'
-  $('tabs').innerHTML=Object.entries(names).map(([id,label])=>`<button data-do="tab" data-id="${id}" class="${tab===id?'on':''}" aria-pressed="${tab===id}">${label}${Array.isArray(p[id])?'<span class="count">'+(id==='subscriptions'&&vm.summary.alerts?'● '+vm.summary.alerts:p[id].length)+'</span>':''}</button>`).join('')
+  const privateView=vm.route==='identity'
+  const pages=privateView?{identity:'手机与 IP',privacy:'本机资料自查'}:names
+  document.querySelector('header .section').textContent=privateView?'个人隐私查询':'研究工作台'
+  $('tabs').setAttribute('aria-label',privateView?'个人隐私查询':'研究项目')
+  $('tabs').innerHTML=Object.entries(pages).map(([id,label])=>`<button data-do="tab" data-id="${id}" class="${tab===id?'on':''}" aria-pressed="${tab===id}">${label}${Array.isArray(p[id])?'<span class="count">'+(id==='subscriptions'&&vm.summary.alerts?'● '+vm.summary.alerts:p[id].length)+'</span>':''}</button>`).join('')
 }
 function teardown(){
   cleanup?.()
@@ -99,15 +117,21 @@ function render(){
   navigation()
   const main=$('main')
   main.replaceChildren()
+  if(tab==='identity'){
+    $('connection').textContent=vm.provider?'已选择 '+vm.provider:'未接入 AI'
+    $('footer').innerHTML='<span>'+(vm.recordLookups?'离开后清空临时结果，保留脱敏备案':'离开本页会清空查询和报告')+'</span><span>流程参考 GhostTrack · 仅限本人</span>'
+    cleanup=ResearchIdentity.mount(main,vm.codes,vm.provider||'',vm.recordLookups===true,vm.cloudAccounts===true)
+    return
+  }
   if(tab==='privacy'){
     $('connection').textContent='仅本机'
-    $('footer').innerHTML='<span>离开本页会清空本次自查信息</span><span>当前项目　'+e(p.name)+'</span>'
+    $('footer').innerHTML='<span>离开本页会清空本次自查信息</span><span><span>当前项目</span>　'+projectLabel(p)+'</span>'
     cleanup=ResearchPrivacy.mount(main,p,vm.codes,vm.directory)
     return
   }
   if(tab==='scholar'){
     $('connection').textContent='公开索引'
-    $('footer').innerHTML='<span>书目仅供回查，双源收录不代表两份独立证据。</span><span class="truncate">'+e(p.name)+(p.id?' · 添加后自动保存':' · 添加后请到资料页保存')+'</span>'
+    $('footer').innerHTML='<span>书目仅供回查，双源收录不代表两份独立证据。</span><span class="truncate">'+projectLabel(p)+'<span>'+(p.id?' · 添加后自动保存':' · 添加后请到资料页保存')+'</span></span>'
     cleanup=ResearchLiterature.mount(main,async()=>{
       await loadState()
       if(tab==='scholar')navigation()
@@ -116,15 +140,18 @@ function render(){
   }
   const view=({sources:sourcesView,relations:relationsView,claims:claimsView,subscriptions:watchesView})[tab]()
   $('main').innerHTML=`<section class="titlebar">
-    <div class="fill"><div class="row"><h1 class="truncate" title="${e(p.objective||p.name)}">${e(p.name)}</h1>${btn('name',p.id?'编辑':'保存为项目','inline small','','save')}</div>
+    <div class="fill"><div class="row"><h1 class="truncate" ${p.id?'translate="no"':''} title="${e(p.objective||p.name)}">${projectLabel(p)}</h1>${btn('name',p.id?'编辑':'保存为项目','inline small','','save')}</div>
     <div class="stats"><span>${p.sources.length} 份资料</span>·<span>${p.quotes.length} 个选段</span>·<b>${vm.summary.confirmed} 条可采用</b>·<span>${vm.summary.pending} 条待处理</span></div></div>
     <div class="actions">${btn('manage','项目库','','','files')}${btn('batch',picked.size?'选段分析 '+picked.size:'选段分析','','','spark')}${btn('report','预览报告','gold','','file')}</div>
     </section>
     <div class="workspace"><aside>${view[0]}</aside><section><div class="panel">${view[1]}</div></section><section><div class="panel">${view[2]}</div></section></div>`
   $('footer').innerHTML=`<div class="row">${icon(p.id?'save':'clock')} ${p.id?'已保存在本机':'临时研究，退出前请保存'}<span class="sep"></span>${btn('connections','来源状态','inline')}${btn('rounds','检索记录 '+p.rounds.length,'inline')}${btn('history','历史报告 '+p.reports.length,'inline')}</div>
-  <div class="row">${p.objective?'<span class="truncate">'+e(p.objective.slice(0,44))+'</span>':''}${btn('library','查找与复用','inline','','search')}</div>`
+  <div class="row">${p.objective?'<span translate="no" class="truncate">'+e(p.objective.slice(0,44))+'</span>':''}${btn('library','查找与复用','inline','','search')}</div>`
   if($('narrow'))$('narrow').oninput=()=>{let term=val('narrow').toLowerCase();all('.list .item').forEach(el=>{el.hidden=!el.textContent.toLowerCase().includes(term)})}
   $('main').querySelector('.active')?.scrollIntoView({block:'nearest'})
+}
+function projectLabel(project){
+  return project.id||project.name!=='临时研究'?'<span translate="no">'+e(project.name)+'</span>':e(project.name)
 }
 function side(glyph,label,items,actions,placeholder='当前还没有记录'){
   return `<div class="sidehead"><div class="row">${icon(glyph)}${e(label)}</div><small>${p[tab].length}</small></div>
@@ -133,9 +160,9 @@ function side(glyph,label,items,actions,placeholder='当前还没有记录'){
   <div class="controls">${actions}</div>`
 }
 function item(row,top,heading,sub){
-  return `<button class="item ${selectedItem()===row?'active':''}" data-do="choose" data-id="${e(row.id)}">${top}<strong class="clamp">${e(heading)}</strong><small class="truncate">${e(sub)}</small></button>`
+  return `<button class="item ${selectedItem()===row?'active':''}" data-do="choose" data-id="${e(row.id)}">${top}<strong class="clamp" translate="no">${e(heading)}</strong><small class="truncate">${e(sub)}</small></button>`
 }
-const sourceLink=s=>btn('external',s.url,'inline link',s.id,'open')
+const sourceLink=s=>s.key==='https://github.com/example/training-notes'&&p.subscriptions.some(w=>w.source===s.id&&w.accountReview)?'<span class="caption">离线演示 · 虚构资料</span>':btn('external',s.url,'inline link',s.id,'open')
 const quoteBody=q=>`<blockquote><span class="context">${e(q.prefix)}</span><span class="quoteText">${e(q.exact)}</span><span class="context">${e(q.suffix)}</span></blockquote>`
 function quoteCard(q,relation='',actions=true){
   const src=find(p.sources,q.source)
@@ -154,10 +181,10 @@ function sourcesView(){
     empty('book','接着上次的研究','打开已保存的项目，可离线阅读选段和报告。',btn('manage','打开研究项目','gold'))]
   const quotes=p.quotes.filter(q=>q.source===s.id).slice().reverse()
   const isRepo=s.kind==='repository'&&s.origin==='public'
-  const hits=s.observations.map(o=>`<div class="entry stack tight"><b>${e(titles[o.engine])}　第 ${e(o.rank)} 条</b><small>${e(o.word)} · ${e(o.round)} · ${e(o.rule)}</small><p>${e(o.title)}</p><p class="caption">${e(o.snippet)}</p><small>${e((o.reasons||[]).join(' · '))}</small></div>`).join('')
+  const hits=s.observations.map(o=>`<div class="entry stack tight"><b>${e(titles[o.engine])}　第 ${e(o.rank)} 条</b><small>${e(o.word)} · ${e(o.round)} · ${e(o.rule)}</small><p translate="no">${e(o.title)}</p><p class="caption" translate="no">${e(o.snippet)}</p><small>${e((o.reasons||[]).join(' · '))}</small></div>`).join('')
   const legacy=s.legacy.map(l=>`<div class="entry">旧标记　${e(l.review||'无')}<p class="caption">${e(l.origins?.join(' / '))}</p></div>`).join('')
-  const mid=`${title('book',s.site)}<h2>${e(s.title)}</h2>${sourceLink(s)}
-    <p class="caption">${e(s.snippet||'无索引摘要')}${s.externalID?'<br>平台编号　'+e(s.externalID):''}</p>
+  const mid=`${title('book',s.site)}<h2 translate="no">${e(s.title)}</h2>${sourceLink(s)}
+    <p class="caption">${s.snippet?'<span translate="no">'+e(s.snippet)+'</span>':'无索引摘要'}${s.externalID?'<br>平台编号　'+e(s.externalID):''}</p>
     <details><summary>${s.observations.length} 次命中 · 只计 1 份资料</summary>${hits||'<p>本机资料，未记录网络命中。</p>'}</details>${legacy}
     ${line}${drop('review','资料相关性',marks,s.review)}${textArea('note','个人备注 · 仅保存在项目中',s.note,'记录要回查的日期、版本或疑点',2000)}
     <div class="actions">${btn('annotate','保存标记','primary',s.id)}${btn('newRelation','建立关系','',s.id,'link')}${isRepo?btn('watchRepo','订阅正式版本','gold',s.id,'bell'):''}</div>`
@@ -172,12 +199,12 @@ function claimsView(){
     p.quotes.length?title('book','最近的摘录')+quoteCard(p.quotes[p.quotes.length-1]):empty('book','请先选择依据',disabledHint,btn('tab','查看资料','gold','sources'))]
   const v=latest(c),state=vm.states[c.id]
   const versions=c.versions.slice().reverse().map(x=>`<div class="entry"><small>第 ${x.rev} 版 · ${e(when(x.when))} · ${x.ai?'AI 初稿':'人工撰写'}</small>
-    <p>${e(x.text)}</p><div class="caption">${e(x.reason||'初始版本')} · ${e(x.links.map(l=>l.quote+' '+l.relation).join('、'))}</div></div>`).join('')
+    <p translate="no">${e(x.text)}</p><div class="caption">${e(x.reason||'初始版本')} · ${e(x.links.map(l=>l.quote+' '+l.relation).join('、'))}</div></div>`).join('')
   const decisions=c.decisions.slice().reverse().map(x=>`<small>${e(when(x.when))} · v${x.rev} · ${e(x.status)}</small><br>`).join('')
   const feedback=c.recheck||v.blocked||({'曾确认 · 检查受阻':'上次确认于 '+when(c.decisions.at(-1)?.when)+'。暂时无法核实最新版，保留历史记录，恢复后再比对。',检查受阻:'暂时无法核实原文，请待来源恢复后再确认。',待确认:'请读完原句、时间和限制条件，再决定是否采用。',存在冲突:'请对照不同来源，修订结论或更正冲突关系。',依据不足:'还没有原文明确支持这句话。',可采用:'已经人工确认。修改这句话或换版后需要重新核对。'})[state]
   const mid=`<div class="between">${title('edit',c.id+' · '+(v.ai?'AI 初稿':'人工撰写'))}${status(state)}</div>
-    <h2 class="claim">${e(v.text)}</h2><div class="caption">适用时间　${e(v.date||'未注明')}　·　第 ${v.rev} 版</div>
-    ${v.reason?'<p>'+e(v.reason)+'</p>':''}
+    <h2 translate="no" class="claim">${e(v.text)}</h2><div class="caption">适用时间　${e(v.date||'未注明')}　·　第 ${v.rev} 版</div>
+    ${v.reason?'<p translate="no">'+e(v.reason)+'</p>':''}
     <div class="note ${v.blocked||c.recheck?'warn':''}">${e(feedback)}</div>
     <details><summary>查看修订与确认记录</summary>${versions}${decisions}</details>
     <div class="actions spread">${btn('editClaim','修订','',c.id,'edit')}
@@ -198,13 +225,14 @@ function relationsView(){
     <p class="muted">${e(r.date)}${r.replaces?' · 修正自 '+e(r.replaces):''}</p>${line}
     <h3>使用同一依据的结论</h3>${related.map(c=>btn('goClaim',latest(c).text,'inline',c.id)).join('')||'<p class="muted">暂时没有关联结论。</p>'}
     <div class="actions">${r.status!=='已撤销'?(r.status!=='人工确认'?btn('reviewRelation','人工确认','primary',r.id):'')+btn('editRelation','更正','',r.id)+btn('undoRelation','撤销关系','',r.id):''}</div>`,
-    title('book','关系依据')+`<h3>${e(s.title)}</h3><p>${e(r.basis)}</p>`+(q?quoteCard(q,'',false):sourceLink(s))]
+    title('book','关系依据')+`<h3 translate="no">${e(s.title)}</h3><p translate="no">${e(r.basis)}</p>`+(q?quoteCard(q,'',false):sourceLink(s))]
 }
 function watchesView(){
   const s=selectedItem()
   const alerts=id=>p.changes.filter(n=>n.sub===id&&!n.read).length
-  const left=side('bell','订阅管理',p.subscriptions.map(w=>item(w,status(w.state)+(alerts(w.id)?'　● '+alerts(w.id):''),find(p.sources,w.source).title,
-    (w.type==='github'?'发布记录':w.quote)+' · '+freq[w.frequency])).join(''),btn('tab','从资料中订阅','inline','sources','plus'),'尚未订阅。每个项目可启用 10 项。')
+  const state=w=>status(w.accountReview?'本机复核':w.state)
+  const left=side('bell','订阅管理',p.subscriptions.map(w=>item(w,state(w)+(alerts(w.id)?'　● '+alerts(w.id):''),find(p.sources,w.source).title,
+    w.accountReview?'账号订阅 · 本机复核':(w.type==='github'?'发布记录':w.quote)+' · '+freq[w.frequency])).join(''),btn('tab','从资料中订阅','inline','sources','plus'),'尚未订阅。每个项目可启用 10 项。')
   if(!s)return [left,empty('bell','只跟踪重要变化','在资料中选择网页原文或 GitHub 仓库。明确同意后，才会按计划检查。',btn('tab','选择资料','primary','sources')),
     empty('clock','在应用内查看提醒','应用运行期间检查到期项，重开后补查一次。订阅不会调用 AI 或发送系统通知。')]
   const src=find(p.sources,s.source),q=find(p.quotes,s.quote)
@@ -212,14 +240,15 @@ function watchesView(){
     ${!n.read?btn('read','已读','small',n.id):''}</div><small>${e(when(n.when))}</small>
     ${n.before?'<small>旧版</small><blockquote>'+e(n.before)+'</blockquote>':''}
     ${n.after?'<small>本次检查</small><blockquote>'+e(n.after)+'</blockquote>':''}
+    ${s.accountReview&&n.before&&n.before===n.after?'<p class="caption">两次展示的片段相同。请打开仓库的发布记录，核对完整说明和格式变化。</p>':''}
     ${!n.failure?'<p class="caption">影响已确认结论 '+n.affected.length+' 条</p>':''}
     ${n.affected.map(id=>btn('goClaim',latest(find(p.claims,id)).text,'inline',id)).join('')}</div>`).join('')
-  const mid=`<div class="between">${title('bell',q?'关注的选段 '+s.quote:'GitHub 发布记录')}${status(s.state)}</div>
-    <h2>${e(src.title)}</h2>${sourceLink(src)}
+  const mid=`<div class="between">${title('bell',q?'关注的选段 '+s.quote:'GitHub 发布记录')}${state(s)}</div>
+    <h2 translate="no">${e(src.title)}</h2>${sourceLink(src)}
     <div class="note ${s.failures?'warn':''}">${e(s.lastState)}</div>
     <div class="stack tight"><small>最近尝试　${e(when(s.lastAttempt))}</small><small>上次成功　${e(when(s.lastSuccess))}</small>
-    <small>${e(freq[s.frequency])}${s.prerelease?' · 包含预发布':''} · 仅在应用运行时检查</small></div>
-    ${s.state!=='已取消'?drop('frequency','检查频率',freq,s.frequency)+`<div class="actions">
+    <small>${s.accountReview?'从账号订阅手动导入的版本记录':e(freq[s.frequency])+(s.prerelease?' · 包含预发布':'')+' · 仅在应用运行时检查'}</small></div>
+    ${s.accountReview?'<p class="caption">此处保留复核记录。要更新差异，请在订阅该仓库的账号中点击「到项目复核」。</p>':s.state!=='已取消'?drop('frequency','检查频率',freq,s.frequency)+`<div class="actions">
     ${btn('frequency','保存频率','small',s.id)}${s.state==='监测中'?btn('checkNow','立即检查','primary',s.id)+btn('pause','暂停','',s.id):btn('resume','恢复','gold',s.id)}
     ${btn('cancelWatch','取消订阅','subtle',s.id)}</div>`:''}`
   return [left,mid,title('clock','变化对照')+(changes||'<p class="muted">还没有变化提醒。</p>')+(q?quoteCard(q,'',false):'')]
@@ -271,7 +300,7 @@ function watchDialog(id,repo=false,resume=false){
   const q=repo?null:find(p.quotes,old?.quote||id),s=find(p.sources,old?.source||q?.source||id)
   const target=repo?s.url.replace(/^https:\/\/github\.com\/(.*?)\/?$/,'https://api.github.com/repos/$1/releases?per_page=100'):q.url
   modal(resume?'恢复订阅':repo?'订阅 GitHub 正式版本':'订阅所选原文',
-    `<h3>${e(s.title)}</h3><p class="caption">请求地址</p><p>${e(target)}</p>`+
+    `<h3 translate="no">${e(s.title)}</h3><p class="caption">请求地址</p><p>${e(target)}</p>`+
     (q?quoteBody(q):check('pre','包含预发布版本',!!old?.prerelease))+
     drop('watchFrequency','检查频率',freq,old?.frequency||'day')+
     '<p class="caption">只向上述目标请求公开内容，站点会收到你的网络地址。首次成功记录基线。后续仅在应用运行时检查并在这里提醒。不会把内容交给 AI。</p>',
@@ -319,9 +348,9 @@ function reportDialog(report,historical=false){
   const refs=report.refs.map((r,i)=>`<div class="evidence" id="ref${i+1}"><b>[${i+1}]　${e(r.title)}</b>
     <blockquote>${e(r.exact)}</blockquote>${btn('external',r.url,'inline link',r.source,'open')}<small>${e(r.quote)} 第 ${r.version} 版 · 摘于 ${e(when(r.when))}
     ${r.unavailable?' · 最近检查受阻，上次成功 '+e(when(r.lastCheck)):''}</small></div>`).join('')
-  const materials=report.materials.map(m=>`<div class="entry"><b>${e(m.title)}</b>${m.bibliography?'<p class="caption">'+e(m.bibliography)+'</p>':''}<br>${btn('external',m.url,'inline',m.source,'open')}</div>`).join('')
+  const materials=report.materials.map(m=>`<div class="entry"><b translate="no">${e(m.title)}</b>${m.bibliography?'<p class="caption">'+e(m.bibliography)+'</p>':''}<br>${btn('external',m.url,'inline',m.source,'open')}</div>`).join('')
   modal(historical?'历史报告 · '+date(report.when):list?'可采用报告':'资料清单',
-    `<h2>${e(report.name)}</h2><p class="caption">${e(report.objective)}</p>`+
+    `<h2 translate="no">${e(report.name)}</h2><p class="caption">${e(report.objective)}</p>`+
     (report.imported?'<p class="note warn">导入的历史快照，未在本机复核。</p>':'')+
     (list?list+title('book','来源与原文')+refs:'<p class="note">目前没有符合条件的结论。可以先导出资料清单，核对后再生成正文。</p>'+materials)+
     (historical?'':check('pending','另附未决问题，与正式正文分开',!!report.questions.length))+
@@ -331,7 +360,7 @@ function reportDialog(report,historical=false){
 }
 async function manage(archive=false){
   const projects=archive?await call('archived'):vm.projects
-  const entries=projects.map(o=>`<div class="entry between"><div class="fill"><h3>${e(o.name)} ${p.id===o.id?'<small class="good">当前</small>':''}</h3>
+  const entries=projects.map(o=>`<div class="entry between"><div class="fill"><h3><span translate="no">${e(o.name)}</span> ${p.id===o.id?'<small class="good">当前</small>':''}</h3>
     ${o.broken?'':`<p class="caption">${o.sources} 份资料　·　${o.confirmed} 条可采用　·　${o.pending} 条待处理　${o.alerts?' · '+o.alerts+' 条提醒':''}</p><small>更新于 ${e(when(o.updated))}</small>`}</div>
     <div class="actions">${archive?btn('unarchive','恢复项目','small',o.id):
     (p.id===o.id?'':btn('archiveProject','归档','subtle small',o.id))+btn('recover','上一版','small',o.id)+(o.broken||p.id===o.id?'':btn('open','打开','gold',o.id))}</div></div>`).join('')
@@ -365,7 +394,7 @@ async function libraryDialog(){
 async function searchLibrary(){
   const rows=await call('library',{keyword:val('keyword'),org:val('org'),state:val('reviewFilter'),project:val('projectFilter'),site:val('site'),date:val('foundDate')})
   if(!$('matches'))return
-  $('matches').innerHTML=rows.map(r=>`<div class="entry between"><div class="fill"><b>${e(r.title)}</b><div class="caption">${e(r.name)} · ${r.excerpts} 个选段 · ${e(r.review)}</div><small>${e(r.url)}</small></div>
+  $('matches').innerHTML=rows.map(r=>`<div class="entry between"><div class="fill"><b translate="no">${e(r.title)}</b><div class="caption">${e(r.name)} · ${r.excerpts} 个选段 · ${e(r.review)}</div><small>${e(r.url)}</small></div>
     ${r.project===p.id?btn('source','查看','',r.id):btn('reuse','复用到当前项目','gold',r.project+'/'+r.id)}</div>`).join('')||'<p class="muted">没有符合条件的已保存资料。</p>'
 }
 function importDialog(result){
@@ -373,9 +402,9 @@ function importDialog(result){
   if(result.kind==='csv'){
     modal('预览清单差异',`<p>新增 ${result.added} 条，合并 ${result.merge} 条，跳过 ${result.skipped} 条。</p>
     <p class="caption">保留旧标记及来源。导入内容仅供本机核对，原文件保持不变。</p>`+
-    result.examples.map(x=>`<div class="entry"><b>${e(x.title)}</b><br><small>${e(x.url)}　${e(x.oldReview)}</small></div>`).join(''),
+    result.examples.map(x=>`<div class="entry"><b translate="no">${e(x.title)}</b><br><small>${e(x.url)}　${e(x.oldReview)}</small></div>`).join(''),
     btn('cancelSensitive','取消')+btn('mergeCSV','确认导入','primary','','',!result.count))
-  }else modal('预览交换项目',`<h3>${e(result.name)}</h3><p>${result.sources} 份资料　·　${result.quotes} 个摘录　·　${result.reports} 份历史报告</p>
+  }else modal('预览交换项目',`<h3 translate="no">${e(result.name)}</h3><p>${result.sources} 份资料　·　${result.quotes} 个摘录　·　${result.reports} 份历史报告</p>
     <p class="note">作为临时项目打开，原文件保持不变。已有的 ${result.subscriptions} 项订阅不会联网，原结论需在本机重新确认。</p>`,
     btn('cancelSensitive','取消')+btn('importNow','确认打开','primary'))
 }
@@ -386,7 +415,7 @@ function rounds(){
   modal('已确认的检索记录',list||'<p>暂无检索记录。</p>',btn('close','返回'))
 }
 function historyDialog(){
-  modal('历史报告',p.reports.slice().reverse().map(h=>`<button class="item" data-do="past" data-id="${h.id}"><b>${e(h.name)}</b><span>${h.accepted.length} 条结论 · ${h.refs.length} 个引用 · ${e(when(h.when))}${h.imported?' · 导入':''}</span></button>`).join('')||
+  modal('历史报告',p.reports.slice().reverse().map(h=>`<button class="item" data-do="past" data-id="${h.id}"><b translate="no">${e(h.name)}</b><span>${h.accepted.length} 条结论 · ${h.refs.length} 个引用 · ${e(when(h.when))}${h.imported?' · 导入':''}</span></button>`).join('')||
     '<p>导出 Word 时保留项目内的版本快照。后续修改不会改写旧报告。</p>',btn('close','返回'))
 }
 async function execute(action,id){
@@ -529,13 +558,13 @@ $('dialog').addEventListener('cancel',event=>{event.preventDefault();run('close'
 document.addEventListener('keydown',event=>{
   if(event.isComposing||$('connections').open)return
   if(event.key==='Escape'&&!$('dialog').open){event.preventDefault();run('exit')}
-  if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='s'&&!$('dialog').open){event.preventDefault();if(tab!=='privacy'&&tab!=='scholar')run('name')}
+  if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='s'&&!$('dialog').open){event.preventDefault();if(tab!=='privacy'&&tab!=='identity'&&tab!=='scholar')run('name')}
   if(event.key==='Enter'&&event.target.id==='keyword'){event.preventDefault();run('searchLib')}
 })
 window.addEventListener('pagehide',teardown)
 async function start(){
   await loadState()
-  if(!vm.capture&&['privacy','scholar'].includes(vm.route))tab=vm.route
+  if(!vm.capture&&['identity','privacy','scholar'].includes(vm.route))tab=vm.route
   render()
   if(vm.capture)captureDialog()
   else if(vm.route==='connections')ResearchDiagnostic.open()

@@ -28,9 +28,9 @@
 | 豆包 | [豆包官网头像](https://lf-flow-web-cdn.doubao.com/obj/flow-doubao/doubao/doubao_avatar_red_v2.png) |
 | DeepSeek | [DeepSeek 官方聊天图标](https://cdn.deepseek.com/chat/icon.png) |
 
-## Windows 组件
+## Windows 与 Linux 组件
 
-桌面壳与预览使用 [Electron](https://github.com/electron/electron)，由 [electron-builder](https://github.com/electron-userland/electron-builder) 构建 NSIS 安装包。[Cheerio](https://github.com/cheeriojs/cheerio) 用于读取公开索引的 HTML 和 RSS，[docx](https://github.com/dolanmiu/docx) 用于导出 Word 文件。Windows 区号选择器采用 [flag-icons](https://github.com/lipis/flag-icons) 旗帜，名称由系统语言库提供。上述项目采用 MIT 许可。版本与依赖校验值见 [锁文件](../Windows/package-lock.json)。打包时将所用旗帜许可、Sherlock 和号码数据的声明一起保留。
+桌面壳与预览使用 [Electron](https://github.com/electron/electron)，由 [electron-builder](https://github.com/electron-userland/electron-builder) 构建桌面程序。Windows 使用 NSIS，Linux 生成 DEB、RPM 和 tar.xz。[Cheerio](https://github.com/cheeriojs/cheerio) 用于读取公开索引的 HTML 和 RSS，[docx](https://github.com/dolanmiu/docx) 用于导出 Word 文件。Windows 和 Linux 区号选择器采用 [flag-icons](https://github.com/lipis/flag-icons) 旗帜，名称由系统语言库提供。上述项目采用 MIT 许可。版本与依赖校验值见 [锁文件](../Windows/package-lock.json)。打包时将所用旗帜许可、Sherlock 和号码数据的声明一起保留。
 
 ## 原文与研究项目
 
@@ -51,3 +51,5 @@
 ## 邮箱与登录服务
 
 [腾讯云 CloudBase](https://docs.cloudbase.net/) 提供邮箱验证、身份认证与数据库服务。客户端按操作范围提交账号、设备会话和经同意的脱敏查询备案。详见[账号和数据说明](Account.md)。
+
+Mac 的账号辅助进程使用 Node.js，随包附带[运行时与第三方声明](../Service/Node-LICENSE.txt)。

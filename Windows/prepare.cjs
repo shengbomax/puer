@@ -3,7 +3,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const dest = path.join(__dirname, 'assets')
 fs.mkdirSync(dest, {recursive: true})
-for (const file of [...fs.readdirSync(path.join(__dirname,'..','Resources')).filter(name=>/^Research\w*\.(?:js|css|html)$/.test(name)).map(name=>'Resources/'+name),'Resources/Maigret.json', 'Resources/Maigret-LICENSE.txt', 'Resources/CallingCodes.json', 'Resources/templates.json', 'Resources/Westminster.png',
+for (const file of [...fs.readdirSync(path.join(__dirname,'..','Resources')).filter(name=>/^Research\w*\.(?:js|css|html)$/.test(name)).map(name=>'Resources/'+name),'Resources/Maigret.json', 'Resources/Maigret-LICENSE.txt', 'Resources/CallingCodes.json','Resources/Phonenumbers-LICENSE.txt', 'Resources/templates.json', 'Resources/Westminster.png',
   ...['ChatGPT','Gemini','Antigravity','Qwen','Doubao','DeepSeek'].map(name=>'Resources/Provider-'+name+'.png'),
   'Tools/Artwork/Detective.png', 'Resources/Sherlock-LICENSE.txt', 'Resources/SearchCredits.txt', 'Resources/DetectDee-LICENSE.txt']) {
   fs.copyFileSync(path.join(__dirname, '..', file), path.join(dest, path.basename(file)))
@@ -18,4 +18,35 @@ for (const region of Object.keys(codes)) {
   const name=region.toLowerCase()+'.svg'
   const original=path.join(flags,'flags','4x3',name)
   if (fs.existsSync(original)) fs.copyFileSync(original,path.join(dest,'flags',name))
+}
+
+const root=path.resolve(__dirname,'..')
+const read=(...parts)=>fs.readFileSync(path.join(root,...parts),'utf8')
+const dictionary={}
+for(const file of ['Account','Client','Study','Windows']){
+  for(const row of read('Localization',file+'.pairs').split(/\r?\n/)){
+    if(!row.trim()||row.startsWith('#'))continue
+    const sep=row.indexOf('|')
+    if(sep>0)dictionary[row.slice(0,sep).replaceAll('\\n','\n')]=row.slice(sep+1).replaceAll('\\n','\n')
+  }
+}
+fs.writeFileSync(path.join(dest,'PuerLocale.js'),read('Localization','Localize.js')+
+  '('+JSON.stringify(dictionary)+',window.puerHost?.language==="en"?"en":"zh");\n')
+const inject=(html,src)=>html.replace('<script defer', '<script defer src="'+src+'"></script>\n<script defer')
+fs.writeFileSync(path.join(dest,'Research.html'),inject(read('Resources','Research.html'),'PuerLocale.js'))
+{
+  const account=path.join(__dirname,'account'),service=path.join(__dirname,'service')
+  fs.mkdirSync(account,{recursive:true});fs.mkdirSync(service,{recursive:true})
+  for(const file of ['Account.css','font.css','OFL.txt'])
+    fs.copyFileSync(path.join(root,'Accounts','UI',file),path.join(account,file))
+  fs.copyFileSync(path.join(dest,'Detective.png'),path.join(account,'Detective.png'))
+  fs.copyFileSync(path.join(root,'Accounts','Cloud','Account.js'),path.join(account,'Account.js'))
+  fs.writeFileSync(path.join(account,'Account.html'),inject(read('Accounts','UI','Account.html'),'../assets/PuerLocale.js'))
+  for(const file of ['base','device','watch','receipts','cloud'])
+    fs.copyFileSync(path.join(root,'Service',file+'.cjs'),path.join(service,file+'.cjs'))
+  const sandbox=process.argv.includes('--fixture-ui')||(!process.env.PUER_PUBLIC_JSON&&!process.env.PUER_PUBLIC_CONFIG)
+  const config=sandbox?require('../Tools/Fixture.cjs')():JSON.parse(process.env.PUER_PUBLIC_JSON||fs.readFileSync(process.env.PUER_PUBLIC_CONFIG,'utf8'))
+  if(!sandbox&&config.publicKey?.startsWith('fixture.'))throw Error('Cannot release a fixture')
+  require('./service/cloud.cjs').gateway(config)
+  fs.writeFileSync(path.join(service,'public.json'),JSON.stringify(config))
 }

@@ -3,6 +3,7 @@ const {createHash}=require('node:crypto')
 const {promises:fs}=require('node:fs')
 const path=require('node:path')
 const {request,json}=require('./network.cjs')
+const {packageName,currentTarget}=require('./platform.cjs')
 const api='https://api.github.com/repos/shengbomax/wudengcha/releases/latest'
 const releases='https://github.com/shengbomax/wudengcha/releases'
 const versionPattern=/^(0|[1-9]\d{0,5})(\.(0|[1-9]\d{0,5})){1,2}$/
@@ -12,11 +13,11 @@ function newer(a,b) {
   for(let i=0;i<3;i++)if((l[i]||0)!==(r[i]||0))return (l[i]||0)>(r[i]||0)
   return false
 }
-function parseRelease(data,version) {
+function parseRelease(data,version,target=currentTarget()) {
   const tag=data?.tag_name
   if(data?.draft!==false||data?.prerelease!==false||typeof tag!=='string'||!versionPattern.test(tag)||tag.trim()!==tag) throw Error('无法核实稳定版本。')
   if (!newer(tag,version))return {version:tag,available:false}
-  const name='Wudengcha-'+tag+'-Windows-x64.exe'
+  const name=packageName(tag,target)
   const files=Array.isArray(data.assets)?data.assets.filter(a=>a?.name===name):[]
   const asset=files[0]
   const url=releases+'/download/'+tag+'/'+name
@@ -29,8 +30,8 @@ function allowedRedirect(url) {
   return url.protocol==='https:' && !url.port && !url.username && !url.password && !url.hash &&
     ['release-assets.githubusercontent.com','objects.githubusercontent.com','github-releases.githubusercontent.com'].includes(url.hostname)
 }
-async function latest(version,signal,send=request) {
-  return parseRelease(json(await send(api,{signal,limit:512000,accept:'application/vnd.github+json'})),version)
+async function latest(version,signal,send=request,target=currentTarget()) {
+  return parseRelease(json(await send(api,{signal,limit:512000,accept:'application/vnd.github+json'})),version,target)
 }
 async function verifyFile(file,info) {
   const stat=await fs.lstat(file)
@@ -39,8 +40,8 @@ async function verifyFile(file,info) {
   for await(const chunk of require('node:fs').createReadStream(file))sum.update(chunk)
   return sum.digest('hex')===info.hash
 }
-async function download(info,tempRoot,signal,onProgress,get=fetch) {
-  if(!info.available || info.name!=='Wudengcha-'+info.version+'-Windows-x64.exe' ||
+async function download(info,tempRoot,signal,onProgress,get=fetch,target=currentTarget()) {
+  if(!info.available || info.name!==packageName(info.version,target) ||
     !versionPattern.test(info.version)||info.url!==releases+'/download/'+info.version+'/'+info.name)throw Error('安装包路径无效。')
   const folder=await fs.mkdtemp(path.join(tempRoot,'WudengchaUpdate-'))
   const file=path.join(folder,info.name)
@@ -50,7 +51,7 @@ async function download(info,tempRoot,signal,onProgress,get=fetch) {
     const cancel=AbortSignal.any([signal,timeout])
     for(let i=0;i<=3;i++) {
       reply=await get(url,{redirect:'manual',credentials:'omit',cache:'no-store',signal:cancel,
-        headers:{Accept:'application/octet-stream','User-Agent':'Wudengcha-Windows'}})
+        headers:{Accept:'application/octet-stream','User-Agent':'Puer-Desktop/0.6.2'}})
       if(reply.status===200)break
       await reply.body?.cancel()
       if(![301,302,303,307,308].includes(reply.status)||!reply.headers.has('location'))throw Error()

@@ -1,0 +1,43 @@
+name: 普尔查 0.6.2 · Linux x64 和 ARM64 安装与启动
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux:
+    if: github.repository == 'shengbomax/wudengcha' && github.ref == 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x64, arm64]
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-22.04-arm' || 'ubuntu-22.04' }}
+    timeout-minutes: 20
+    env:
+      PUER_ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: 核对版本并下载三种 Linux 发行格式
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: |
+          python3 Tools/VerifyDesktop.py
+          python3 Tools/FetchDesktop.py
+      - name: 准备图形桌面、系统密钥环和校验工具
+        working-directory: Windows
+        run: |
+          sudo apt-get -o Acquire::Retries=3 update -qq
+          sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends xvfb xauth dbus-x11 gnome-keyring libsecret-1-0 libnotify4 libgtk-3-0 libnss3 libasound2 libxss1 libxtst6 libdrm2 libgbm1 libxkbcommon0 xdg-utils fonts-noto-cjk desktop-file-utils rpm rpm2cpio cpio xz-utils
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: 安装 DEB，并分别运行 RPM 载荷和 tar.xz 便携版
+        working-directory: Windows
+        run: |
+          sudo dpkg -i dist/*.deb
+          node tests/public-package.cjs
+          dbus-run-session -- xvfb-run -a -s "-screen 0 1600x1000x24" bash tests/linux-desktop.sh
+          node tests/package-digests.cjs

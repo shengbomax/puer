@@ -5,7 +5,7 @@ struct CallingCode:Identifiable {
     let code:String
     let country:String
     var flag:String {String(String.UnicodeScalarView(id.unicodeScalars.compactMap{UnicodeScalar(127397+$0.value)}))}
-    var label:String {flag+"  "+country+"  +"+code}
+    var label:String {flag+"  "+(AppLanguage.current.locale.localizedString(forRegionCode:id) ?? country)+"  +"+code}
     static let list:[CallingCode] = {
         let locale=Locale(identifier:"zh_Hans_CN")
         guard let file=Bundle.main.url(forResource:"CallingCodes",withExtension:"json"),
@@ -48,8 +48,32 @@ struct LocalClues:Equatable {
     static func digits(_ value:String)->String {
         value.compactMap{$0.wholeNumberValue}.map(String.init).joined()
     }
+    static func restrictedGuestQuery(_ raw:String)->Bool {
+        guard raw.utf8.count<=5020 else{return true}
+        var normalized=raw
+        for _ in 0..<3 {
+            guard let decoded=normalized.removingPercentEncoding,decoded != normalized else{break}
+            normalized=decoded
+        }
+        normalized=normalized.precomposedStringWithCompatibilityMapping
+        let clean=String(normalized.unicodeScalars.filter{!CharacterSet.controlCharacters.contains($0)})
+            .replacingOccurrences(of:"。",with:".")
+        if clean.range(of:#"%[0-9A-Fa-f]{2}"#,options:.regularExpression) != nil || resemblesNumber(clean) {return true}
+        if clean.range(of:#"(?<!\d)(?:\+?\d[\s().·•\-–—‐‑]*){7,}(?!\d)"#,options:.regularExpression) != nil {return true}
+        if clean.range(of:#"(?<!\d)(?:\d{1,3}\s*\.\s*){3}\d{1,3}(?!\d)"#,options:.regularExpression) != nil {return true}
+        let intent=clean.lowercased().replacingOccurrences(of:#"[\s_-]+"#,with:"",options:.regularExpression)
+        return intent.range(of:#"(?:ipify|ipwho\.is|whatismyip|whatsmyip|myip(?:v[46])?(?![a-z])|ip(?:v[46])?(?:address)?(?:lookup|checker|location|geolocation|tracker|finder)|(?:lookup|find|check|trace)(?:public)?ip(?:v[46])?(?![a-z])|(?:mobile|phone)(?:number)?(?:lookup|search|tracker)|(?:我的|本机|公网|出口|查询|查)ip(?:v[46])?(?![a-z])|ip(?:v[46])?(?:地址)?(?:归属|查询|定位)|(?:手机|电话)号(?:码)?(?:归属|查询)|(?:查询|查)(?:手机|电话)号)"#,options:.regularExpression) != nil
+    }
     static func resemblesNumber(_ text:String)->Bool {
+        let text=text.precomposedStringWithCompatibilityMapping
         let value=digits(text)
+        if ipv4.firstMatch(in:text,range:NSRange(text.startIndex...,in:text)) != nil{return true}
+        if text.contains(":") {
+            for item in text.components(separatedBy:CharacterSet(charactersIn:"0123456789abcdefABCDEF:.").inverted) where item.contains(":"){
+                if WorkbenchDiagnostics.valid(item){return true}
+            }
+        }
+        if text.range(of:#"(?<![0-9])(?:\+?[0-9][ ()-]*){10,15}(?![0-9])"#,options:.regularExpression) != nil{return true}
         return (7...19).contains(value.count) && text.range(of:#"^[+\d.()（）\s-]+$"#,options:.regularExpression) != nil
     }
     var error:String? {
@@ -128,93 +152,37 @@ struct LocalClues:Equatable {
     }
 }
 
-struct CallingCodeMenu:View {
-    @Binding var id:String
-    @State private var expanded=false
-    @State private var filter=""
-    var body: some View {
-        let selected=CallingCode.find(id)
-        Button {filter="";expanded=true} label:{
-            HStack(spacing:6) {
-                Text(selected.flag).font(.system(size:17))
-                Text("+"+selected.code).monospacedDigit()
-                Image(systemName:"chevron.down").font(.caption2)
-            }.frame(minWidth:77)
-        }.help(selected.label).accessibilityLabel("国家和地区区号 "+selected.label)
-            .popover(isPresented:$expanded) {
-                VStack(alignment:.leading,spacing:10) {
-                    TextField("国家、地区或区号",text:$filter).textFieldStyle(.roundedBorder)
-                    let choices=CallingCode.list.filter{$0.matches(filter)}
-                    if choices.isEmpty {Text("没有匹配的区号").foregroundStyle(.secondary)}
-                    ScrollView {
-                        LazyVStack(spacing:3) {
-                            ForEach(choices) { choice in
-                                Button {id=choice.id;expanded=false} label:{
-                                    HStack {
-                                        Text(choice.label)
-                                        Spacer()
-                                        if choice.id==id {Image(systemName:"checkmark").foregroundStyle(DetectiveTheme.brass)}
-                                    }.padding(6).contentShape(Rectangle())
-                                }.buttonStyle(.plain)
-                            }
-                        }
-                    }.frame(height:250)
-                }.padding(14).frame(width:295)
-            }
-    }
-}
-
 struct ClueFields:View {
+    @ObservedObject private var interfaceLanguage=AppLanguage.current
     @Binding var clues:LocalClues
     let send:()->Void
-    @State private var showPolicy=false
     var body:some View {
         VStack(alignment:.leading,spacing:8) {
-            HStack(spacing:6) {
-                Toggle("我已阅读并同意",isOn:Binding(get:{clues.phoneConsent},set:{value in
-                    if !value {clues.phone=""}
-                    clues.phoneConsent=value
-                })).toggleStyle(.checkbox).accessibilityLabel("同意隐私保护协议，仅核对本人电话")
-                Button("隐私保护协议"){showPolicy=true}.buttonStyle(.link)
-                    .popover(isPresented:$showPolicy) {
-                        VStack(alignment:.leading,spacing:12) {
-                            Text("隐私保护协议").font(.headline)
-                            Text("仅可核对本人的电话和有权处理的资料。禁止追踪他人、骚扰、冒用身份或用于其他违法活动。")
-                            Text("电话栏只在本机匹配返回的标题和摘要。取消勾选会清空电话栏。先前的搜索结果和项目不受影响。")
-                            Text("匹配不能证明身份或泄露。上方检索词会发送到选中的来源，请勿填写电话号码、密码或验证码。")
-                            Button("关闭"){showPolicy=false}
-                        }.frame(width:335,alignment:.leading).padding(18)
-                    }
-                Text("，仅核对本人电话").foregroundStyle(DetectiveTheme.mist)
-            }.font(.callout).controlSize(.regular)
             HStack(spacing:8) {
-                CallingCodeMenu(id:$clues.country).disabled(!clues.phoneConsent)
-                TextField("电话（仅本机比对）",text:$clues.phone)
-                    .textContentType(.telephoneNumber).accessibilityLabel("电话号码，仅在本机核对")
-                    .disabled(!clues.phoneConsent)
-                TextField("国家、城市或地区",text:$clues.region)
+                TextField(tr("国家、城市或地区"),text:$clues.region)
             }
             HStack(spacing:8) {
-                TextField("机构、学校或公司",text:$clues.organization)
-                TextField("排除词，用顿号分隔",text:$clues.avoid)
-                if clues.count>0 {Button("清除细节"){clues=LocalClues()}.buttonStyle(.plain)}
+                TextField(tr("机构、学校或公司"),text:$clues.organization)
+                TextField(tr("排除词，用顿号分隔"),text:$clues.avoid)
+                if clues.count>0 {Button(tr("清除细节")){clues=LocalClues()}.buttonStyle(.plain)}
             }
-            Text("仅在本机对照公开标题和摘要，不外发这些栏位，也不做号码反查。")
+            Text(tr("仅在本机对照公开标题和摘要，不外发这些栏位。查询本人号码或 IP 请用「个人隐私查询」。"))
                 .font(.caption).foregroundStyle(DetectiveTheme.mist)
         }.controlSize(.large).textFieldStyle(.roundedBorder).onSubmit {send()}
     }
 }
 
 struct ExtraTermFields:View {
+    @ObservedObject private var interfaceLanguage=AppLanguage.current
     @ObservedObject var model:SearchModel
     let send:()->Void
     var body:some View {
         HStack(spacing:10) {
             Image(systemName:"link").foregroundStyle(DetectiveTheme.brass)
-            TextField("关联词 2（选填）",text:$model.alias)
-            TextField("关联词 3（选填）",text:$model.third)
+            TextField(tr("关联词 2（选填）"),text:$model.alias)
+            TextField(tr("关联词 3（选填）"),text:$model.third)
             if !model.alias.isEmpty || !model.third.isEmpty {
-                Button("清除"){model.alias="";model.third=""}.buttonStyle(.plain)
+                Button(tr("清除")){model.alias="";model.third=""}.buttonStyle(.plain)
             }
         }.controlSize(.large).textFieldStyle(.roundedBorder).onSubmit{send()}
             .padding(.horizontal,12).padding(.vertical,8)

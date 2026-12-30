@@ -47,7 +47,7 @@ enum ResearchProbe {
         let session=URLSession(configuration:config,delegate:NoRedirect(),delegateQueue:nil)
         defer {session.invalidateAndCancel()}
         var request=URLRequest(url:url)
-        request.setValue("Wudengcha-Mac/0.5",forHTTPHeaderField:"User-Agent")
+        request.setValue(AppRelease.current.webAgent,forHTTPHeaderField:"User-Agent")
         request.setValue(github ? "application/vnd.github+json":"text/html",forHTTPHeaderField:"Accept")
         for (key,field) in [("etag","If-None-Match"),("modified","If-Modified-Since")] {
             if let value=job[key] as? String,!value.isEmpty,!value.contains(where:\.isNewline) {request.setValue(value,forHTTPHeaderField:field)}
@@ -134,7 +134,7 @@ enum ScholarIndex {
         defer {session.invalidateAndCancel()}
         var request=URLRequest(url:url)
         request.setValue("application/json",forHTTPHeaderField:"Accept")
-        request.setValue("Wudengcha-Mac/0.5 (https://github.com/shengbomax/wudengcha)",forHTTPHeaderField:"User-Agent")
+        request.setValue(AppRelease.current.webAgent+" (macOS, https://github.com/shengbomax/wudengcha)",forHTTPHeaderField:"User-Agent")
         do {
             let (stream,response)=try await session.bytes(for:request)
             guard let http=response as? HTTPURLResponse else{return failed("响应无效")}
@@ -211,7 +211,22 @@ enum WorkbenchDiagnostics {
         return inet_pton(AF_INET,address,&v4)==1 || inet_pton(AF_INET6,address,&v6)==1
     }
     static func check()async throws->String {
-        let error=AIError("无法检测本次出口。")
+        let data=try await query(nil)
+        let address=String(decoding:data,as:UTF8.self).trimmingCharacters(in:.whitespacesAndNewlines)
+        guard valid(address) else{throw AIError("出口服务未返回有效地址。")}
+        return address
+    }
+    // Only an address from the current native session reaches this method.
+    static func lookup(_ address:String)async throws->[String:Any] {
+        guard valid(address) else{throw AIError("请重新检测出口。")}
+        let bytes=try await query(address)
+        guard let reply=try? JSONSerialization.jsonObject(with:bytes) as? [String:Any] else{
+            throw AIError("暂未取得网络归属资料。")
+        }
+        return reply
+    }
+    private static func query(_ address:String?)async throws->Data {
+        let error=AIError(address==nil ? "无法检测本次出口。":"无法取得出口归属资料。")
         let config=URLSessionConfiguration.ephemeral
         config.httpCookieStorage=nil
         config.urlCredentialStorage=nil
@@ -221,19 +236,22 @@ enum WorkbenchDiagnostics {
         config.timeoutIntervalForResource=10
         let session=URLSession(configuration:config,delegate:NoRedirect(),delegateQueue:nil)
         defer{session.invalidateAndCancel()}
-        var req=URLRequest(url:URL(string:"https://api64.ipify.org/")!)
-        req.setValue("text/plain",forHTTPHeaderField:"Accept")
+        let url=address.map{URL(string:"https://ipwho.is/")!.appendingPathComponent($0)} ?? URL(string:"https://api64.ipify.org/")!
+        var req=URLRequest(url:url)
+        req.setValue(address==nil ? "text/plain":"application/json",forHTTPHeaderField:"Accept")
         do {
             let (stream,reply)=try await session.bytes(for:req)
-            guard let http=reply as? HTTPURLResponse,http.statusCode==200,http.url==req.url else{throw error}
+            guard let http=reply as? HTTPURLResponse,http.url==req.url else{throw error}
+            if http.statusCode==429{throw AIError("查询服务暂时限流，请稍后再试。")}
+            guard http.statusCode==200 else{throw error}
             var bytes=Data()
             for try await byte in stream{
-                guard bytes.count<64 else{throw error}
+                guard bytes.count<(address==nil ? 64:32768),!Task.isCancelled else{throw error}
                 bytes.append(byte)
             }
-            let address=String(decoding:bytes,as:UTF8.self).trimmingCharacters(in:.whitespacesAndNewlines)
-            guard valid(address),!Task.isCancelled else{throw error}
-            return address
-        }catch{throw AIError("无法检测本次出口。")}
+            try Task.checkCancellation()
+            return bytes
+        }catch let issue as AIError {throw issue}
+        catch{throw error}
     }
 }

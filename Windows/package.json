@@ -1,17 +1,21 @@
 {
   "name": "wudengcha",
-  "productName": "雾灯查",
-  "version": "0.5.0",
-  "description": "公开信息检索、隐私自查、学术文献与原文核对工作台",
+  "productName": "普尔查",
+  "version": "0.6.2",
+  "description": "邮箱账号、关键词检索、个人隐私查询与本机资料核对工作台",
   "author": "shengbomax",
-  "homepage": "https://shengbomax.top/wudengcha/",
+  "homepage": "https://puer.shengbomax.top/",
   "license": "UNLICENSED",
   "private": true,
   "main": "main.cjs",
   "scripts": {
+    "preview": "node prepare.cjs --fixture-ui && electron . --cloud-accounts",
     "prepare-assets": "node prepare.cjs",
     "test": "node --test tests/*.test.cjs",
-    "dist": "electron-builder --win nsis --x64 --publish never"
+    "dist": "node build-desktop.cjs x64",
+    "dist:arm64": "node build-desktop.cjs arm64",
+    "dist:ia32": "node build-desktop.cjs ia32",
+    "dist:linux": "node build-desktop.cjs linux"
   },
   "dependencies": {
     "cheerio": "1.2.0",
@@ -19,7 +23,7 @@
     "fflate": "0.8.4"
   },
   "devDependencies": {
-    "electron": "45.8.2",
+    "electron": "45.8.3",
     "electron-builder": "26.18.0",
     "flag-icons": "7.10.0"
   },
@@ -27,13 +31,38 @@
     "appId": "top.shengbomax.wudengcha",
     "asar": true,
     "files": [
-      "index.html", "style.css", "renderer.js", "art.js", "main.cjs", "preload.cjs",
-      "core.cjs", "library.cjs", "network.cjs", "analysis.cjs", "updater.cjs", "report.cjs", "resources.cjs", "research.cjs", "studio.cjs", "studio-preload.cjs", "assets/**"
+      "index.html",
+      "style.css",
+      "renderer.js",
+      "art.js",
+      "main.cjs",
+      "preload.cjs",
+      "core.cjs",
+      "library.cjs",
+      "network.cjs",
+      "analysis.cjs",
+      "updater.cjs",
+      "report.cjs",
+      "resources.cjs",
+      "research.cjs",
+      "studio.cjs",
+      "studio-preload.cjs",
+      "assets/**",
+      "membership.cjs",
+      "local-account.cjs",
+      "account-preload.cjs",
+      "legacy.cjs",
+      "account/**",
+      "service/*.cjs",
+      "service/public.json",
+      "platform.cjs"
     ],
     "win": {
-      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "target": [
+        "nsis"
+      ],
       "icon": "assets/Detective.png",
-      "artifactName": "Wudengcha-0.5-Windows-x64.exe",
+      "artifactName": "Puer-${version}-Windows-${arch}.exe",
       "requestedExecutionLevel": "asInvoker"
     },
     "nsis": {
@@ -44,7 +73,16 @@
       "createStartMenuShortcut": true,
       "createDesktopShortcut": true,
       "runAfterFinish": false,
-      "deleteAppDataOnUninstall": false
+      "deleteAppDataOnUninstall": false,
+      "include": "installer.nsh"
+    },
+    "linux": {
+      "target": [
+        "dir"
+      ],
+      "executableName": "puer",
+      "category": "Office",
+      "icon": "assets/Detective.png"
     }
   }
 }

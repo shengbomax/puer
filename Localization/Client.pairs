@@ -1,0 +1,842 @@
+输入关键词、用户名或 HTTPS 网址|Keywords, username or HTTPS URL
+关键词或公开网址|Keywords or public URL
+输入关键词或公开用户名|Enter keywords or a public username
+访客不能查询电话或 IP。请登录后使用个人隐私查询。|Phone and IP checks require sign-in. Sign in and open Privacy check.
+访客仅能检索关键词或公开用户名，请勿直接输入网址。|Use keywords or a public username. Guest search does not open URLs.
+请输入公开的 HTTPS 网址，不含登录凭证或特殊端口。|Enter a public HTTPS URL without credentials or a custom port.
+查询本人电话或 IP，请打开「个人隐私查询」。|Use Privacy check for your own phone or IP.
+请至少选择一个搜索来源。|Select at least one search source.
+辅助说明最多 1000 字，请精简后搜索。|Shorten your instructions to 1,000 characters.
+请在上方填写关键词。|Enter a keyword above.
+每个词最多 80 字，不含双引号或控制字符。关联词不能是网址。|Use up to 80 characters per term, without double quotes or control characters. Related terms cannot be URLs.
+原文核对|Verify source
+知道了|Got it
+确认补查|Confirm extra search
+补查|Search
+取消|Cancel
+本次已连接|Connected this session
+断开当前连接|Disconnect
+登录或接入 AI…|Connect AI…
+自动分析与高级设置…|Auto analysis and settings…
+停止自动分析|Stop automatic analysis
+接入 AI|Connect AI
+当前使用 |Current provider 
+，切换后需重新同意自动分析|. Switching requires fresh consent for automatic analysis.
+登录、验证与切换 AI|Connect, verify or switch AI
+重新登录|Sign in again
+登录 / 注册|Sign in / Sign up
+我的账号|My account
+登录普尔查或注册账号|Sign in or create an account
+ · 账号、订阅与安全| · Account, subscriptions and security
+登录已过期。保存临时内容后，可点击「重新登录」。|Session ended. Save temporary work before signing in again.
+访客仅可检索公开关键词。登录后可查询本人的电话和 IP。|Guests can search public keywords. Sign in to check your own phone and IP.
+已登录　|Signed in as 
+　·　项目仅保存在这台电脑|   ·   Projects stay on this Mac
+上次搜索  ⌘[|Previous search  ⌘[
+下次搜索  ⌘]|Next search  ⌘]
+搜索首页  ⇧⌘H|Home  ⇧⌘H
+线索已改|Edited
+AI 方案|AI plan
+已填线索|Details
+AI 辅助|AI assist
+展开或收起辅助说明  ⇧⌘L|Toggle search instructions  ⇧⌘L
+检索与隐私|Search & privacy
+工作台|Workspace
+研究项目与原文核对  ⇧⌘P|Projects and source review  ⇧⌘P
+我的清单|My list
+未保存|Unsaved
+打开我的清单  ⌘F|Open my list  ⌘F
+分析勾选项，未勾选时分析可见结果  ⇧⌘R|Analyse selected items or visible results  ⇧⌘R
+检查更新  ⌘U|Check for updates  ⌘U
+个人隐私查询…|Privacy check…
+本机资料自查…|Local self-check…
+学术检索…|Scholar search…
+来源状态…|Source status…
+检索与隐私…|Search & privacy…
+普尔查账号…|Puer account…
+账号与安全…|Account security…
+提醒收件箱…|Alert inbox…
+检查更新…|Check for updates…
+意见反馈…|Send feedback…
+使用指南|Guide
+更多选项|More options
+分析中|Analysing
+上次报告|Last report
+分析勾选项|Analyse
+报告已生成|Report ready
+查看报告|View report
+摘要速览|Summary
+普尔查|Puer
+关键词查询|Keyword search
+访客模式|Guest
+个人隐私查询|Privacy check
+查询我的 IP 和电话号段，生成个人隐私报告或在本机自查资料|Check your IP and phone prefix, create a privacy report or review your files on this Mac
+打开研究项目|Open projects
+回车直接预览，不将网址发送给搜索服务。|Press Return to preview directly. The URL stays out of search requests.
+只向已连接的私人来源发送关键词，不生成云端报告。|Only connected private sources receive keywords. No cloud report is generated.
+当前项目　|Project  
+　·　打开工作台|   ·   Open workspace
+从零散线索中，找到值得相信的出处。|Follow the clues. Find sources you can trust.
+学术检索|Scholar
+按关键词或 DOI 查文献|Search papers by keyword or DOI
+导入文件|Import
+粘贴链接|Paste links
+合并示例|Try demo
+登录普尔查|Sign in to Puer
+我的订阅|Subscriptions
+检查更新|Check for updates
+意见反馈|Feedback
+清空输入|Clear input
+关联词|Related
+加词|Add
+同时检索最多三个词，分别查询并合并结果|Search up to three terms separately and combine results
+停止|Stop
+打开|Open
+开始检索|Search
+搜索|Search
+检索计划|Plan
+精确短语|Exact phrase
+选项|Options
+重试失败项|Retry failed
+搜索选项|Search options
+编辑关联词…|Edit related terms…
+最多三个词，分别发给选中的来源。精确短语只影响网页搜索，不影响 GitHub 和 OpenAlex。|Each selected source receives up to three terms separately. Exact phrases apply to web search only, excluding GitHub and OpenAlex.
+恢复默认|Reset
+完成|Done
+本机核对|Local review
+以下资料仅在这里显示，不会交给 AI 或加入公开结果。|These items stay here. They are excluded from AI analysis and public results.
+本次搜索 · 点检索词前往原站|Click a term to open the source
+来源状态与耗时|Status and timing
+在浏览器复查 |Open in browser 
+核对已知主页|Check profiles
+每行粘贴一个已知主页。只在本机对照本轮结果，退出应用后清除。|Paste one known profile per line. This comparison stays on your Mac and clears on quit.
+仅供本地比对的主页网址|Profile URLs for local comparison
+填入已标记的账号|Use marked profiles
+只衡量本轮对这些网址的覆盖。重复网址只计一次，个人网站与平台账号分别计数。|Only these URLs are measured. Each URL counts once. Personal sites and platform profiles count separately.
+部分检索需要验证，可前往原站查看|Some sources require verification. Visit the original site.
+全部来源|All sources
+访客模式 · 仅限公开检索|Guest · Public search only
+自动分析已开|Auto analysis on
+取消勾选|Clear selection
+OpenAlex 额度受限，设置密钥…|OpenAlex limit reached. Configure key…
+查看本机结果|Local results
+选中网页后可提取原文|Open a page to capture text
+补查建议|Suggestions
+查找同名组织的公开仓库|Search public repositories of this organization
+核对可能遗漏的官网|Check for a missing official site
+保存清单  ⌘S|Save list  ⌘S
+⌥↑  ⌥↓  切换结果|⌥↑  ⌥↓  Results
+⌘L  重新搜索|⌘L  Search again
+全部|All
+结果|Results
+只显示符合 Sherlock 主页模板的公开结果|Show public profiles matching Sherlock site templates
+显示全部|Show all
+包括近似名称、未匹配关键词的网页和命中排除项的结果。|Include similar names, unmatched pages and excluded results.
+AI 检索方案|AI search plan
+按线索排序|Sorted by clues
+编辑本次方向和排除项|Edit search direction and exclusions
+取消结果筛选|Clear result filters
+当前筛选下没有结果|No matching results
+查看合并结果|View combined results
+已完成本机核对|Local review complete
+没有收到有效响应|No valid response
+请查看左侧的来源状态。可更换来源后重新搜索。|Check source status on the left. Try another source.
+暂时没有结果|No results yet
+没有直接匹配的结果|No direct matches
+试试更短的名称，或调整搜索选项。|Try a shorter name or change your search options.
+显示其他网页|Show other pages
+勾选 |Select 
+临时跳转链接仅供预览|Temporary redirects are preview-only
+勾选以加入清单或分析|Select to save or analyse
+临时跳转链接 · 仅预览|Temporary redirect · Preview only
+在右侧预览 |Preview on the right 
+在右侧预览|Preview on the right
+复制网址|Copy URL
+在浏览器中打开|Open in browser
+已加入|Saved
+加入清单|Save
+打开我的清单|Open my list
+保存这条搜索结果的规范化网址 |Save the normalized URL 
+结果预览|Result preview
+网页未能载入|Could not load page
+预览原网页|Preview page
+重新载入|Reload
+在浏览器打开|Open in browser
+已复制|Copied
+Sherlock 主页路径匹配  ·  |Sherlock profile match  ·  
+公开仓库|Public repository
+个人|User
+主页| profile
+组织|Organization
+学术文献|Research paper
+此网址由你直接输入。|You entered this URL directly.
+摘要来自搜索服务。同名或名称相似无法证明账号归属。|Snippets come from search providers. Similar names do not establish ownership.
+AI 辅助搜索，选填。输入已知细节、检索方向或需要排除的内容|Optional search directions, clues and exclusions
+AI 辅助搜索|AI search assistance
+选填|Optional
+清空|Clear
+写下已知细节或想查的方向，例如「优先找官方组织和源码，排除入门教程」。|Add context or a goal, such as “Prioritize official organizations and source code, exclude beginner tutorials.”
+地区、机构等|Location and organization
+展开或收起仅在本机使用的辅助线索|Show or hide local clues
+直接搜索时，说明仅在本机筛选|Direct searches filter these notes locally
+⇧↩ 换行|⇧↩ New line
+查看检索方案|View plan
+AI 提炼|Refine with AI
+填写关键词和方向后，可交给已连接的云端 AI 提炼检索词。发送前可以核对内容。|Add a keyword and direction to refine with your connected AI. Review the content before sending.
+每项本机线索最多 100 字。|Use up to 100 characters per local clue.
+国家、城市或地区|Country, city or region
+机构、学校或公司|Organization, school or company
+排除词，用顿号分隔|Exclusions, separated by commas
+清除细节|Clear details
+仅在本机对照公开标题和摘要，不外发这些栏位。查询本人号码或 IP 请用「个人隐私查询」。|These fields only filter public titles and snippets on this Mac. Use Privacy check for your phone or IP.
+关联词 2（选填）|Related term 2 (optional)
+关联词 3（选填）|Related term 3 (optional)
+清除|Clear
+普尔查 · 本机测试|Puer · Local test
+普尔查 · 访客 · 本机测试|Puer · Guest · Local test
+请登录后再查询本人电话或 IP。|Sign in to check your phone or IP.
+登录已失效，请重新登录。|Your session ended. Sign in again.
+重新登录普尔查？|Sign in to Puer again?
+当前会话已经结束。重新登录会关闭临时检索，已保存的项目会保留。|Your session ended. Signing in again closes temporary searches. Saved projects are kept.
+继续在本机工作|Keep working locally
+普尔查账号|Puer account
+关闭访客的临时工作？|Close your guest search?
+访客检索仅保存在当前窗口。登录后将清空这些结果。|Guest results only exist in this window. Signing in clears them.
+继续登录|Continue
+登录状态无效，请重试。|Could not verify this session. Try again.
+请返回首页再试。|Return home and retry.
+网页预览|Web preview
+仅预览公开的 HTTPS 网页。你仍可查看下方摘要。|Only public HTTPS pages can be previewed. The summary is still available.
+已停止加载|Loading stopped
+该链接需要跳转或提交表单，请在浏览器中核对。|This link redirects or requires a form. Open it in your browser.
+此内容无法在预览中显示。|Preview unavailable for this content.
+连接失败，请重试或在浏览器中打开。|Connection failed. Try again or open in your browser.
+页面加载中断。|Page load interrupted.
+预览已中断，请重新载入。|Preview interrupted. Reload to continue.
+此页面需要登录，请在浏览器中打开。|This page requires sign-in. Open it in your browser.
+网页后退|Back
+网页前进|Forward
+停止载入|Stop loading
+提取所选原文|Capture selection
+提取本页正文…|Capture page text…
+摘要|Summary
+放大|Zoom in
+实际大小|Actual size
+缩小|Zoom out
+复制当前网址|Copy current URL
+页面缩放与复制|Zoom and copy
+在默认浏览器打开当前网页|Open current page in default browser
+正在载入网页|Loading page
+关于普尔查|About Puer
+AI 连接…|AI connections…
+隐藏 普尔查|Hide Puer
+退出 普尔查|Quit Puer
+文件|File
+导入文件…|Import files…
+粘贴链接…|Paste links…
+编辑|Edit
+聚焦搜索栏|Focus search
+编辑 AI 辅助搜索|Edit search instructions
+联网搜索|Web search
+搜索记录|Search list
+撤销|Undo
+剪切|Cut
+复制|Copy
+粘贴|Paste
+全选|Select All
+浏览|Navigate
+搜索首页|Home
+上次搜索|Back
+下次搜索|Forward
+上一个结果|Previous result
+下一个结果|Next result
+研究工作台…|Workspace…
+摘要速览…|Summary…
+窗口|Window
+最小化|Minimize
+关闭|Close
+帮助|Help
+普尔查使用指南|Puer guide
+快速上手|Get started
+快捷键|Shortcuts
+必应|Bing
+百度|Baidu
+360 搜索|360
+Google 搜索|Google
+登录名相同|Same username
+主页路径相同|Same profile path
+包含关键词|Keyword match
+分隔符变体|Separator variation
+未直接匹配|Indirect match
+平台候选，登录名不同|Platform match, different username
+输入的网址|Entered URL
+直接打开|Direct URL
+仓库所有者同名|Matching repository owner
+文献标题匹配|Title match
+文献索引候选|Possible paper
+GitHub 仓库|GitHub repos
+搜索中…|Searching…
+部分结果 · |Partial · 
+返回 0 条|No results
+需要验证或受限|Verification or access limit
+来源限流 · 请稍后再试|Rate limited · Retry later
+请检查密钥权限|Check key permissions
+响应无法解析|Unreadable response
+已停止|Stopped
+打开官方结果页|Open results
+部分 · |Partial · 
+服务暂不可用|Service unavailable
+请求超时|Request timed out
+安全连接失败|Secure connection failed
+当前离线|Offline
+连接失败|Connection failed
+查询中…|Searching…
+正在合并网址与匹配线索|Merging results
+正在查询 |Searching 
+部分返回|Partial results
+不可用，请检查设置|Check connection settings
+暂未返回|Waiting
+未返回|Not returned
+ · 已返回| · Returned
+ · 默认隐藏| · Hidden by default
+暂无法评估|Unavailable
+部分结果 · 找回 |Partial · Recovered 
+样本召回 |Sample recall 
+已连接|Connected
+其他方式|Other ways
+查看登录和连接步骤|View sign-in instructions
+无法打开，请检查默认浏览器或使用官方说明。|Cannot open the page. Check your default browser or the official guide.
+无法打开应用，请手动启动后返回。|Open the app manually and return here.
+选择其他 AI|Choose another AI
+停止验证|Stop verification
+正在验证 |Verifying 
+连接方式|Connection method
+继续接入其他 AI|Connect another AI
+使用 |Use 
+，开始搜索| and start searching
+欢迎使用普尔查|Welcome to Puer
+连接云端 AI|Connect your AI
+选择已有的账号，按提示登录并验证。可接入多个 AI，搜索时随时切换。|Sign in with an existing provider account and verify it. Connect multiple providers and switch at any time.
+选择 AI 助手|Choose an AI assistant
+提炼检索词  ·  分析公开结果  ·  导出 Word|Refine searches · Analyse public results · Export Word
+直接搜索无需 AI。自动分析需另行同意。|You can search without AI. Automatic analysis requires separate consent.
+暂不接入，直接搜索|Skip and search
+打开 DeepSeek Harness|Open DeepSeek Harness
+已找到独立命令行工具|Command-line tool found
+未找到 DeepSeek Harness|DeepSeek Harness not found
+查看官方安装说明 ↗|Official installation guide ↗
+重新检测|Check again
+改用 DeepSeek API|Use the DeepSeek API
+核对云端模型|Check the cloud model
+回到普尔查，点击「验证并连接」|Return to Puer and click Verify and connect
+先检查工具兼容性，再通过只读模式验证。无需打开终端。若工具没有可用的模型，请改用上方 API。|Puer checks compatibility and runs a read-only test. If there is no model available, use the API option above.
+请安装或更新官方客户端，再点「重新检测」。已有开放平台密钥也可选择 API。|Install or update the official app, then check again. You can also use an API key.
+已找到 |Found 
+安装 |Install 
+官方安装与登录说明 ↗|Installation and sign-in guide ↗
+改用 API|Use API
+在官方工具中完成登录|Sign in to the official tool
+打开 |Open 
+已复制，在终端按 ⌘V 并回车|Copied. Press ⌘V in Terminal, then Return.
+复制登录命令并打开终端|Copy sign-in command and open Terminal
+已复制命令，请手动打开终端。|Command copied. Open Terminal manually.
+回到普尔查，点击下方「验证并连接」|Return to Puer and click Verify and connect below
+沿用配套工具的云端登录和模型配置。请先核对其服务商，工具可能保留会话。|Reuse the companion tool’s cloud account and model. Check its provider first. The tool may retain sessions.
+在官方平台登录，准备 API 密钥|Sign in to the official platform and get an API key
+打开官方控制台|Open console
+官方接入说明 ↗|Official setup guide ↗
+API 可能单独计费|API usage may incur extra charges
+回到这里填写，点击「验证并连接」|Enter your details and click Verify and connect
+工作空间|Workspace
+工作空间 ID|Workspace ID
+地域|Region
+模型 ID|Model ID
+豆包模型或 ep- 接入点 ID|Doubao model or ep- endpoint ID
+复制控制台提供的模型 ID|Copy the model ID from the console
+API 密钥|API key
+本次已连接，留空继续使用|Leave blank to reuse this connection
+仅本次运行保留，不填写账号密码|This session only. Do not enter your password.
+请求目标  |Destination  
+请核对工作空间 ID|Check your workspace ID
+仅向所选服务发送固定测试短句，可能消耗少量额度。\n不附带搜索内容。普尔查只在内存中保留 API 密钥。|Only a fixed test phrase is sent. It may use a small amount of quota.\nSearches are excluded. API keys stay in memory.
+验证中…|Verifying…
+验证并连接|Verify and connect
+重新验证|Verify again
+已连接 |Connected to 
+搜索时可从顶部 AI 菜单切换。|Use the AI menu above search to switch providers.
+停止搜索后自动分析|Stop automatic analysis
+设置搜索后自动分析…|Configure automatic analysis…
+同意并启用|Allow and enable
+每轮完成后自动发送最多 20 条公开结果的标题、摘要、短编号、来源和匹配说明。网址由本机回填。可能消耗额度。不会发送清单、私人来源或电话等本机栏位。切换服务或退出就会关闭。|After each search, send titles, snippets, short IDs, sources and match details for up to 20 public results. Puer fills in URLs locally. This may use quota. Lists, private sources and local phone fields are excluded. Quitting or switching providers disables it.
+连接地址或令牌格式无效。|Invalid service address or token format.
+地址格式错误。|Invalid address format.
+服务未响应或拒绝访问，请核对地址和权限。|Service unavailable or access denied. Check address and permissions.
+响应超过大小限制。|The response exceeds the size limit.
+请检查 Monica 资料库和访问权限。|Check the Monica vault and permissions.
+知识库片段|Knowledge base excerpt
+脱敏范围无效，已停止分析。|Invalid redaction range. Analysis stopped.
+原文包含控制符，已停止发送。|Control characters found. Sending stopped.
+脱敏响应异常，已停止分析。|Invalid redaction response. Analysis stopped.
+无法安全分隔脱敏后的内容。|Cannot safely separate redacted content.
+服务|Service
+用户名优先|Prioritize usernames
+导入 Sherlock CSV 后，本机报告中同名的记录单独列出。只匹配索引和已有报告，不会逐站探测账号。|Imported Sherlock CSV matches appear separately. Matching uses indexes and imported reports only.
+查看 Sherlock 项目|View Sherlock
+学术文献 · PyAlex 查询方式|Academic papers · PyAlex
+勾选 OpenAlex 后，每个关键词查询前 5 篇作品，返回标题、年份、被引次数和 DOI。匿名额度由同一出口网络共享。|OpenAlex retrieves up to five works per term, including title, year, citation count and DOI. Anonymous quota is shared by your network.
+OpenAlex API 密钥（可选，仅本次运行）|OpenAlex API key (optional, this session)
+查看 OpenAlex 额度与认证|OpenAlex limits and authentication
+Khoj 知识库|Khoj knowledge base
+调用你自己连接的 Khoj /api/search，最多展示 5 条匹配片段。|Query your Khoj /api/search and show up to five matching excerpts.
+Monica 通讯录|Monica contacts
+资料库名称或 ID|Vault name or ID
+使用 Monica v1 的资料库联系人查询，只显示姓名和昵称。填写资料库后再填令牌。|Search contacts in a Monica v1 vault. Only names and nicknames appear. Enter the vault before the token.
+内置脱敏规则已启用|Built-in redaction is on
+发送前先遮盖常见邮箱、电话号码、IPv4 和密钥模式。无法保证识别所有隐私。|Common email, phone, IPv4 and key patterns are masked before sending. Some sensitive details may still remain.
+额外使用 Presidio Analyzer|Also use Presidio Analyzer
+分析语言|Analysis language
+英语 en|English (en)
+中文 zh|Chinese (zh)
+启用后将公开结果的标题和摘要发到此服务的 /analyze。服务不可用时停止发送给 AI。|Sends public titles and summaries to the service’s /analyze endpoint. If it fails, AI requests stop.
+只填写受信任服务的根地址。除本机回环地址外须使用 HTTPS。启用 Khoj 或 Monica 后，每次检索会向它们发送查询词，私人结果仅在本机显示。地址和令牌退出即清除。|Enter only the base URL of a trusted service. HTTPS is required outside loopback. Khoj and Monica receive your search terms when enabled. Private matches stay on this Mac. Addresses and tokens clear on quit.
+请检查启用项的地址、令牌或资料库。|Check enabled addresses, tokens and vaults.
+应用到本次运行|Apply for this session
+服务根地址|Service base URL
+访问令牌（仅本次运行）|Access token (this session)
+报告与资料|Reports and sources
+报告中既有检测到的结果，也有未发现的结果。核对后请在下方标记。|Reports disagree on whether this profile was found. Review them before marking it below.
+本地目录匹配|Local directory matches
+没有匹配的平台条目|No matching platform
+目录匹配只说明网址符合平台记录，不参与报告判断。|Directory matches identify URL patterns only. They do not change report findings.
+核对标记|Review
+项目概览|Project overview
+报告列统计原始结果，目录列统计网址匹配。两列可能包含同一条记录。|Reports count original findings. Directories count matching URLs. The same item can appear in both columns.
+项目与用途|Project and purpose
+报告|Reports
+目录|Directory
+筛选|Filter
+查看|View
+WhatsMyName 的归档数据采用 CC BY-SA 4.0 许可。已提取固定域名与类别，所有目录都只在本机使用。|Archived WhatsMyName data is licensed under CC BY-SA 4.0. Extracted domains, categories and all directories stay on this Mac.
+查看许可|View licence
+在搜索结果中点「加入清单」，也可以拖入已有报告或书签。|Click Save in a result or drag in reports or bookmarks.
+返回搜索|Back to search
+选择文件|Choose files
+软件介绍与使用指南|About and user guide
+查看合并示例|Try the merge demo
+书签|Bookmarks
+浏览器导出的 HTML 文件|HTML exported from your browser
+归类|Categorize
+使用 WhatsMyName 等本地目录|Uses local directories such as WhatsMyName
+提炼未完成。请检查服务和网络，或直接搜索。|Could not refine the search. Check the service and network or search directly.
+核对检索方案|Review search plan
+返回编辑|Back to edit
+正在提炼检索方向|Refining search
+检索词生成后，可以修改再搜索。|You can edit the proposed terms before searching.
+停止等待无法撤回已发出的内容。|Stopping cannot recall a sent request.
+停止等待|Stop waiting
+重新提炼…|Refine again…
+按此方案搜索|Search with plan
+直接搜索|Search directly
+只向搜索来源发送原关键词，在本机按线索排序。|Send only the original keywords. Clue-based ranking stays on this Mac.
+发送给 AI 提炼|Refine with AI
+发送给|Send to
+更换连接…|Switch…
+本次连接的 API 密钥，退出即清除|API key for this session
+请先到「AI 连接」选择已登录的配套工具、云端接口或快捷指令。|Choose an authenticated companion tool, cloud API or shortcut under AI connections.
+关键词|Keywords
+已知细节和方向|Context and direction
+只发送上面两项和生成检索词的要求。不会附带清单、已知主页、关联词、本机线索或私人来源。提炼可能消耗云端额度。|Only the two fields above and a request to generate search terms are sent. Lists, known profiles, related terms, local clues and private sources stay private. Refinement may use quota.
+已遮盖部分常见敏感信息，请在发送前再次核对。|Common sensitive patterns have been masked. Review before sending.
+快捷指令还会执行你配置的其他操作。|The shortcut will also run any other configured actions.
+网页补充词|Extra web terms
+留空只查原关键词|Leave blank for the original keyword
+学术补充词|Extra academic terms
+优先显示|Prioritize
+优先项|Priorities
+默认排除|Exclude by default
+排除项|Exclusions
+补充查找|Additional search
+仅查登录名或显示名|Username or display name only
+另查|Also search
+让本次自动报告也参考上方补充词、优先项和排除项|Include these extra terms, priorities and exclusions in this automatic report
+可选两个关联词，与主词分别查询|Up to two extra terms, searched separately
+将发送给各来源的检索词|Queries sent to each source
+已启用的私人来源只收到关键词与关联词。|Connected private services receive only the keywords and related terms.
+软件介绍|About
+AI 与隐私|AI and privacy
+导入资料|Import
+核对结果|Review results
+保存与恢复|Save and restore
+常见问题|Troubleshooting
+普尔查能帮你做什么？|What can Puer do?
+从一个关键词开始|Start with a keyword
+连接自己的云端 AI|Connect your own AI
+把已有资料放进同一张清单|Organize your existing material
+先看报告，再标记归属|Review reports and mark ownership
+保存进度，下次接着核对|Save and resume
+遇到问题时|Troubleshooting
+常用快捷键|Keyboard shortcuts
+搜索和预览|Search and preview
+输入关键词并回车。默认使用必应、DuckDuckGo、OpenAlex、百度和 360 搜索。可勾选 GitHub 或 Google 搜索，Google 在右侧打开官方结果页。左侧点选结果会在右侧访问原网站，对方可能记录访问。也能直接输入公开 HTTPS 网址。|Enter a keyword and press Return. Bing, DuckDuckGo, OpenAlex, Baidu and 360 are selected by default. You can add GitHub or Google. Selecting a result opens its site, which may record your visit. Public HTTPS links are also supported.
+请先阅读免责声明并确认仅查本人。在本机核对号段，查询 IP 时由 ipify 获取出口，再自动交给 ipwho.is 分析。生成报告前请预览脱敏提示词并单独同意 AI 发送。可导出遮盖后的 Word 报告。|Read the notice and confirm you are checking only your own data. Phone prefixes are checked locally. ipify detects your public IP and ipwho.is provides network details. Review the masked AI prompt before sending. You can export a masked Word report.
+本机资料自查|Local self-check
+阅读并勾选隐私保护协议后，可在本机检查本人手机号、邮箱、用户名或 IPv4 是否出现在当前项目、粘贴的文字或一份不超过 1 MB 的 UTF-8 TXT/CSV 文件中。按位置核对并勾选整改清单，切换板块或撤回同意会清空。|Confirm consent to check your phone, email, username or IPv4 against the project, pasted text or a UTF-8 TXT/CSV file up to 1 MB. Review local matches and the checklist. Leaving the page or withdrawing consent clears the scan.
+输入题名、作者、主题或 DOI，查询 Crossref 和 OpenAlex。对照作者、年份、期刊和撤稿标记，选择要加入项目的文献。书目信息不能代替论文原文。|Search Crossref and OpenAlex by title, author, topic or DOI. Compare names, dates, journals and retraction warnings before adding papers. Read the original text before relying on a citation.
+研究项目|Research projects
+临时检索默认不写入资料库。打开工作台，点「保存为项目」后，后续研究改动会保存在本机。可导出项目 JSON 迁移，导入后需重新复核。|Temporary searches are not saved automatically. In Workspace, select Save project. Later project changes are saved locally. Export JSON to move a project and review it again after importing.
+核对原文|Verify sources
+从公开结果选一段原文，预览上下文后保存。也可逐页提取正文，再从本机预览里选段。为结论标注依据和适用时间，人工确认后导出带链接的 Word。|Select original text, review its context and save it. You can also extract a page first. Link evidence to claims, specify their dates and confirm them before exporting a linked Word document.
+订阅变化|Follow changes
+保存项目后可订阅原文选段或 GitHub 正式版本。选择每日、每周或手动。自动检查仅在应用运行时进行，遇到变化后请在订阅页查看差异。|Watch excerpts or GitHub releases daily, weekly or manually. Automatic checks run while the app is open. Review differences under Watches.
+优先核对主页|Check profiles first
+Sherlock 用本地网址模板匹配公开结果。同名不能证明归属。「核对已知主页」在本机对照你提供的网址，未找到时先检查哪些来源已响应。|Sherlock matches public results with local URL templates. Identical names do not establish identity. Compare known profiles locally and check which sources responded.
+按线索筛选|Filter by clues
+辅助框可留空，也可填已知细节、优先方向和排除项。直接回车只在本机按线索排序。点「AI 提炼」可生成并修改补充检索词。|Describe priorities and exclusions or leave the box empty. Return sorts results locally. Refine with AI suggests extra terms you can edit.
+整理和留存|Organize and save
+勾选要保留的结果并加入清单。导入报告、书签和核对标记留在本机。清单不会自动保存，退出前请按 ⌘S。|Select results to save to your list. Reports, bookmarks and review marks stay local. Press ⌘S to save the list before quitting.
+直接查|Search directly
+在上框输入 swiftlang，回车会把关键词发给勾选的来源。点「关联词」还能加两个词。分别查询后会合并网址，点词语切换结果。「精确短语」只影响网页搜索。|Enter swiftlang and press Return. Add two more terms using Related. Puer merges results by URL. Select a term to filter. Exact phrases affect web searches only.
+给点方向|Add direction
+可在下框写「优先找 Swift 编程语言的官方组织和源码，排除教程」。回车直接查，⇧↩ 换行。结果页按 ⇧⌘L 修改方向。|Try “Prioritize official Swift organizations and source code, exclude tutorials.” Return searches, ⇧↩ adds a line, and ⇧⌘L edits your instructions on the results page.
+地区和机构|Locations and organizations
+展开「地区、机构等」。地区、机构及排除词仅在本机对照公开标题和摘要。不要把私人内容写进上方关键词或发送给 AI。|Expand Location and organization to compare clues against public titles and snippets locally. Keep private data out of keywords and AI requests.
+需要 AI 时再提炼|Refine when needed
+点击「AI 提炼」核对发送给云端的内容。拿到方案后，可改网页和学术补充词、排除项，或加查同名 GitHub 组织的仓库。核对后点「按此方案搜索」。|Review the AI request, then edit extra terms, exclusions or GitHub organization filters. Click Search with plan when ready.
+点标题看原网页。只勾选复选框不会访问原页。点「Sherlock」只看主页匹配。「显示全部」可找回被默认隐藏的结果。|Click a title to visit the page. Checkboxes only select results. Sherlock filters for matching profiles. Show all restores hidden results.
+试用离线示例|Try the offline demo
+在空白清单中打开合并示例。14 条虚构输入合并成 8 条，点击「结果冲突」再点 Canvas 可查看不同报告的判断。|Open the merge demo in an empty list. Fourteen sample inputs become eight entries. Under Conflicts, click Canvas to compare reports.
+选择连接|Choose a connection
+点「接入 AI」或按 ⌘,。按指引在服务商处登录，验证成功后可从顶部选择。豆包通过火山方舟 API 接入。客户端登录与 API 可能单独计费。|Click Connect AI or press ⌘,. Follow your provider’s sign-in steps. Switch providers at the top after verification. Doubao uses the Volcengine Ark API. API charges may be separate.
+切换服务|Switch providers
+验证只发送固定短句。密钥仅在本次运行保留，重启后须重新填写。切换连接会关闭自动分析。其他兼容服务和快捷指令可在高级设置配置。|Verification sends a fixed phrase. Keys are in memory for this session. Switching providers disables automatic analysis. Advanced settings support compatible services and shortcuts.
+提炼和报告分开授权|Separate permissions
+提炼只把预览中的关键词和说明交给所选 AI。搜索时只向所选来源发送核对过的检索词。勾选「让本次自动报告也参考…」可让报告沿用这些短语。|Refinement sends reviewed keywords and notes to your selected AI. Search providers receive only reviewed terms. You may choose to include them in an automatic report.
+自动分析|Automatic analysis
+可在连接成功后或顶部 AI 菜单中授权本次运行自动分析。每次新查询完成后，最多发送 20 条公开匹配。直接输入的网址、清单、私人结果和网页正文不参与。退出后授权失效。|Authorize up to 20 public matches after each search for this session. Direct URLs, lists, private results and page bodies are excluded. Quitting ends permission.
+自己选材料|Pick your own material
+先勾选结果，再点「摘要速览」。确认发送范围，生成后可导出 Word。报告只读索引材料，使用前请按来源编号核对。|Select results and click Summary. Check the scope before sending. Export a Word report when ready and verify claims by source number.
+原文单独授权|Separate consent for excerpts
+在研究工作台可勾选 1 至 10 个公开选段，每段不超过 600 字。先核对服务商和脱敏后的内容，再逐批确认。AI 初稿需逐条人工核对。|Select up to ten public excerpts, each up to 600 characters. Review the provider and masked text before confirming each batch. Check every AI draft.
+私人来源与脱敏|Private sources and redaction
+在「检索与隐私」按需接入自己的 Khoj、Monica 或 Presidio。私人来源会收到原关键词，结果只在本机显示。Presidio 可处理公开标题与摘要，原文选段需另行同意。脱敏有局限，请勿输入敏感内容。|Connect Khoj, Monica or Presidio under Search & privacy. Private sources receive your keywords. Results stay local. Presidio can process public titles and snippets. Excerpts require separate permission. Redaction is imperfect. Keep sensitive data out.
+有文件时|Files
+拖入窗口，或按 ⌘O 多选。后续导入会追加到清单。首次导入自己的资料时，示例会被替换。|Drag files in or press ⌘O to choose several. Later imports append to your list. Your first real import replaces the demo.
+只有主页链接时|Profile URLs
+按 ⇧⌘V 打开粘贴框，再按 ⌘V 粘贴。每行一个完整的 http 或 https 网址，最后点「整理链接」。不要粘贴带密码或登录凭证的链接。|Press ⇧⌘V and then ⌘V. Enter one full HTTP or HTTPS URL per line and choose Organize links. Avoid credentials in URLs.
+支持的报告和书签|Reports and bookmarks
+Sherlock 支持 CSV 和 TXT。Maigret 支持 CSV、JSON、NDJSON 和 JSONL。DetectDee 支持按用户名、站点、网址排列的三列 TXT。浏览器书签请导出为 HTML。|Sherlock supports CSV and TXT. Maigret supports CSV, JSON, NDJSON and JSONL. DetectDee supports three-column TXT. Export bookmarks as HTML.
+文件限制|File limits
+使用 UTF-8 编码。每份文件最多 10 MB，每批最多 40 MB、30,000 条候选记录。合并后最多保留 10,000 条。|Use UTF-8. Each file can be up to 10 MB. Each batch can contain up to 40 MB and 30,000 candidates. Up to 10,000 merged entries are kept.
+检测到、未发现、结果未知|Found, missing or unknown
+这些词描述原报告的判断。「结果未知」表示缺少可识别的结论。「检测到」也不能证明账号属于你。|These describe the original report’s verdict. Unknown means no clear verdict. Finding a profile does not establish ownership.
+结果冲突|Conflicts
+同一链接同时有检测到和未发现的记录。点平台名称查看来源，拿不准时保留「待核对」。|Reports disagree on a URL. Click its platform to inspect the evidence. Leave it for review if uncertain.
+本地链接与目录匹配|Local links and directory matches
+纯链接或书签没有检测结论。「项目概览」里的目录匹配只用于识别平台，例如 WhatsMyName 的归档分类。项目筛选会同时包含报告和目录匹配。|Bookmarks have no reported verdict. Directory matches help identify the platform. Project filters include both reports and directories.
+搜索和标记|Search and mark
+按 ⌘F 搜索平台、用户名或网址。用右侧菜单选择「我的账号」「已排除」或「待核对」。人工标记会保留原报告的结论。点「全部记录」清除筛选。|Press ⌘F to filter platforms, usernames or URLs. Mark each item as yours, excluded or pending review. Marks preserve the original verdict. Choose All records to remove filters.
+保留完整进度|Save everything
+按 ⌘S，或点「保存」里的「保存全部记录」。即使正看着筛选结果，完整 CSV 也会保留全部记录、来源判断和核对标记。|Press ⌘S or choose Save all records. The full CSV contains all items, verdicts and review marks even when filters are on.
+只导出当前结果|Export a selection
+先筛选，再点「保存」里的「仅导出筛选结果」。这个文件只包含当前可见的记录。若要下次继续全部工作，请另存完整清单。|Filter first, then choose Export filtered results. Save a full copy separately if you plan to resume all work.
+下次继续|Resume later
+打开普尔查，在空白首页导入上次保存的完整 CSV。若已有其他资料，请先保存并新建清单，避免合并到一起。|Import the full CSV into an empty list. If it already contains items, save them first and start a new list.
+妥善保管文件|Keep files private
+清单不会自动保存。导出的 CSV 没有加密，可能包含用户名和主页地址。请保存在只有你能访问的位置，并保留原始报告。|Lists do not save automatically. Exported CSV files are unencrypted and may contain usernames and URLs. Store them privately and keep original reports.
+检索不完整怎么办？|Missing search results?
+点「来源」按词查看状态。遇到安全验证，点检索词在浏览器打开原站。连接失败时可点「重试失败项」。勾选「显示全部」可查看被排除或没有直接匹配的网页。OpenAlex 如提示额度受限，可在「检索与隐私」填入本次密钥。|Open Sources to check responses. Complete challenges on the original site. Retry failures or use Show all. Add an OpenAlex key for this session if you reach the quota.
+为什么导入后行数变少了？|Why did the list shrink?
+相同主页会合并。普尔查会去掉网址片段和非常用查询参数，只靠这些部分区分的链接可能合并。请查看底部的新增、合并和跳过数量。|Matching profile URLs merge. Fragments and uncommon query parameters are removed, so some links may combine. See the totals below.
+没有找到想看的记录？|Cannot find a record?
+先点「全部记录」清除筛选。HTML 书签只保留能匹配本地目录的链接。遗漏的公开主页可以用「粘贴链接」单独添加。|Choose All records to reset filters. Imported HTML bookmarks must match the local directory. Paste any missing public links separately.
+为什么标记后冲突还在？|Why does a conflict remain?
+冲突来自原报告。标记记录的是你的判断。要继续核对剩余项目，请在「全部标记」里选择「待核对」。|Conflicts reflect source reports. Your mark records your own judgment. Filter by To review to finish remaining items.
+离线测试失败怎么办？|Offline test failed?
+独立版使用内置报告和 Sherlock 模板，不需要另装 Python。请检查应用资源是否完整。仍可使用「合并示例」练习。|The built-in report and Sherlock templates do not require Python. Check app resources and try the merge demo.
+聚焦关键词|Focus search
+填写辅助说明|Edit directions
+搜索 / 说明换行|Search / New line
+切换结果|Switch results
+上次 / 下次搜索|Back / Forward
+AI 连接|AI connections
+AI 报告|AI report
+打开粘贴链接窗口|Open paste window
+搜索清单|Search list
+保存全部记录|Save all records
+新建清单|New list
+打开使用指南|Open guide
+关闭指南|Close guide
+打开合并示例|Open demo
+上一页|Previous
+任务|Task
+综合检索|General
+查组织|Organization
+找仓库|Repository
+学术作品|Publications
+主关键词|Main term
+优先匹配的组织名（仅本机排序）|Preferred organization (local ranking)
+不发送|Not sent
+已连接的个人服务也会查询相同关键词。可在检索与隐私设置中关闭。|Connected personal services also receive these keywords. Turn them off in Search & privacy.
+Google 在右侧打开官方结果页。只会按上表发送，辅助说明仅在本机排序。|Google opens the official results page. Only the terms above are sent. Directions rank results locally.
+在本机选择任务和排序方式，每个词单独检索。辅助说明仅在本机使用。|Choose a task and ranking. Terms are searched separately. Instructions stay local.
+确认并检索|Confirm and search
+使用建议|Suggestions
+类型|Category
+功能需求|Feature request
+搜索质量|Search quality
+故障报告|Bug report
+请说明遇到的情况、操作步骤或希望的改进。不要填写密码、密钥或个人隐私。|Describe the problem, steps to reproduce it or a suggested improvement. Leave out passwords, keys and private information.
+反馈内容|Feedback
+附上 macOS 版本|Include macOS version
+预览|Preview
+文件只含反馈内容、类型和版本信息。不会自动发送，也不包含搜索记录或 AI 报告。|Only your message, category and version details are included. No automatic sending, searches or AI reports.
+打开反馈页面|Open feedback page
+复制反馈|Copy feedback
+已复制到剪贴板|Copied to clipboard
+导出反馈…|Export feedback…
+普尔查反馈-|Puer-feedback-
+已导出到 |Exported to 
+无法写入，请选择其他目录。|Could not save. Choose another folder.
+查看上次报告|Last report
+重新分析|Analyze again
+后台运行|Run in background
+正在验证连接|Testing connection
+可以先返回搜索。新结果不会改变这份报告。|Go back to search at any time. New results will not change this report.
+本次已验证|Verified for this session
+尚未验证本次连接|Connection unverified
+再次验证…|Test again…
+验证并连接…|Test & connect…
+搜索后自动分析|Analyze after each search
+本次运行中启用…|Enable for this session…
+先验证当前连接，再选择是否自动分析。|Verify the connection first to enable auto-analysis.
+每次新检索完成后，最多发送 20 条公开匹配。排除直接输入的网址、清单、Khoj 和 Monica 结果。退出后自动关闭。|Send up to 20 public results after each new search. Direct URLs, lists, Khoj and Monica are excluded. Resets on quit.
+已启用 Presidio，公开标题与摘要将先发至 |Presidio will first send public titles and summaries to 
+，失败时停止分析。|. Analysis stops if this fails.
+本次材料|Selected material
+收起原文|Hide original
+查看发送原文|Preview text
+部分来源未完整响应，报告将注明局限。|Some sources returned partial results. The report will note the limitations.
+仅支持分析公开搜索结果。先搜索关键词，再选择要分析的记录。|Only public results are supported. Search keywords and choose items to analyze.
+每次最多 20 条。已过滤直接输入的网址、临时跳转链接、命中本机线索的网址和电话匹配项。|Up to 20 items. Direct URLs, redirects, local matches and phone matches are excluded.
+希望重点分析什么？（可选，最多 240 字）|What should the analysis focus on? (Optional, up to 240 characters)
+报告仅保留在本次会话中|Reports stay in this session.
+复制报告|Copy report
+再次导出 Word|Export Word again
+导出 Word|Export Word
+停止后无法撤回已发出的内容。|Stopping cannot recall data already sent.
+已发出的请求无法撤回。|Submitted requests cannot be recalled.
+只保存连接设置，不保存密钥。|Only connection settings are saved. Keys are not stored.
+只保存设置|Save settings
+只发送列出的资料和分析要求，可能消耗云端额度。|The items listed and your instructions will be sent. Usage charges may apply.
+生成报告…|Create report…
+发送测试短句|Send test message
+只发送要求回复 WUDENGCHA_OK 的固定短句，可能消耗云端额度。请先核对目标服务。|This will send a short request for the reply WUDENGCHA_OK. Usage charges may apply. Check the destination first.
+快捷指令会执行其中配置的所有操作。|The shortcut will perform all configured actions.
+启用并保存连接|Enable & save
+本次运行期间，每次新搜索完成后，将公开标题、来源、短编号、匹配说明和摘要交给所选服务，可能消耗额度。内置规则不能保证去除所有敏感信息。|Each new search in this session will send public titles, sources, short IDs, matches and summaries to this service. Usage charges may apply. Some sensitive content may remain.
+这会自动执行该快捷指令内的全部操作，请核对内容。|All actions in this shortcut will run. Check the steps first.
+发送并分析|Send & analyze
+发送标题、短编号、来源、匹配说明、摘要和分析要求。不会附带清单、已知主页样本或网页正文。请确认服务可信且你有权分享。|Sends titles, short IDs, sources, matches, summaries and instructions. Lists, sample profiles and page contents are excluded. Verify the service and sharing rights first.
+快捷指令会运行你设置的全部操作。|The shortcut runs all configured actions.
+选择工具|Choose tool
+未找到配套工具|Companion tool missing
+已找到工具|Tool found
+使用配套工具已登录的云端账号，普尔查不读取登录密钥。检测到工具不代表已经登录。请只用你信任的配置，工具可能保留会话。|Uses the tool’s cloud account. Puer does not read your credentials. Check you are signed in and trust the configuration. The tool may retain sessions.
+云端服务|Cloud service
+服务地址|Service URL
+模型名称|Model
+服务商提供的模型或接入点 ID|Model or endpoint ID from your provider
+本次密钥|Session key
+本次连接有效，退出即清除|Expires on quit
+已连接，留空使用本次密钥|Connected. Leave blank to use the current key
+请用百炼控制台的工作空间 ID 替换 {WorkspaceId}，并核对地域。|Replace {WorkspaceId} with the workspace ID in Model Studio and check the region.
+仅支持 HTTPS 的 Chat Completions 兼容服务。地址会保存在本机，切勿在网址里放密钥。API 额度与客户端会员可能分开计费。|Only HTTPS Chat Completions services are supported. The URL stays on this Mac. Keep keys out of URLs. API charges may be separate from subscriptions.
+请填写不含账号、参数或片段的 HTTPS 服务地址。|Enter an HTTPS URL without credentials, parameters or fragments.
+macOS 快捷指令名称|macOS shortcut name
+选用你创建并信任的快捷指令。让它接收文本，将内容交给已登录的云端 AI，并在最后一步返回纯文本。运行前请确认它不会执行其他操作。|Choose a trusted shortcut that receives text, sends it to your cloud AI and returns plain text. Check its other actions before use.
+打开快捷指令|Open Shortcuts
+无法保存 Word 文件。请换一个可写目录重试。|Could not save Word file. Try another writable folder.
+来源|Source
+账号清单|Account list
+有尚未导出的记录或标记|You have unsaved records or marks
+可以保存为 CSV，下次导入即可继续核对。|Save a CSV to reimport and continue later.
+保存清单…|Save list…
+放弃更改|Discard changes
+已新建空白清单|New empty list
+未更改当前清单|Current list unchanged
+没有找到可以导入的记录。|No records found.
+示例和实际资料请分开导入，当前清单未改变。|Import examples and real data separately. Your list is unchanged.
+未导入|Import skipped
+示例不会追加到实际清单。请先保存并新建清单。|Save your current list and start a new one before importing examples.
+已取消导入|Import canceled
+示例报告|Sample report
+可多选 CSV、TXT、JSON、NDJSON、JSONL 或 HTML 书签。单个文件上限 10 MB，每批 40 MB。|Choose CSV, TXT, JSON, NDJSON, JSONL or HTML bookmarks. Up to 10 MB per file and 40 MB per batch.
+请只选择 CSV、TXT、JSON、NDJSON、JSONL 或 HTML 文件。|Select CSV, TXT, JSON, NDJSON, JSONL or HTML files.
+正在核对 Sherlock 报告、网址模板和合并结果…|Checking Sherlock reports, URL templates and merged results…
+本机测试未通过。请检查应用资源。报告整理功能可独立运行。|Local tests failed. Check application resources. Report organization is still available.
+测试通过 · 14 条模拟输入合并为 8 条，发现 1 处冲突|Test passed · 14 samples merged into 8 records with one conflict
+内置报告与匹配测试通过 · 已打开合并示例|Report and match tests passed · Merged example opened
+Sherlock 离线测试通过 · 已打开合并示例|Offline Sherlock tests passed · Merged example opened
+无法保存文件，请换一个文件夹重试。|Could not save. Choose another folder.
+已标记为“|Marked as “
+已撤销上次标记|Last mark undone
+提示|Notice
+好|OK
+文件在本机处理，不自动保存。|Files are processed locally. Save changes manually.
+撤销标记|Undo mark
+账号资料整理|Organize accounts
+快捷操作|Quick actions
+查看示例|Examples
+按结果筛选|Filter by result
+运行离线测试|Run offline tests
+介绍与使用指南|Getting started
+清单保存在本机内存|Lists stay in memory
+保存全部记录…|Save all…
+仅导出筛选结果|Export filtered results
+保存|Save
+虚构示例 · 点击平台查看合并依据。拖入自己的文件即可替换示例。|Fictional examples · Select a platform to see how records were combined. Drop files to replace.
+拖入文件可继续追加，点击平台查看来源和分类。|Drop more files to append. Select a platform to see sources and categories.
+筛选本地平台、用户名或网址|Filter platforms, usernames or URLs
+关联项目|Related projects
+全部项目|All projects
+按报告来源或匹配的本地目录筛选|Filter by report source or local directory
+全部标记|All statuses
+平台 / 链接|Platform / Link
+用户名 / 资料来源|Username / Source
+从已有报告或主页链接开始|Start with a report or profile link
+没有符合条件的记录|No matching records
+清除筛选|Clear filters
+粘贴主页链接|Paste profile links
+每行一个 http 或 https 网址。仅保留常用账号标识参数。|One HTTP or HTTPS URL per line. Only common account parameters are kept.
+仅粘贴公开主页地址。|Paste public profile URLs only.
+整理链接|Organize links
+没有识别到有效链接|No valid links
+请输入以 https:// 或 http:// 开头的主页网址。|Enter a profile URL beginning with https:// or http://.
+查看来源与明细 · |Details & sources · 
+复制链接|Copy link
+本机收件箱可填入验证码。登录后会在这台 Mac 上保持登录。按 ⌘U 管理订阅、生成恢复码或退出。访客仅能检索公开关键词。测试版不接收在线升级。|Use the local inbox for codes. You stay signed in on this Mac. Press ⌘U for subscriptions, recovery codes and sign-out. Guests can only search public keywords. Online updates are off.
+登录后仅可查本人信息。确认同意后，负责人可按账号查看时间、类型、脱敏号码或 IP 和状态。清空页面不删除备案，注销账号会一并删除。|Sign in and check only your own information. With your consent, the owner can review lookup times, types, masked numbers or IPs, and status by account. Clearing the page keeps the log. Deleting your account removes it.
+全部记录|All items
+检测到|Found
+未发现|Not found
+本地链接|Local link
+网页线索|Web result
+结果未知|Unknown
+待核对|Pending
+已排除|Excluded
+本地资料|Local data
+旧版报告|Legacy report
+必应搜索|Bing
+百度搜索|Baidu
+GitHub 搜索|GitHub
+OpenAlex 文献|OpenAlex
+Crossref 文献|Crossref
+千问|Qwen
+豆包|Doubao
+Codex 或 OpenAI API|Codex or OpenAI API
+Antigravity CLI 或 API|Antigravity CLI or API
+百炼或 Qwen Code|Model Studio or Qwen Code
+火山方舟 API|Volcengine Ark API
+Harness 或 API|Harness or API
+兼容接口或快捷指令|Compatible API or Shortcuts
+登录 OpenAI 开发者平台，在有额度的项目创建 API 密钥。选择支持 Chat Completions 的模型，复制模型 ID。|Sign in to the OpenAI developer platform and create an API key in a funded project. Copy the ID of a model that supports Chat Completions.
+用 Google 账号登录 AI Studio，选择项目并创建 Gemini API 密钥。填写该项目可用的文本模型 ID。|Sign in to AI Studio with Google, choose a project and create a Gemini API key. Enter an available text model ID.
+登录阿里云百炼，选择工作空间和地域。复制工作空间 ID、该空间的 API 密钥和可用的千问模型 ID。|Choose a workspace and region in Alibaba Cloud Model Studio. Copy the workspace ID, API key and an available Qwen model ID.
+登录火山方舟北京区，选择已开通的豆包文本模型。复制模型 ID 或推理接入点 ID（ep- 开头），再复制同一账号的 API 密钥。|Select an enabled Doubao text model in the Beijing region of Volcengine Ark. Copy the model ID or inference endpoint ID (ep-), and an API key from the same account.
+登录 DeepSeek 开放平台，在 API keys 页面创建密钥。核对可用额度，填写模型 ID，例如 deepseek-flash。|Create a key on the DeepSeek API keys page. Check your balance and enter a model ID, such as deepseek-flash.
+选择一个你信任的兼容服务。|Choose a trusted compatible provider.
+北京|Beijing
+新加坡|Singapore
+弗吉尼亚|Virginia
+东京|Tokyo
+在 Codex 中使用 ChatGPT 账号登录。也可将下方命令粘贴到终端并回车，按浏览器提示授权。已有 Codex 登录可直接验证。|Sign in to Codex with your ChatGPT account. You can also run the command below in Terminal and authorize it in the browser. Existing Codex sessions can be verified directly.
+已登录 Antigravity CLI 可直接验证。首次使用时，在终端运行 agy login，按浏览器提示登录 Google 账号。验证和分析会使用 agy 当前选中的云端模型。|Verify a signed-in Antigravity CLI directly. Otherwise run agy login in Terminal and sign in with Google. Tests and analysis use the current cloud model in agy.
+在终端启动 Qwen Code，输入 /auth，按提示选择 Qwen 账号或 QwenCloud，完成云端服务授权。|Start Qwen Code in Terminal, enter /auth and choose a Qwen or QwenCloud account to authorize cloud access.
+在 DeepSeek Harness 的模型设置中配置并选中云端服务，按官方提示完成授权。只登录聊天网页不会连接普尔查。|Choose a cloud service in DeepSeek Harness model settings and follow its authorization steps. A web chat login alone does not connect Puer.
+快捷指令|Shortcuts
+自定义 API|Custom API
+请核对工具、工作空间与模型 ID。|Check the tool, workspace and model ID.
+请填写完整的 API 密钥，不含空格或换行。|Enter a complete API key without spaces or new lines.
+收到了回复，但校验文字不匹配。请检查所选模型和输出格式后重试。|The reply differed from the test text. Check the model and output format.
+请等待当前分析完成后再验证。|Wait for this analysis to finish before testing.
+无法完成验证。请检查登录状态、服务地域和网络，或更换连接方式。|Check sign-in, service region and network or try another connection method.
+Antigravity CLI 没有返回完整的单次回复。请更新 agy 并检查登录状态。|Antigravity CLI returned an incomplete reply. Update agy and check your sign-in.
+千问 · 百炼|Qwen · Model Studio
+豆包 · 火山方舟|Doubao · Volcengine Ark
+自定义兼容服务|Other compatible API
+客户端与 Agent|Client & agent
+云端 API|Cloud API
+快捷指令 ·|Shortcut ·
+Sherlock 路径规则|Sherlock URL rule
+有来源未完整返回|Partial source response
+所选来源已响应|Selected sources responded
+检索报告|Search report
+正文没有编号引用，请逐条核对来源。|Missing numbered citations. Review each source.
+报告包含无对应来源的编号，请核对后再采用。|Some numbers have no matching sources. Check them before use.
+存在未标注出处的语句或可能的过度推断，请逐句核对。|Check each statement for missing citations or overinterpretation.
+有来源未完整返回。|Some sources returned partial results.
+摘要速览仅读取索引，网址由本机回填，原文尚未核实。|Based on index summaries. Puer adds links locally. Originals have not been verified.
+请核对 HTTPS 地址、模型名和本次 API 密钥。|Check your HTTPS URL, model and session API key.
+服务要求跳转，已停止发送。请核对接口地址。|The service requested a redirect. Sending stopped. Check the URL.
+服务拒绝访问，请核对密钥和模型权限。|Access denied. Check your key and model permissions.
+服务繁忙或额度不足，请稍后再试。|Service busy or quota exceeded. Try later.
+接口没有返回兼容的文字报告。|No compatible text report returned.
+服务没有返回有效响应。|No valid response.
+服务返回的内容过长。|Response too long.
+未收到有效的回复。请检查登录或连接设置。|No valid reply. Check sign-in and connection settings.
+请先填写你信任的快捷指令名称。|Enter a trusted shortcut name first.
+没有找到客户端配套工具，请更换连接。|Companion tool unavailable. Try another connection.
+当前 agy 不支持受限的单次调用。请更新 Antigravity CLI，或使用 Gemini API。|This agy version does not support restricted single requests. Update Antigravity CLI or use the Gemini API.
+启动失败，请检查客户端是否可用。|Could not start. Check the client.
+等待超过 150 秒，已停止本次任务。请检查云端登录和网络。|Timed out after 150 seconds. Check cloud sign-in and your connection.
+DeepSeek Harness 未返回回复。请在客户端核对云端模型、授权和额度。如独立调用仍不可用，请改用 DeepSeek API。|DeepSeek Harness returned no reply. Check the model, authorization and quota. If needed, use the DeepSeek API.
+快捷指令未返回纯文本。请让最后一步输出报告内容。|The shortcut must return the report as plain text in its last step.
+上份报告仍在生成，本次未外发。|A report is already in progress. Nothing new was sent.
+没有可发送的公开结果。|No public results to send.
+正在用 Presidio 遮盖敏感内容|Masking sensitive content with Presidio
+正在整理公开检索材料|Organizing public results
+Presidio 未完成脱敏，未将资料发给 AI。请检查服务或语言。|Presidio redaction failed. Nothing went to AI. Check the service and language.
+正在核对来源编号|Checking citation numbers
+分析失败，点 AI 报告查看|Analysis failed. Open AI report for details
+连接未完成，请核对服务、网络和登录状态。|Check the service, network and sign-in.
+已停止等待。已经发送的内容无法撤回。|Stopped waiting. Data already sent cannot be recalled.
+CSV 结果与网址模板|CSV results and URL patterns
+CSV、JSON、NDJSON 与平台目录|CSV, JSON, NDJSON and platform directory
+三列文本结果与平台类型|Three-column text and platform types
+归档的域名分类，仅供参考|Archived domain categories for reference
+本地导入|Local import
+艺术|Art
+博客|Blogs
+商业|Business
+开发|Development
+交友|Dating
+金融|Finance
+游戏|Games
+健康|Health
+兴趣|Interests
+图片|Images
+综合|General
+音乐|Music
+新闻|News
+时政|Politics
+购物|Shopping
+社交|Social
+科技|Technology
+视频|Video
+已归档|Archived
+成人|Adult
+关键词匹配的公开仓库|Matching public repositories
+同名组织的公开仓库|Public repositories of this organization
+同名账号的公开仓库|Public repositories of this account
+请使用简短的词或短语，去掉网址、符号和敏感内容。|Use short words or phrases. Remove URLs, symbols and sensitive content.
+请把每组线索控制在 12 个以内。|Use up to 12 clues per group.
+没有可以应用的线索。请补充方向或使用关键词搜索。|Add context or search by keyword.
+AI 没有返回可用的检索词。可重试，或直接用本机筛选。|AI returned no usable terms. Try again or filter locally.
+普尔查 · 访客|Puer · Guest
+验证邮箱后，可在 Mac 和 Windows 登录同一账号。按 ⌘U 管理设备或退出。项目保存在本机。访客仅可检索公开关键词。可从应用菜单检查更新。|Verify your email to sign in on Mac and Windows. Press ⌘U to manage devices or sign out. Projects stay local. Guests can search public keywords only. Check for updates from the app menu.
+云端账号服务暂不可用，请重试或使用访客检索。|Account service unavailable. Try again or search as a guest.
+要将旧版项目复制到当前账号吗？|Copy earlier projects to this account?
+请确认这台 Mac 上的旧版项目属于你。原件保留，副本仅存于本机，不会上传。跳过后可以在首次保存项目前重新登录再选。|Continue only if the projects on this Mac are yours. The original stays in place and the copy stays on this Mac. If you skip, sign in again before saving a project to reconsider.
+暂不复制|Skip for now
+仅在本机复制|Copy locally
+未能复制旧版项目。旧版项目仍在原处。|Copy failed. The original projects are still in place.

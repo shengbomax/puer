@@ -247,8 +247,8 @@ struct SourceSettings:View {
     }
     var body:some View {
         VStack(alignment:.leading,spacing:16) {
-            Text("检索与隐私").font(.title2.bold())
-            Picker("服务",selection:$page) {
+            Text(tr("检索与隐私")).font(.title2.bold())
+            Picker(tr("服务"),selection:$page) {
                 Text("Sherlock").tag(0)
                 Text("OpenAlex").tag(1)
                 Text("Khoj").tag(2)
@@ -258,42 +258,42 @@ struct SourceSettings:View {
             VStack(alignment:.leading,spacing:12) {
                 switch page {
                 case 0:
-                    Label("用户名优先",systemImage:"person.crop.circle.badge.checkmark").font(.headline)
-                    Text("每次查询都用 Sherlock 的 \(SherlockIndex.patternCount) 条网址模板核对公开结果。先看登录名或主页路径相同的结果，再看普通提及和论文。")
-                    Text("导入 Sherlock CSV 后，本机报告中同名的记录单独列出。只匹配索引和已有报告，不会逐站探测账号。")
-                    Link("查看 Sherlock 项目",destination:URL(string:"https://github.com/sherlock-project/sherlock")!)
+                    Label(tr("用户名优先"),systemImage:"person.crop.circle.badge.checkmark").font(.headline)
+                    Text(localized("每次查询都用 Sherlock 的 \(SherlockIndex.patternCount) 条网址模板核对公开结果。先看登录名或主页路径相同的结果，再看普通提及和论文。","Sherlock compares each result with \(SherlockIndex.patternCount) URL patterns. Matching usernames and profiles appear before mentions and papers."))
+                    Text(tr("导入 Sherlock CSV 后，本机报告中同名的记录单独列出。只匹配索引和已有报告，不会逐站探测账号。"))
+                    Link(tr("查看 Sherlock 项目"),destination:URL(string:"https://github.com/sherlock-project/sherlock")!)
                 case 1:
-                    Text("学术文献 · PyAlex 查询方式").font(.headline)
-                    Text("勾选 OpenAlex 后，每个关键词查询前 5 篇作品，返回标题、年份、被引次数和 DOI。匿名额度由同一出口网络共享。")
-                    SecureField("OpenAlex API 密钥（可选，仅本次运行）",text:$form.alexToken)
-                    Link("查看 OpenAlex 额度与认证",destination:URL(string:"https://help.openalex.org/api/authentication/")!)
+                    Text(tr("学术文献 · PyAlex 查询方式")).font(.headline)
+                    Text(tr("勾选 OpenAlex 后，每个关键词查询前 5 篇作品，返回标题、年份、被引次数和 DOI。匿名额度由同一出口网络共享。"))
+                    SecureField(tr("OpenAlex API 密钥（可选，仅本次运行）"),text:$form.alexToken)
+                    Link(tr("查看 OpenAlex 额度与认证"),destination:URL(string:"https://help.openalex.org/api/authentication/")!)
                 case 2:
-                    fields("Khoj 知识库",link:$form.khoj)
-                    Text("调用你自己连接的 Khoj /api/search，最多展示 5 条匹配片段。")
+                    fields(tr("Khoj 知识库"),link:$form.khoj)
+                    Text(tr("调用你自己连接的 Khoj /api/search，最多展示 5 条匹配片段。"))
                 case 3:
-                    fields("Monica 通讯录",link:$form.monica)
-                    TextField("资料库名称或 ID",text:$form.vault)
+                    fields(tr("Monica 通讯录"),link:$form.monica)
+                    TextField(tr("资料库名称或 ID"),text:$form.vault)
                         .onChange(of:form.vault){_,_ in form.monica.token=""}
-                    Text("使用 Monica v1 的资料库联系人查询，只显示姓名和昵称。填写资料库后再填令牌。")
+                    Text(tr("使用 Monica v1 的资料库联系人查询，只显示姓名和昵称。填写资料库后再填令牌。"))
                 default:
-                    Label("内置脱敏规则已启用",systemImage:"checkmark.shield").font(.headline)
-                    Text("发送前先遮盖常见邮箱、电话号码、IPv4 和密钥模式。无法保证识别所有隐私。")
-                    fields("额外使用 Presidio Analyzer",link:$form.presidio)
-                    Picker("分析语言",selection:$form.language) {
-                        Text("英语 en").tag("en");Text("中文 zh").tag("zh")
+                    Label(tr("内置脱敏规则已启用"),systemImage:"checkmark.shield").font(.headline)
+                    Text(tr("发送前先遮盖常见邮箱、电话号码、IPv4 和密钥模式。无法保证识别所有隐私。"))
+                    fields(tr("额外使用 Presidio Analyzer"),link:$form.presidio)
+                    Picker(tr("分析语言"),selection:$form.language) {
+                        Text(tr("英语 en")).tag("en");Text(tr("中文 zh")).tag("zh")
                     }.frame(width:200)
-                    Text("启用后将公开结果的标题和摘要发到此服务的 /analyze。服务不可用时停止发送给 AI。")
+                    Text(tr("启用后将公开结果的标题和摘要发到此服务的 /analyze。服务不可用时停止发送给 AI。"))
                 }
             }.fixedSize(horizontal:false,vertical:true).controlSize(.large)
             Spacer(minLength:0)
-            Text("只填写受信任服务的根地址。除本机回环地址外须使用 HTTPS。启用 Khoj 或 Monica 后，每次检索会向它们发送查询词，私人结果仅在本机显示。地址和令牌退出即清除。")
+            Text(tr("只填写受信任服务的根地址。除本机回环地址外须使用 HTTPS。启用 Khoj 或 Monica 后，每次检索会向它们发送查询词，私人结果仅在本机显示。地址和令牌退出即清除。"))
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
             Divider()
             HStack {
-                if !form.valid {Text("请检查启用项的地址、令牌或资料库。").foregroundStyle(.orange)}
+                if !form.valid {Text(tr("请检查启用项的地址、令牌或资料库。")).foregroundStyle(.orange)}
                 Spacer()
-                Button("取消"){dismiss()}.keyboardShortcut(.cancelAction)
-                Button("应用到本次运行"){
+                Button(tr("取消")){dismiss()}.keyboardShortcut(.cancelAction)
+                Button(tr("应用到本次运行")){
                     if !form.khoj.enabled {form.khoj.token=""}
                     if !form.monica.enabled {form.monica.token=""}
                     if !form.presidio.enabled {form.presidio.token=""}
@@ -306,8 +306,8 @@ struct SourceSettings:View {
     private func fields(_ label:String,link:Binding<ServiceLink>) -> some View {
         VStack(alignment:.leading,spacing:10) {
             Toggle(label,isOn:link.enabled).font(.headline)
-            TextField("服务根地址",text:link.origin).onChange(of:link.wrappedValue.origin){_,_ in link.wrappedValue.token=""}
-            SecureField("访问令牌（仅本次运行）",text:link.token)
+            TextField(tr("服务根地址"),text:link.origin).onChange(of:link.wrappedValue.origin){_,_ in link.wrappedValue.token=""}
+            SecureField(tr("访问令牌（仅本次运行）"),text:link.token)
         }
     }
 }

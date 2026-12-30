@@ -372,8 +372,12 @@ func checkCoverage() {
     precondition(!AppRelease(version:"2.9",build:12).newer(than:current))
     precondition(!AppRelease(version:"3.0.0",build:7).newer(than:current))
     precondition(!AppRelease(version:"3a",build:8).newer(than:current))
-    let package=try! LocalUpgrade.inspect(Bundle.main.bundleURL)
-    precondition(package.release == AppRelease.current && (try? package.validate(against:package)) == nil)
+    if AccountBuild.local {
+        precondition((try? LocalUpgrade.inspect(Bundle.main.bundleURL)) == nil)
+    } else {
+        let package=try! LocalUpgrade.inspect(Bundle.main.bundleURL)
+        precondition(package.release == AppRelease.current && (try? package.validate(against:package)) == nil)
+    }
     var feedback=FeedbackDraft()
     precondition(!feedback.valid)
     feedback.content="sample feedback"

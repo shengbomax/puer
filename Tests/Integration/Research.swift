@@ -345,9 +345,9 @@ import JavaScriptCore
         g('diagRows').innerText.includes('6500 ms') && !g('diagRows').innerText.includes('开放获取')
         ""","Safe timeline labels")
     try await verify("""
-        g('diagAsk').click();g('diagNo').click();g('diagDetails').open=true;
-        !g('diagIP').textContent&&g('diagConfirm').hidden
-        ""","Cancel before exit check")
+        g('diagDetails').open=true;
+        !g('diagAsk')&&!g('diagIP')&&g('connections').innerText.includes('个人隐私查询')
+        ""","No competing IP query in source diagnostics")
     try await Task.sleep(for:.milliseconds(1450))
     try await verify("g('diagStats').textContent.includes('MiB')&&g('diagStats').textContent.includes('%')","Native process counters")
     try await screenshot("MacConnections")
@@ -365,4 +365,67 @@ import JavaScriptCore
         document.querySelector('[data-do=tab][data-id=privacy]').click();
         !document.getElementById('privacyConsent').checked && !document.getElementById('privacyPhone').value
         ""","New privacy visit needs consent")
+    var events=[String]()
+    controller.personalFixture={kind,payload in
+        events.append(kind)
+        switch kind{
+        case "mine":return "8.8.4.4"
+        case "lookup":
+            guard payload=="8.8.4.4" else{throw AIError("Unexpected IP")}
+            return #"{"ip":"8.8.4.4","success":true,"country_code":"US","country":"United States","city":"Example","connection":{"asn":15169,"isp":"Example network"},"timezone":{"id":"America/Chicago"}}"#
+        case "ai":
+            guard payload.contains("个人隐私查询报告"),!payload.contains("8.8.4.4"),!payload.contains("202555"),
+                  !payload.contains("Example"),!payload.contains("15169") else{throw AIError("Unsafe prompt")}
+            return #"{"network":"同一出口可能被多台设备共享，区域只能作为参考。","phone":"号段符合规则无法说明号码正在使用。","combined":"同时公开两项信息会使记录更容易被关联。","actions":"发布简历前移除私人号码，分享截图前遮盖地址。","review":"更换网络后重新对照结果。"}"#
+        default:throw AIError("Unknown fixture")
+        }
+    }
+    controller.open("identity")
+    let reload=web.reload()
+    guard reload != nil else{throw AIError("无法重载个人隐私查询")}
+    func waitIdentity(_ code:String,_ stage:String)async throws{
+        for _ in 0..<140{
+            try await Task.sleep(for:.milliseconds(45))
+            if let ok=try? await web.evaluateJavaScript(code) as? Bool,ok{print("OK",stage);return}
+        }
+        throw AIError("FAIL "+stage)
+    }
+    try await waitIdentity("!!document.getElementById('piConsent')","Open dedicated private module")
+    try await verify("""
+        var pe=id=>document.getElementById('pi'+id);
+        vm.recordLookups=true;vm.cloudAccounts=true;render();
+        pe('Record').textContent.includes('云端')&&pe('Record').textContent.includes('注销账号')&&
+        document.querySelector('.piNotice').textContent.includes('我的查询功能基于GitHub开源项目，仅用于查询个人隐私数据，请勿用于非法用途')&&
+        pe('Run').matches(':disabled')&&pe('Phone').matches(':disabled')&&!pe('Consent').checked
+        ""","Disclaimer comes before lookup")
+    try await screenshot("MacIdentity")
+    try await verify("pe('Consent').click();true","Approve only local input")
+    try await waitIdentity("!pe('Phone').matches(':disabled')","Consent unlock")
+    try await verify("""
+        pe('Region').value='US';pe('Phone').value='2025550123';pe('Phone').dispatchEvent(new Event('input'));pe('Local').click();true
+        ""","Local telephone query")
+    try await waitIdentity("pe('Body').innerText.includes('Washington')&&!pe('Body').innerText.includes('2025550123')","Telephone masked")
+    guard events.isEmpty else{throw AIError("Unexpected network call")}
+    try await verify("pe('Run').click();true","Begin automatic exit handoff")
+    try await waitIdentity("pe('Body').innerText.includes('AS15169')&&!pe('Preview').disabled","Same IP and phone report")
+    guard events==["mine","lookup"] else{throw AIError("Unexpected request order")}
+    try await screenshot("MacIdentityResults")
+    try await verify("pe('Preview').click();true","Preview only")
+    try await waitIdentity("!pe('Review').hidden&&!pe('Payload').innerText.includes('8.8.4.4')&&!pe('Payload').innerText.includes('202555')","Masked AI prompt")
+    try await verify("pe('Back').click();pe('Review').hidden&&!pe('Payload').textContent","Cancel AI preview")
+    try await Task.sleep(for:.milliseconds(100))
+    guard events==["mine","lookup"] else{throw AIError("AI sent without approval")}
+    try await verify("pe('Preview').click();true","New preview")
+    try await waitIdentity("!pe('Review').hidden","Second preview")
+    try await verify("pe('Send').click();true","Explicit confirmation")
+    try await waitIdentity("pe('Advice')?.innerText.includes('更换网络')&&!pe('Export').disabled","AI report")
+    guard events==["mine","lookup","ai"] else{throw AIError("Incorrect AI operations")}
+    try await screenshot("MacIdentityReport")
+    try await verify("""
+        pe('Clear').click();!pe('Consent').checked&&!pe('Phone').value&&!pe('Advice')&&
+        !pe('Body').innerText.includes('15169')&&!pe('Payload').textContent
+        ""","Revoke and clear private data")
+    guard let final=try service.call("json") as? String,final==after else{throw AIError("Personal report leaked into project")}
+    print("OK private IP, phone, AI isolation and project invariance")
+    controller.dismiss()
 }

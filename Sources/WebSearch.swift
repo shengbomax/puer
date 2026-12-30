@@ -106,15 +106,15 @@ enum SearchEngine: String, CaseIterable, Sendable {
         guard repositories == nil || (self == .github && (repositories == .keyword || RepositoryScope.validOwner(term))) else {throw SearchError.unavailable}
         var request = URLRequest(url: repositories?.url(term,browser:false) ?? url(term, exact: exact, qualifier:qualifier))
         if isDomesticWeb {
-            request.setValue("Wudengcha/0.5 (macOS)",forHTTPHeaderField:"User-Agent")
+            request.setValue(AppRelease.current.webAgent+" (macOS)",forHTTPHeaderField:"User-Agent")
             request.setValue("zh-CN,zh;q=0.9",forHTTPHeaderField:"Accept-Language")
         }
         if self == .alex {
-            request.setValue("Wudengcha/0.5",forHTTPHeaderField:"User-Agent")
+            request.setValue(AppRelease.current.webAgent,forHTTPHeaderField:"User-Agent")
             if !academicKey.isEmpty {request.setValue("Bearer "+academicKey,forHTTPHeaderField:"Authorization")}
         }
         if self == .github {
-            request.setValue("Wudengcha-Mac/0.5", forHTTPHeaderField: "User-Agent")
+            request.setValue(AppRelease.current.webAgent, forHTTPHeaderField: "User-Agent")
             request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         }
         let (stream, response) = try await session.bytes(for: request)
@@ -413,21 +413,21 @@ enum SearchStatus: Equatable, Sendable {
 
     var label: String {
         switch self {
-        case .loading: return "搜索中…"
+        case .loading: return tr("搜索中…")
         case let .done(count, relevant, partial):
-            return (partial ? "部分结果 · " : "") + (count == 0 ? "返回 0 条" : "匹配 \(relevant) / \(count) 条")
-        case .failed(let text): return text
-        case .limited: return "需要验证或受限"
-        case .quota: return "来源限流 · 请稍后再试"
-        case .authorization: return "请检查密钥权限"
-        case .unreadable: return "响应无法解析"
-        case .stopped: return "已停止"
+            return (partial ? tr("部分结果 · ") : "") + (count == 0 ? tr("返回 0 条") : localized("匹配 \(relevant) / \(count) 条","\(relevant) / \(count) matches"))
+        case .failed(let text): return tr(text)
+        case .limited: return tr("需要验证或受限")
+        case .quota: return tr("来源限流 · 请稍后再试")
+        case .authorization: return tr("请检查密钥权限")
+        case .unreadable: return tr("响应无法解析")
+        case .stopped: return tr("已停止")
         }
     }
     func label(for key:SearchRequest)->String {
-        if case .done=self,key.engine == .google {return "打开官方结果页"}
+        if case .done=self,key.engine == .google {return tr("打开官方结果页")}
         if case let .done(count,relevant,partial)=self, key.engine == .alex && count>0 {
-            return (partial ? "部分 · ":"")+"\(count) 篇文献，标题匹配 \(relevant) 篇"
+            return (partial ? tr("部分 · "):"")+localized("\(count) 篇文献，标题匹配 \(relevant) 篇","\(count) papers, \(relevant) title matches")
         }
         return label
     }
@@ -451,6 +451,7 @@ enum SearchStatus: Equatable, Sendable {
 
 @MainActor
 final class SearchModel: ObservableObject {
+    var guestOnly=false
     typealias Fetch = @Sendable (SearchRequest) async throws -> SearchPage
     private let fetch: Fetch?
     @Published var extras=ExtraSources()
@@ -554,11 +555,20 @@ final class SearchModel: ObservableObject {
     }
     var enteringAddress: Bool {Self.looksLikeAddress(addressInput)}
     var directURL: URL? {
-        guard enteringAddress, let url = URL(string: addressInput), PreviewURL.permits(url),
+        guard !guestOnly,enteringAddress, let url = URL(string: addressInput), PreviewURL.permits(url),
               !addressInput.contains(where: \.isWhitespace) else { return nil }
         return url
     }
+    var personalSearch: Bool {
+        if enteringAddress && !guestOnly {return false}
+        let parts=terms
+        if parts.contains(where:LocalClues.restrictedGuestQuery) {return true}
+        if parts.count>1 && LocalClues.restrictedGuestQuery(parts.joined(separator:" ")) {return true}
+        return !notes.isEmpty && LocalClues.restrictedGuestQuery(notes)
+    }
     var valid: Bool {
+        if guestOnly && (!notes.isEmpty || details.count>0 || !extras.enabled.isEmpty) {return false}
+        if (guestOnly || AccountBuild.cloud) && personalSearch {return false}
         if enteringAddress { return directURL != nil }
         return !addressInput.isEmpty && validDirection && details.error==nil && (!engines.isEmpty || !extras.enabled.isEmpty) && terms.allSatisfy {
             !$0.isEmpty && !Self.looksLikeAddress($0) && !LocalClues.resemblesNumber($0) && $0.count <= 80 && $0.utf8.count <= 320 &&
@@ -567,6 +577,7 @@ final class SearchModel: ObservableObject {
     }
     var requests: [SearchRequest] {requests(for:focus)}
     func requests(for plan:SearchFocus) -> [SearchRequest] {
+        if (guestOnly || AccountBuild.cloud) && !valid {return []}
         guard !addressInput.isEmpty,!enteringAddress, !terms.contains(where:Self.looksLikeAddress),
               !terms.contains(where:LocalClues.resemblesNumber) else { return [] }
         var planRequests=SearchEngine.allCases.filter { engines.contains($0) }.flatMap { engine in
@@ -596,9 +607,9 @@ final class SearchModel: ObservableObject {
         let sources=SearchEngine.allCases.filter{engine in submitted.contains{ $0.engine==engine && status[$0] == .loading }}.map(\.rawValue)
         let waiting=sources + PrivateSource.allCases.filter{privateStatus[$0]=="查询中…"}.map(\.rawValue)
         switch waiting.count {
-        case 0:return "正在合并网址与匹配线索"
-        case 1:return "正在查询 "+waiting[0]
-        default:return "正在查询 \(waiting.count) 个来源"
+        case 0:return tr("正在合并网址与匹配线索")
+        case 1:return tr("正在查询 ")+tr(waiting[0])
+        default:return localized("正在查询 \(waiting.count) 个来源","Searching \(waiting.count) sources")
         }
     }
     var showingResults: Bool { !submittedTerms.isEmpty || address != nil }
@@ -704,6 +715,7 @@ final class SearchModel: ObservableObject {
         revision += 1
     }
     func revisit(_ source:[String:Any],url:URL) {
+        guard !guestOnly else{return}
         let record=(source["observations"] as? [[String:Any]])?.first
         let engines=SearchEngine.attribution.filter{ candidate in (source["observations"] as? [[String:Any]])?.contains{($0["engine"] as? String)==candidate.key}==true }
         let title=source["title"] as? String ?? url.host ?? ""
@@ -750,7 +762,7 @@ final class SearchModel: ObservableObject {
             if guided && !engines.isEmpty {focus=plan ?? SearchFocus.local(notes)}
             submitted = requests
             submittedTerms=terms
-            launch(submitted,withExtras:true)
+            launch(submitted,withExtras:!guestOnly)
         }
     }
     func retry() {
@@ -789,7 +801,7 @@ final class SearchModel: ObservableObject {
         if !Task.isCancelled {privateStatus[source]="\(count) 条"}
     }
     func supplement(_ request:SearchRequest) {
-        guard !running,supplementCount<2,!submitted.contains(request),!edited,engines.contains(request.engine),
+        guard !guestOnly,!running,supplementCount<2,!submitted.contains(request),!edited,engines.contains(request.engine),
               !request.term.isEmpty,request.term.count<=80,!Self.looksLikeAddress(request.term),
               !LocalClues.resemblesNumber(request.term),!request.term.contains(where:\.isNewline) else{return}
         submitted.append(request)
@@ -797,6 +809,7 @@ final class SearchModel: ObservableObject {
         launch([request])
     }
     var supplements:[SearchRequest] {
+        guard !guestOnly else{return []}
         guard !running,!edited,address==nil,supplementCount<2,let first=submittedTerms.first else{return []}
         var offered=[SearchRequest]()
         let repoOwner=first
@@ -940,12 +953,12 @@ struct Coverage {
     var returned: Int { items.filter { $0.hit != nil }.count }
     var displayed: Int { items.compactMap(\.hit).filter(\.recommended).count }
     var summary: String {
-        if items.isEmpty { return "核对已知主页" }
-        if requests == 0 { return "已选 \(items.count) 个样本" }
-        if completed == 0 { return "暂无法评估" }
+        if items.isEmpty { return tr("核对已知主页") }
+        if requests == 0 { return localized("已选 \(items.count) 个样本","\(items.count) samples") }
+        if completed == 0 { return tr("暂无法评估") }
         let count = "\(returned) / \(items.count)"
-        if partial { return "部分结果 · 找回 " + count }
-        return "样本召回 " + count
+        if partial { return tr("部分结果 · 找回 ") + count }
+        return tr("样本召回 ") + count
     }
 
     init(references: String, hits: [WebHit], status: [SearchRequest: SearchStatus]) {

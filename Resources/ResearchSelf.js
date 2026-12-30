@@ -107,7 +107,7 @@ const ResearchSelf=(()=>{
         return '<article class="ownedRow"><div><strong>'+esc(reveal&&r.reportName&&r.site==='报告中的平台'?r.reportName:r.site)+'</strong> <span class="'+(r.conflict?'warn':'muted')+'">'+
           (r.conflict?'记录冲突':esc(r.labels.join(' / ')))+'</span><p>'+esc(preview)+'</p><details><summary>报告中 '+r.records.length+' 条记录</summary>'+
           r.records.map(x=>'<small>第 '+x.at+' 条　'+x.verdict+'</small>').join('')+'</details></div>'+
-          '<select aria-label="主页 '+(i+1)+' 核对状态" data-at="'+i+'">'+marks.map(v=>'<option'+(r.mark===v?' selected':'')+'>'+v+'</option>').join('')+'</select></article>'
+          '<select aria-label="主页 '+(i+1)+' 核对状态" data-at="'+i+'">'+marks.map(v=>'<option value="'+e(v)+'"'+(r.mark===v?' selected':'')+'>'+v+'</option>').join('')+'</select></article>'
       }).join('')||'<p>此筛选条件下没有主页。</p>'
       footer.innerHTML='<button type="button" data-step="-1" '+(page?'':'disabled')+'>上一页</button><small>第 '+(page+1)+' / '+pages+' 页</small><button type="button" data-step="1" '+(page+1<pages?'':'disabled')+'>下一页</button>'
     }

@@ -23,6 +23,29 @@ function ResearchWord(report){
     return '<Relationship Id="'+id+'" Type="'+rel+'/'+type+'" Target="'+escape(target)+'"'+(external?' TargetMode="External"':'')+'/>'
   }
   let links=relationship('rStyles','styles','styles.xml')
+  if(report.personal){
+    const info=report.personal
+    paragraph('Title','个人隐私查询报告')
+    paragraph('Source','免责声明')
+    paragraph('Normal',info.notice)
+    paragraph('Meta','普尔查　·　'+info.when.slice(0,19).replace('T',' ')+' UTC　·　'+
+      (info.provider?'AI 辅助分析 · '+info.provider:'本机整理，未使用 AI'))
+    for(const [heading,lines] of info.details){
+      paragraph('Section',heading)
+      for(const text of lines)paragraph('Normal',text)
+    }
+    if(info.advice.length){
+      paragraph('Section','AI 解读与防护建议')
+      paragraph('Meta','由脱敏摘要生成。请按本机查询结果核实，不能据此认定资料已泄露。')
+      for(const [heading,[text]] of info.advice){
+        paragraph('Source',heading)
+        paragraph('Normal',text)
+      }
+    }
+    paragraph('Section','个人复查清单')
+    for(const item of info.tips)paragraph('Normal','□　'+item)
+    paragraph('Meta','资料来源　ipify 和 ipwho.is 仅用于本人出口查询。电话号段由本机 phonenumbers 数据匹配。查询流程参考 GhostTrack。')
+  } else {
   const accepted=report.accepted.length
   paragraph('Label','雾 灯 查     /     公开信息研究                                   '+date(report.when))
   paragraph('Title',report.name)
@@ -53,6 +76,7 @@ function ResearchWord(report){
     paragraph('Section','附录  ·  未决问题')
     paragraph('Meta','以下内容尚未采用，请逐条复核。')
     report.questions.forEach(q=>paragraph('Normal',q.id+'    '+q.status+'    '+q.text+(q.reason?'  （'+q.reason+'）':'')))
+  }
   }
   const defs=[
     ['Normal',22,'1C302D',false,0,110],

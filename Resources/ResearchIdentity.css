@@ -1,0 +1,61 @@
+.identityDesk {padding-bottom:18px;gap:14px;overflow:auto}
+.identityDesk .titlebar {padding:16px 0 0;flex:none}
+.identityDesk h1 {font-size:25px}
+.identityDesk h2 {font-size:18px}
+.piNotice {display:grid;grid-template-columns:auto 1fr;column-gap:18px;row-gap:7px;padding:14px 19px;background:#1c302b;border:1px solid #416055;border-radius:12px}
+.piNotice h2 {font-size:15px;color:var(--gold)}
+.piNotice p {color:var(--fg)}
+.piNotice #piRecord {grid-column:2;color:#f1dfbd;font-size:13px;line-height:1.55}
+.piNotice label {grid-column:2}
+.piArea {display:grid;grid-template-columns:minmax(335px,36%) 1fr;min-height:316px;flex:1;border:1px solid var(--line);border-radius:13px;overflow:hidden}
+.piArea>section {min-width:0;overflow-y:auto;padding:21px 24px;scroll-padding:24px;overscroll-behavior:contain}
+.piSearch {background:var(--surface);border-right:1px solid var(--line)}
+.piResults {background:var(--panel)}
+.piSearch fieldset {border:0;margin:15px 0 0;padding:0}
+.piAccessible {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.piSearch label {font-size:14px;color:var(--fg)}
+.piSearch label small {margin-left:7px;color:var(--muted)}
+.piPhone {display:grid;grid-template-columns:minmax(112px,40%) minmax(0,1fr);gap:8px;margin-top:7px}
+.piPhone select {padding:8px 5px;font-size:13px}
+.piPhone input {font-variant-numeric:tabular-nums}
+.piPhone input.piMasked {-webkit-text-security:disc}
+.piPhone input.piMasked::placeholder {-webkit-text-security:none}
+.piLocal {margin:10px 0 16px}
+.piSearch h3 {margin:15px 0 6px;font-size:14px}
+.piSearch button.primary,#piRetry,#piStop {width:100%;margin-top:14px;min-height:39px}
+#piMessage {font-size:13px;margin-top:10px;line-height:1.6}
+.piEmpty {max-width:570px;line-height:1.75;color:var(--muted);margin-top:16px}
+.piEmpty dl {display:grid;grid-template-columns:max-content auto;gap:15px 20px;margin:18px 0;padding:18px 0;border-block:1px solid var(--line)}
+.piEmpty dt {color:var(--gold);font-weight:600}
+.piEmpty dd {margin:0;color:var(--fg)}
+.piSection {padding-top:16px}
+.piSection h3 {font-size:15px;line-height:1.5;color:var(--gold);margin-bottom:6px}
+.piSection p,.piSection li {font-size:14px;line-height:1.75;margin:4px 0}
+.piSection ul {margin:3px 0;padding-left:21px}
+.piLegal {font-size:13px;line-height:1.7;margin-top:10px;color:var(--muted)}
+.piSource {font-size:12px;color:var(--jade);margin-top:6px}
+#piReveal {margin-left:10px}
+.piAddress {display:block;color:var(--fg);font-weight:400;user-select:all}
+#piAdvice,#piReview,#piAIArea {padding-top:16px;margin-top:16px;border-top:1px solid var(--strong)}
+#piReview .caption,#piAIArea .caption {margin-top:7px}
+#piPayload {white-space:pre-wrap;font:14px/1.72 var(--sans);color:var(--fg);background:#10201d;padding:14px 16px;border-radius:9px}
+.piArea button:disabled {cursor:default;opacity:.55}
+.piArea input:disabled,.piArea select:disabled {opacity:.62}
+.piArea button:active:not(:disabled) {filter:brightness(.93)}
+@media(max-width:1020px),(max-height:710px) {
+ .identityDesk {gap:10px;padding-bottom:12px}
+ .identityDesk .titlebar {padding-top:9px}
+ .identityDesk h1 {font-size:22px}
+ .piNotice {padding:11px 14px;row-gap:4px}
+ .piArea>section {padding:14px 16px}
+ .piSearch fieldset {margin-top:9px}
+ .piSearch h3 {margin-top:9px}
+ .piLocal {margin:7px 0 10px}
+ .piSearch button.primary {margin-top:8px}
+}
+@media(max-width:750px) {
+ .piNotice,.piArea {display:block}
+ .piNotice label {margin-top:7px}
+ .piArea {min-height:auto;flex:none}
+ .piSearch {border-right:none;border-bottom:1px solid var(--line)}
+}

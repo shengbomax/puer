@@ -70,7 +70,7 @@ struct FocusSheet: View {
                 connected?(connection,token)
             } catch {
                 guard !Task.isCancelled,generation==id else {return}
-                issue=(error as? AIError)?.message ?? "提炼未完成。请检查服务和网络，或直接搜索。"
+                issue=(error as? AIError)?.message ?? tr("提炼未完成。请检查服务和网络，或直接搜索。")
             }
         }
     }
@@ -81,43 +81,43 @@ struct FocusSheet: View {
     var body: some View {
         VStack(alignment:.leading,spacing:0) {
             HStack {
-                Label(review ? "核对检索方案":"AI 辅助搜索",systemImage:"sparkles")
+                Label(review ? tr("核对检索方案"):tr("AI 辅助搜索"),systemImage:"sparkles")
                     .font(.title2.weight(.semibold))
                 Spacer()
-                Button("返回编辑"){stop();dismiss()}.keyboardShortcut(.cancelAction)
+                Button(tr("返回编辑")){stop();dismiss()}.keyboardShortcut(.cancelAction)
             }.padding(.horizontal,24).frame(height:60)
             Divider()
             ScrollView {
                 VStack(alignment:.leading,spacing:16) {
                     if busy {
-                        DetectiveProgress(label:"正在提炼检索方向",detail:connection.destination)
+                        DetectiveProgress(label:tr("正在提炼检索方向"),detail:connection.destination)
                             .frame(maxWidth:.infinity,minHeight:260).background(DetectiveTheme.slate,in:RoundedRectangle(cornerRadius:12))
-                        Text("检索词生成后，可以修改再搜索。").foregroundStyle(.secondary)
+                        Text(tr("检索词生成后，可以修改再搜索。")).foregroundStyle(.secondary)
                     } else if review {planEditor.transition(.opacity.combined(with:.offset(y:8)))}
                     else {sendPreview}
                 }.frame(maxWidth:.infinity,alignment:.leading).padding(24)
             }
             .animation(.easeOut(duration:0.28),value:busy)
-            if !issue.isEmpty {Text(issue).foregroundStyle(.orange).padding(.horizontal,24).padding(.bottom,12)}
+            if !issue.isEmpty {Text(tr(issue)).foregroundStyle(.orange).padding(.horizontal,24).padding(.bottom,12)}
             Divider()
             HStack(spacing:12) {
                 if busy {
-                    Text("停止等待无法撤回已发出的内容。").foregroundStyle(.secondary)
+                    Text(tr("停止等待无法撤回已发出的内容。")).foregroundStyle(.secondary)
                     Spacer()
-                    Button("停止等待"){stop()}
+                    Button(tr("停止等待")){stop()}
                 } else if review {
-                    Button("重新提炼…"){review=false;issue=""}
+                    Button(tr("重新提炼…")){review=false;issue=""}
                     Spacer()
                     if let planError {Text(planError).foregroundStyle(.orange).font(.callout)}
-                    Button("按此方案搜索") {
+                    Button(tr("按此方案搜索")) {
                         guard let plan=try? readyPlan() else {return}
                         dismiss();search(plan)
                     }.buttonStyle(.borderedProminent).disabled(planError != nil || !model.valid)
                 } else {
-                    Button("直接搜索"){dismiss();search(SearchFocus.local(model.notes))}
-                        .help("只向搜索来源发送原关键词，在本机按线索排序。")
+                    Button(tr("直接搜索")){dismiss();search(SearchFocus.local(model.notes))}
+                        .help(tr("只向搜索来源发送原关键词，在本机按线索排序。"))
                     Spacer()
-                    Button("发送给 AI 提炼"){refine()}.buttonStyle(.borderedProminent)
+                    Button(tr("发送给 AI 提炼")){refine()}.buttonStyle(.borderedProminent)
                         .disabled(!connection.ready || (connection.kind == .api && activeSecret.isEmpty))
                 }
             }.padding(.horizontal,24).frame(height:64).controlSize(.large)
@@ -132,47 +132,47 @@ struct FocusSheet: View {
     private var sendPreview:some View {
         Group {
             HStack {
-                Text("发送给").foregroundStyle(.secondary)
+                Text(tr("发送给")).foregroundStyle(.secondary)
                 Text(verbatim:connection.destination).fontWeight(.medium).lineLimit(1).truncationMode(.middle)
                 Spacer()
-                Button("更换连接…"){dismiss();configure()}
+                Button(tr("更换连接…")){dismiss();configure()}
             }
             if connection.kind == .api && connectedKey.isEmpty {
-                SecureField("本次连接的 API 密钥，退出即清除",text:$secret).controlSize(.large)
+                SecureField(tr("本次连接的 API 密钥，退出即清除"),text:$secret).controlSize(.large)
             }
             if !connection.ready {
-                Text("请先到「AI 连接」选择已登录的配套工具、云端接口或快捷指令。").foregroundStyle(.orange)
+                Text(tr("请先到「AI 连接」选择已登录的配套工具、云端接口或快捷指令。")).foregroundStyle(.orange)
             }
             Divider()
             VStack(alignment:.leading,spacing:6) {
-                Text("关键词").font(.headline)
+                Text(tr("关键词")).font(.headline)
                 Text(verbatim:model.brief.keyword).textSelection(.enabled)
             }
             VStack(alignment:.leading,spacing:6) {
-                Text("已知细节和方向").font(.headline)
+                Text(tr("已知细节和方向")).font(.headline)
                 Text(verbatim:model.brief.direction).lineSpacing(4).textSelection(.enabled)
             }
             Divider()
-            Text("只发送上面两项和生成检索词的要求。不会附带清单、已知主页、关联词、本机线索或私人来源。提炼可能消耗云端额度。")
-            Text("已遮盖部分常见敏感信息，请在发送前再次核对。"+(connection.kind == .shortcut ? "快捷指令还会执行你配置的其他操作。":""))
+            Text(tr("只发送上面两项和生成检索词的要求。不会附带清单、已知主页、关联词、本机线索或私人来源。提炼可能消耗云端额度。"))
+            Text(tr("已遮盖部分常见敏感信息，请在发送前再次核对。")+(connection.kind == .shortcut ? tr("快捷指令还会执行你配置的其他操作。"):""))
                 .foregroundStyle(.secondary)
         }.fixedSize(horizontal:false,vertical:true)
     }
     private var planEditor:some View {
         VStack(alignment:.leading,spacing:12) {
-            Text("关键词保留为「\(model.addressInput)」。可修改补充词，用顿号分隔优先项与排除项。")
+            Text(localized("关键词保留为「\(model.addressInput)」。可修改补充词，用顿号分隔优先项与排除项。","Keeping “\(model.addressInput)”. Edit the extra terms, then separate preferences and exclusions with a list separator."))
                 .foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
             Grid(alignment:.leading,horizontalSpacing:12,verticalSpacing:10) {
-                if usesWeb { GridRow {Text("网页补充词");TextField("留空只查原关键词",text:$web)} }
-                if model.engines.contains(.alex) {GridRow {Text("学术补充词");TextField("留空只查原关键词",text:$academic)}}
-                GridRow {Text("优先显示");TextField("优先项",text:$prefer,axis:.vertical).lineLimit(1...4)}
-                GridRow {Text("默认排除");TextField("排除项",text:$exclude,axis:.vertical).lineLimit(1...3)}
+                if usesWeb { GridRow {Text(tr("网页补充词"));TextField(tr("留空只查原关键词"),text:$web)} }
+                if model.engines.contains(.alex) {GridRow {Text(tr("学术补充词"));TextField(tr("留空只查原关键词"),text:$academic)}}
+                GridRow {Text(tr("优先显示"));TextField(tr("优先项"),text:$prefer,axis:.vertical).lineLimit(1...4)}
+                GridRow {Text(tr("默认排除"));TextField(tr("排除项"),text:$exclude,axis:.vertical).lineLimit(1...3)}
                 if canQueryOwner {
                     GridRow {
                         Text("GitHub")
-                        Picker("补充查找",selection:$projects) {
-                            Text("仅查登录名或显示名").tag(nil as RepositoryScope?)
-                            ForEach(RepositoryScope.allCases,id:\.self) { value in Text("另查"+value.label).tag(Optional(value)) }
+                        Picker(tr("补充查找"),selection:$projects) {
+                            Text(tr("仅查登录名或显示名")).tag(nil as RepositoryScope?)
+                            ForEach(RepositoryScope.allCases,id:\.self) { value in Text(tr("另查")+tr(value.label)).tag(Optional(value)) }
                         }.labelsHidden().frame(width:265)
                     }
                 }
@@ -180,12 +180,12 @@ struct FocusSheet: View {
             Divider()
             if let plan=try? readyPlan() {
                 if automatic {
-                    Toggle("让本次自动报告也参考上方补充词、优先项和排除项",isOn:$guideReport)
-                    Text("只发送核对后的短语和公开匹配给 \(connection.destination)，不附带整段辅助说明。")
+                    Toggle(tr("让本次自动报告也参考上方补充词、优先项和排除项"),isOn:$guideReport)
+                    Text(localized("只发送核对后的短语和公开匹配给 \(connection.destination)，不附带整段辅助说明。","Only reviewed phrases and public matches go to \(connection.destination). The full instructions stay local."))
                         .font(.callout).foregroundStyle(.secondary)
                 }
                 if !plan.prefer.isEmpty {
-                    Text("可选两个关联词，与主词分别查询").font(.headline)
+                    Text(tr("可选两个关联词，与主词分别查询")).font(.headline)
                     HStack {
                         ForEach(plan.prefer.filter{NameMatch.fold($0) != NameMatch.fold(model.addressInput)}.prefix(5),id:\.self) { word in
                             let included=model.relatedSlot(word) != nil
@@ -196,15 +196,15 @@ struct FocusSheet: View {
                     }
                     ExtraTermFields(model:model,send:{})
                 }
-                Text("将发送给各来源的检索词").font(.headline)
+                Text(tr("将发送给各来源的检索词")).font(.headline)
                 ForEach(model.requests(for:plan),id:\.self) { item in
                     HStack(alignment:.top) {
-                        Text(item.label).frame(width:104,alignment:.leading).foregroundStyle(.secondary)
+                        Text(tr(item.label)).frame(width:104,alignment:.leading).foregroundStyle(.secondary)
                         Text(verbatim:item.query).textSelection(.enabled)
                     }
                 }
                 if !model.extras.enabled.isEmpty {
-                    Text("已启用的私人来源只收到关键词与关联词。").foregroundStyle(.secondary)
+                    Text(tr("已启用的私人来源只收到关键词与关联词。")).foregroundStyle(.secondary)
                 }
 
             }

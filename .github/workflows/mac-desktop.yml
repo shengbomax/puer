@@ -19,7 +19,7 @@ jobs:
     env:
       IMAGE: Puer-0.6.2-macOS-universal.dmg
       VERSION: '0.6.2'
-      SHA256: 8eccfd8faf67df0d7ba73aab9e7639f6ab830eab05f260fcaaa5a5de58dff9a2
+      SHA256: f3e715442a450ba744c0d552ac9e9ec9bf11344f4550f393faac11616c450bc2
       CPU: ${{ matrix.cpu }}
     steps:
       - name: 从公开发布页下载并核对通用安装包

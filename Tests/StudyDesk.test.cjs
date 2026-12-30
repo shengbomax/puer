@@ -52,11 +52,27 @@ test('Crossref survives save/reopen, rejected URLs cannot become observations an
 test('All workspace resources ship in the Mac and Windows resource sets',()=>{
   const root=path.join(__dirname,'..')
   const html=fs.readFileSync(path.join(root,'Resources','Research.html'),'utf8')
-  const project=fs.readFileSync(path.join(root,'雾灯查.xcodeproj','project.pbxproj'),'utf8')
+  const project=fs.readFileSync(path.join(root,'普尔查.xcodeproj','project.pbxproj'),'utf8')
   assert.match(html,/connect-src 'none'/)
   for(const [,filename] of html.matchAll(/(?:src|href)="(Research[^"]+)"/g)){
     assert.match(filename,/^Research\w*\.(?:js|css)$/)
     assert.ok(fs.existsSync(path.join(root,'Resources',filename)))
     assert.ok(project.includes('>'+filename+'<'))
+  }
+})
+
+test('普尔查导入提示仅使用现名，旧版项目正常预览且不覆盖当前项目',()=>{
+  const {handle}=setup()
+  const original=handle('json')
+  const fixture=fs.readFileSync(path.join(__dirname,'Fixtures','Upgrade04.json'),'utf8')
+  const old=JSON.parse(fixture)
+  const preview=handle('loadFile',{text:fixture})
+  assert.equal(preview.kind,'json')
+  assert.equal(preview.name,old.name)
+  assert.equal(preview.quotes,old.quotes.length)
+  assert.equal(preview.subscriptions,old.subscriptions.length)
+  for(const text of ['{}',JSON.stringify({...old,schema:0}),JSON.stringify({...old,format:'invalid'})]){
+    assert.throws(()=>handle('loadFile',{text}),{message:'请选择兼容的普尔查项目文件。'})
+    assert.equal(handle('json'),original)
   }
 })

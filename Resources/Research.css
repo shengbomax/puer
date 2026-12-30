@@ -178,3 +178,20 @@ header>button,header strong,.section {white-space:nowrap}
 #diagDetails summary{font-size:15px;font-weight:600}
 #connections[open]{animation:none}
 #connections .diagSection{flex:none}
+#langToggle {color:var(--gold);white-space:nowrap}
+html:lang(en) header {gap:6px;padding-inline:14px}
+html:lang(en) #tabs button {padding-inline:8px;font-size:13px}
+html:lang(en) .piNotice {font-size:13px}
+html:lang(en) .piNotice .check {font-size:13px}
+html:lang(en) .piEmpty dl {grid-template-columns:minmax(65px,105px) 1fr}
+@media(max-width:1170px) {
+  body:has(#langToggle) header .ver,body:has(#langToggle) header .section {display:none}
+  body:has(#langToggle) header .sep {display:none}
+}
+@media(max-width:1020px) {
+  html:lang(en) body:has(#langToggle) header .logo,html:lang(en) body:has(#langToggle) #connection {display:none}
+  html:lang(en) body:has(#langToggle) nav {flex:1}
+}
+
+html:lang(en) #privacyPolicy strong {margin-right:.3em}
+html:lang(en) header strong + .ver {margin-left:.5em}

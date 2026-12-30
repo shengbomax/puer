@@ -33,7 +33,10 @@ struct PublishedUpdate:Equatable {
               !release.draft,!release.prerelease,
               release.tag_name.range(of:#"\A(0|[1-9][0-9]{0,5})(\.(0|[1-9][0-9]{0,5})){1,2}\z"#,options:.regularExpression) != nil else {throw error}
         let tag=release.tag_name
-        let name="Wudengcha-\(tag)-macOS-arm64.dmg"
+        // The old filename is only valid for pre-universal releases. Never
+        // offer an Intel Mac a new single-architecture image.
+        let universal=AppRelease(version:tag,build:1).newer(than:AppRelease(version:"0.6.1",build:1))
+        let name=universal ? "Puer-\(tag)-macOS-universal.dmg" : "Wudengcha-\(tag)-macOS-arm64.dmg"
         let entries=release.assets.filter{$0.name==name}
         let path=page.absoluteString+"/download/"+tag+"/"+name
         guard entries.count==1,let file=entries.first,file.browser_download_url==path,
@@ -49,15 +52,16 @@ struct PublishedUpdate:Equatable {
     }
 
     private static func fetch(_ target:URL,size:Int?,progress:@escaping @Sendable (Double)->Void) async throws->Data {
+        guard !AccountBuild.local else {throw AIError("本机测试版不连接发布通道。")}
         let config=URLSessionConfiguration.ephemeral
         config.urlCredentialStorage=nil;config.httpCookieStorage=nil;config.urlCache=nil
         config.httpShouldSetCookies=false;config.requestCachePolicy = .reloadIgnoringLocalCacheData
-        config.timeoutIntervalForRequest=25;config.timeoutIntervalForResource=size==nil ? 30:240
+        config.timeoutIntervalForRequest=size==nil ? 25:60;config.timeoutIntervalForResource=size==nil ? 30:900
         let delegate:URLSessionTaskDelegate = size==nil ? NoRedirect():ReleaseRedirect()
         let session=URLSession(configuration:config,delegate:delegate,delegateQueue:nil)
         defer {session.invalidateAndCancel()}
         var request=URLRequest(url:target)
-        request.setValue("Wudengcha-Mac/"+AppRelease.current.version,forHTTPHeaderField:"User-Agent")
+        request.setValue(AppRelease.current.webAgent,forHTTPHeaderField:"User-Agent")
         request.setValue(size==nil ? "application/vnd.github+json":"application/octet-stream",forHTTPHeaderField:"Accept")
         let (bytes,response)=try await session.bytes(for:request)
         let limit=size ?? 512_000
@@ -125,14 +129,16 @@ final class StagedUpdate {
             throw AIError("无法打开已下载的磁盘映像。请从发布页下载，并选择本地应用。")
         }
         attached=true
-        let source=volume.appendingPathComponent("雾灯查.app")
+        // Old clients expect a bundle named 雾灯查 in their compatibility image.
+        let current=volume.appendingPathComponent("普尔查.app")
+        let source=files.fileExists(atPath:current.path) ? current : volume.appendingPathComponent("雾灯查.app")
         let next=try LocalUpgrade.inspect(source)
         let old=try LocalUpgrade.inspect(existing)
         guard next.release.version==release.version,release.isNewer(than:old.release) else {
             throw AIError("安装包中的版本与发布信息不符，或无需更新。")
         }
         try next.validate(against:old)
-        let copy=base.appendingPathComponent("雾灯查.app")
+        let copy=base.appendingPathComponent("普尔查.app")
         try files.copyItem(at:source,to:copy)
         let staged=try LocalUpgrade.inspect(copy)
         guard next.release==staged.release,next.signature==staged.signature,next.team==staged.team else {

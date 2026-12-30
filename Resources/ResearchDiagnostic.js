@@ -65,20 +65,12 @@ const ResearchDiagnostic=(()=>{
       '<div class="stack dialogBody"><section class="diagSection"><h3>本次连接</h3>'+
       '<p class="caption">只列本次公开检索的初始请求域名。网页预览、私人来源、AI 和未发出的请求均不计入。每组从本轮开始计时，耗时包含服务端响应时间。</p>'+
       '<div id="diagRows" aria-live="polite"></div></section>'+
-      '<section class="diagSection"><div class="between"><h3>检查我的出口</h3><button id="diagAsk">检查我的出口</button></div>'+
-      '<p class="caption">仅代表本次连接。代理分流时，不同来源可能使用不同出口。</p>'+
-      '<div id="diagConfirm" hidden><p>确认后将按现有网络设置向 api64.ipify.org 发出一次 HTTPS 请求。ipify 会看到出口 IP 和常规请求头，不会收到检索词或隐私自查内容。</p>'+
-      '<div class="actions"><button id="diagNo">取消</button><button class="primary" id="diagYes">确认检测</button></div></div>'+
-      '<div class="between"><span id="diagIP" role="status"></span><button id="diagReveal" hidden>显示地址</button></div></section>'+
-      '<details class="diagSection" id="diagDetails"><summary>运行详情</summary><p class="caption">仅统计雾灯查主进程，不含独立网页进程。CPU 以单核 100% 为基准，可超过 100%。收起即停止采样。</p>'+
+      '<p class="caption">查询本人的出口 IP 或电话号段，请返回首页打开「个人隐私查询」。</p>'+
+      '<details class="diagSection" id="diagDetails"><summary>运行详情</summary><p class="caption">仅统计普尔查主进程，不含独立网页进程。CPU 以单核 100% 为基准，可超过 100%。收起即停止采样。</p>'+
       '<p id="diagStats" role="status"></p></details></div>'
     const q=id=>box.querySelector('#diag'+id)
-    let timer,sampleID=0,epoch=0,readID=0,latest=null,reveal=false
-    const details=q('Details'),stats=q('Stats'),ask=q('Ask'),confirm=q('Confirm'),ip=q('IP'),toggle=q('Reveal')
-    function clearAddress(){
-      epoch++;latest=null;reveal=false;toggle.hidden=true;toggle.textContent='显示地址'
-      ip.textContent='';ask.disabled=false;confirm.hidden=true
-    }
+    const details=q('Details'),stats=q('Stats')
+    let sampleID=0,timer=null,readID=0
     function stop(){sampleID++;clearTimeout(timer);stats.textContent=''}
     const panel={
       async refresh(){
@@ -92,12 +84,11 @@ const ResearchDiagnostic=(()=>{
       },
       close(){
         if(active!==panel)return
-        active=null;clearAddress();stop()
+        active=null;stop()
         box.oncancel=null;box.onclose=null
         if(box.open)box.close()
         box.replaceChildren()
         window.removeEventListener('pagehide',close)
-        call('diagnosticClose').catch(()=>{})
       }
     }
     active=panel
@@ -120,30 +111,6 @@ const ResearchDiagnostic=(()=>{
         timer=setTimeout(sample,1200)
       }
       sample()
-    }
-    function paint(){
-      ip.textContent='IPv'+latest.version+'　'+(reveal?latest.address:latest.masked)+'　·　ipify　·　'+latest.date
-      toggle.hidden=false
-      toggle.textContent=reveal?'遮盖地址':'显示地址'
-      toggle.setAttribute('aria-pressed',String(reveal))
-    }
-    ask.onclick=()=>{clearAddress();ask.disabled=true;confirm.hidden=false;q('No').focus()}
-    q('No').onclick=()=>{clearAddress();ask.focus()}
-    toggle.onclick=()=>{if(latest){reveal=!reveal;paint()}}
-    q('Yes').onclick=async()=>{
-      if(confirm.hidden||active!==panel)return
-      confirm.hidden=true
-      ip.textContent='正在检测…'
-      const ticket=++epoch
-      try{
-        const address=await call('checkExit',{confirmed:true})
-        if(active!==panel||ticket!==epoch)return
-        const data=formatIP(address)
-        if(!data)throw Error()
-        latest={...data,date:new Date().toLocaleString('zh-CN',{hour12:false})}
-        paint()
-      }catch{if(active===panel&&ticket===epoch){clearAddress();ip.textContent='未能检测出口，请检查网络后重试。'}}
-      finally{if(active===panel&&ticket===epoch)ask.disabled=false}
     }
     box.showModal();panel.refresh()
   }

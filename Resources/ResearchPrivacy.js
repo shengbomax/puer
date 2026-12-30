@@ -203,11 +203,12 @@ const ResearchPrivacy=(()=>{
   }
 
   function countryList(codes){
-    const labels=new Intl.DisplayNames(['zh-Hans'],{type:'region'})
+    const locale=window.PuerLocale?.code==='en'?'en':'zh-Hans'
+    const labels=new Intl.DisplayNames([locale],{type:'region'})
     const first=['CN','HK','MO','TW','US','GB','CA','SG','JP','KR','AU']
     const rank=id=>first.includes(id)?first.indexOf(id):first.length
     return Object.keys(codes).filter(id=>/^[A-Z]{2}$/.test(id)&&/^\d{1,3}$/.test(codes[id]))
-      .map(id=>({id,label:labels.of(id)||id})).sort((a,b)=>rank(a.id)-rank(b.id)||a.label.localeCompare(b.label,'zh'))
+      .map(id=>({id,label:labels.of(id)||id})).sort((a,b)=>rank(a.id)-rank(b.id)||a.label.localeCompare(b.label,locale))
       .map(({id,label})=>`<option value="${id}">+${e(codes[id])}　${e(label)}</option>`).join('')
   }
   function tasks(priority){
@@ -258,7 +259,7 @@ const ResearchPrivacy=(()=>{
     const count=project.sources.length
     host.className='privacyDesk'
     host.innerHTML=`<div class="titlebar">
-      <div><h1>隐私自查 <span>GhostTrack</span></h1>
+      <div><h1>本机资料自查</h1>
       <p class="caption">在本机核对自己的信息出现在哪些资料里。</p></div>
       <div class="actions">
         <button id="privacyReveal" hidden aria-pressed="false">${icon('eye')}显示输入</button>
@@ -278,7 +279,7 @@ const ResearchPrivacy=(()=>{
           <button class="primary" id="accountPick" disabled>选择本人报告</button>
           <label>按核对状态筛选<select id="accountFilter" disabled>
             <option value="all">全部主页</option><option value="conflict">记录冲突</option>
-            <option>待核对</option><option>本人确认</option><option>已排除</option>
+            <option value="待核对">待核对</option><option value="本人确认">本人确认</option><option value="已排除">已排除</option>
           </select></label>
           <p class="caption">同一主页的记录会合并，冲突项排在最前。同名的不同主页独立保留。标记只代表你的判断。切换方式会清空本次内容。</p>
         </section>
@@ -474,8 +475,15 @@ const ResearchPrivacy=(()=>{
       }
     }
     revoke()
+    function updateRegions(){
+      const region=by('Country'),selected=region.value
+      region.innerHTML=countryList(codes)
+      region.value=selected
+    }
+    if(window.PuerLocale)document.addEventListener('puerLanguageChanged',updateRegions)
     window.addEventListener('pagehide',revoke)
     return ()=>{
+      if(window.PuerLocale)document.removeEventListener('puerLanguageChanged',updateRegions)
       window.removeEventListener('pagehide',revoke)
       revoke()
       host.remove()

@@ -63,14 +63,14 @@ final class PageReader: NSObject, ObservableObject, WKNavigationDelegate, WKUIDe
         config.websiteDataStore = .nonPersistent()
         config.preferences.javaScriptCanOpenWindowsAutomatically = false
         config.mediaTypesRequiringUserActionForPlayback = .all
-        config.applicationNameForUserAgent = "Wudengcha/0.5"
+        config.applicationNameForUserAgent = AppRelease.current.webAgent
         web = WKWebView(frame:.zero, configuration:config)
         super.init()
         web.navigationDelegate = self
         web.uiDelegate = self
         web.allowsBackForwardNavigationGestures = true
         web.allowsMagnification = true
-        web.setAccessibilityLabel("网页预览")
+        web.setAccessibilityLabel(tr("网页预览"))
     }
     func start() {
         guard !started else { return }
@@ -79,7 +79,7 @@ final class PageReader: NSObject, ObservableObject, WKNavigationDelegate, WKUIDe
     }
     private func load(_ destination: URL) {
         guard PreviewURL.permits(destination) else {
-            fail("仅预览公开的 HTTPS 网页。你仍可查看下方摘要。")
+            fail(tr("仅预览公开的 HTTPS 网页。你仍可查看下方摘要。"))
             return
         }
         busy = true
@@ -92,7 +92,7 @@ final class PageReader: NSObject, ObservableObject, WKNavigationDelegate, WKUIDe
     func stop() {
         web.stopLoading()
         busy = false
-        if !loaded { error = "已停止加载" }
+        if !loaded { error = tr("已停止加载") }
     }
     func previous() { if back { currentNavigation = web.goBack() } }
     func next() { if forward { currentNavigation = web.goForward() } }
@@ -114,7 +114,7 @@ final class PageReader: NSObject, ObservableObject, WKNavigationDelegate, WKUIDe
               !action.shouldPerformDownload, action.request.httpMethod == "GET" else {
             decisionHandler(.cancel)
             if action.targetFrame?.isMainFrame == true && !loaded {
-                fail("该链接需要跳转或提交表单，请在浏览器中核对。")
+                fail(tr("该链接需要跳转或提交表单，请在浏览器中核对。"))
             }
             return
         }
@@ -134,7 +134,7 @@ final class PageReader: NSObject, ObservableObject, WKNavigationDelegate, WKUIDe
               response.response.url.map(PreviewURL.permits) == true else {
             decisionHandler(.cancel)
             if response.isForMainFrame {
-                fail(code >= 400 ? "网站返回 HTTP \(code)，暂时无法预览。" : "此内容无法在预览中显示。")
+                fail(code >= 400 ? localized("网站返回 HTTP \(code)，暂时无法预览。","HTTP \(code). Preview is unavailable.") : "此内容无法在预览中显示。")
             }
             return
         }
@@ -160,20 +160,20 @@ final class PageReader: NSObject, ObservableObject, WKNavigationDelegate, WKUIDe
     }
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
         guard navigation === currentNavigation, (error as NSError).code != NSURLErrorCancelled else { return }
-        fail("连接失败，请重试或在浏览器中打开。")
+        fail(tr("连接失败，请重试或在浏览器中打开。"))
     }
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
         guard navigation === currentNavigation, (error as NSError).code != NSURLErrorCancelled else { return }
-        fail("页面加载中断。")
+        fail(tr("页面加载中断。"))
     }
-    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { fail("预览已中断，请重新载入。") }
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { fail(tr("预览已中断，请重新载入。")) }
     func webView(_ webView: WKWebView, didReceive challenge: URLAuthenticationChallenge,
                  completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
         if challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodServerTrust {
             completionHandler(.performDefaultHandling,nil)
         } else {
             completionHandler(.cancelAuthenticationChallenge,nil)
-            fail("此页面需要登录，请在浏览器中打开。")
+            fail(tr("此页面需要登录，请在浏览器中打开。"))
         }
     }
     func webView(_ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters,
@@ -199,6 +199,7 @@ struct WebSurface: NSViewRepresentable {
 }
 
 struct PreviewPane: View {
+    @ObservedObject private var interfaceLanguage=AppLanguage.current
     @ObservedObject var desk: Desk
     let hit: WebHit
     let showSummary: () -> Void
@@ -214,9 +215,9 @@ struct PreviewPane: View {
     var body: some View {
         VStack(spacing:0) {
             HStack(spacing:8) {
-                ToolbarIcon("chevron.left", "网页后退") { page.previous() }.disabled(!page.back)
-                ToolbarIcon("chevron.right", "网页前进") { page.next() }.disabled(!page.forward)
-                ToolbarIcon(page.busy ? "xmark" : "arrow.clockwise",page.busy ? "停止载入":"重新载入") {
+                ToolbarIcon("chevron.left", tr("网页后退")) { page.previous() }.disabled(!page.back)
+                ToolbarIcon("chevron.right", tr("网页前进")) { page.next() }.disabled(!page.forward)
+                ToolbarIcon(page.busy ? "xmark" : "arrow.clockwise",page.busy ? tr("停止载入"):tr("重新载入")) {
                     if page.busy { page.stop() } else { page.reload() }
                 }
                 HStack(spacing:5) {
@@ -225,21 +226,21 @@ struct PreviewPane: View {
                         .truncationMode(.middle).help(page.url.absoluteString).textSelection(.enabled)
                 }.frame(maxWidth:.infinity,alignment:.leading)
                 if !hit.evidence.isEmpty && !hit.indirect {
-                    Menu("原文核对") {
-                        Button("提取所选原文"){capture(page,hit,"selection")}
-                        Button("提取本页正文…"){capture(page,hit,"body")}
+                    Menu(tr("原文核对")) {
+                        Button(tr("提取所选原文")){capture(page,hit,"selection")}
+                        Button(tr("提取本页正文…")){capture(page,hit,"body")}
                     }.menuStyle(.borderlessButton).fixedSize().disabled(page.busy || !page.loaded)
                 }
-                Button("摘要",action:showSummary).buttonStyle(.link)
+                Button(tr("摘要"),action:showSummary).buttonStyle(.link)
                 Menu {
-                    Button("放大") {page.zoom += 0.1}.disabled(page.zoom > 1.49)
-                    Button("实际大小") {page.zoom = 1}
-                    Button("缩小") {page.zoom -= 0.1}.disabled(page.zoom < 0.71)
+                    Button(tr("放大")) {page.zoom += 0.1}.disabled(page.zoom > 1.49)
+                    Button(tr("实际大小")) {page.zoom = 1}
+                    Button(tr("缩小")) {page.zoom -= 0.1}.disabled(page.zoom < 0.71)
                     Divider()
-                    Button("复制当前网址") { copyURL(page.url.absoluteString) }
+                    Button(tr("复制当前网址")) { copyURL(page.url.absoluteString) }
                 } label: {Image(systemName:"ellipsis.circle")}.menuStyle(.borderlessButton)
-                    .menuIndicator(.hidden).fixedSize().help("页面缩放与复制")
-                ToolbarIcon("safari","在默认浏览器打开当前网页") { NSWorkspace.shared.open(page.url) }
+                    .menuIndicator(.hidden).fixedSize().help(tr("页面缩放与复制"))
+                ToolbarIcon("safari",tr("在默认浏览器打开当前网页")) { NSWorkspace.shared.open(page.url) }
                     .disabled(!PreviewURL.permits(page.url))
                 SaveResult(desk:desk, hit:hit)
             }.padding(.horizontal,14).frame(height:48)
@@ -251,7 +252,7 @@ struct PreviewPane: View {
                         .background(Color(nsColor:.textBackgroundColor))
                 } else if !page.loaded {
                     VStack(alignment:.leading,spacing:14) {
-                        Label("正在载入网页",systemImage:"globe").foregroundStyle(.secondary)
+                        Label(tr("正在载入网页"),systemImage:"globe").foregroundStyle(.secondary)
                         Text(verbatim:hit.heading).font(.title2.weight(.semibold)).lineLimit(3)
                         if !hit.snippet.isEmpty { Text(verbatim:hit.snippet).lineSpacing(4).lineLimit(5) }
                         ProgressView().progressViewStyle(.linear)

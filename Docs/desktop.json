@@ -1,0 +1,56 @@
+{
+  "version": "0.6.2",
+  "macBuild": 13,
+  "packages": {
+    "mac": {
+      "name": "Puer-0.6.2-macOS-universal.dmg",
+      "size": 104925315,
+      "sha256": "f3e715442a450ba744c0d552ac9e9ec9bf11344f4550f393faac11616c450bc2"
+    },
+    "windows": {
+      "name": "Puer-0.6.2-Windows-x64.exe",
+      "size": 131314148,
+      "sha256": "27858ae3ebf6d953a1eff5529db53518cc871ac6d2e8580094b9714bef2925bd"
+    },
+    "windows-arm64": {
+      "name": "Puer-0.6.2-Windows-arm64.exe",
+      "size": 125053043,
+      "sha256": "b2c4cb39e687e40dfd089d2f9872ad2d72897276a17945316de1ede902a19d52"
+    },
+    "windows-x86": {
+      "name": "Puer-0.6.2-Windows-x86.exe",
+      "size": 109474716,
+      "sha256": "67cff1edf0a06227f8564f4bdcea97c712df29cb5aeb793865ef14c512d2dd88"
+    },
+    "linux-x64-deb": {
+      "name": "Puer-0.6.2-Linux-x64.deb",
+      "size": 109406776,
+      "sha256": "a0465cbe50604e01ab3bda55177b2e71090ac28fa53753d157e01a54828a1b98"
+    },
+    "linux-x64-rpm": {
+      "name": "Puer-0.6.2-Linux-x64.rpm",
+      "size": 108599757,
+      "sha256": "34f76b6893e875b0e1f29abae5478dc92cdd0a82221f8ed5e1c5e74bb52751fe"
+    },
+    "linux-x64-tar": {
+      "name": "Puer-0.6.2-Linux-x64.tar.xz",
+      "size": 109195764,
+      "sha256": "c1c8ad2fee551c642a6ff72877b68ac07be78d8e46c340692eb17fd2d8a487db"
+    },
+    "linux-arm64-deb": {
+      "name": "Puer-0.6.2-Linux-arm64.deb",
+      "size": 104114944,
+      "sha256": "a11c89e7a7ff5095b5c1561ed0a5c0ef7ca6accf98784035701a4a2ec117c963"
+    },
+    "linux-arm64-rpm": {
+      "name": "Puer-0.6.2-Linux-arm64.rpm",
+      "size": 103314189,
+      "sha256": "d50aea057bb2cc6355eb9f8fcbeacbb265a16a2c389cc656cfca8033bca9fcb0"
+    },
+    "linux-arm64-tar": {
+      "name": "Puer-0.6.2-Linux-arm64.tar.xz",
+      "size": 103903948,
+      "sha256": "7a1f09d7d970a99a89599a4835fb9bff01a3a00837b866cffac1474ff1788e91"
+    }
+  }
+}
