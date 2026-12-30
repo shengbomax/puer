@@ -25,7 +25,7 @@ function requestFor(engine,word,query,repos) {
   return url
 }
 async function request(url,{method='GET',token='',body,signal,timeout=18000,limit=4000000,accept='application/json'}={}) {
-  const headers={'Accept':accept,'User-Agent':'Puer-'+(process.platform==='linux'?'Linux':'Windows')+'/0.6.2'}
+  const headers={'Accept':accept,'User-Agent':'Puer-'+(process.platform==='linux'?'Linux':'Windows')+'/0.6.3'}
   if(token)headers.Authorization='Bearer '+token
   if(body)headers['Content-Type']='application/json'
   const deadline=AbortSignal.timeout(timeout)
@@ -115,37 +115,10 @@ function parsePage(data,engine,word,templates,repos) {
     if(page.results.length&&!list.length)throw Error('无法识别文献')
     if(list.length<Math.min(page.results.length,10))list.partial=true
   } else {
-    if (/<!ENTITY/i.test(data)) throw Error('无法安全读取此页')
-    if (/anomaly-modal|challenge-form|百度安全验证|验证您的身份|请完成安全验证|请输入验证码|captcha-container/i.test(data))throw Error('搜索服务要求验证')
-    const $=require('cheerio').load(data,engine==='bing'?{xml:true}:{})
-    $('script,style,template,noscript').remove()
-    if (engine==='bing') {
-      if(!$('rss > channel').length||!$('rss > channel > item').length&&$('rss > channel > entry,rss > channel > result,rss > channel > items').length)throw Error('无法识别网页索引')
-      $('item').slice(0,20).each((_,e)=>add({title:$(e).find('title').text(),snippet:$(e).find('description').text(),url:$(e).find('link').text()}))
-    } else {
-      const selector={duck:'.result__a',baidu:'#content_left h3 a[href],[mu] h3 a[href],h3.t a[href]',so:'h3.res-title a[href],li.res-list h3 a[href]'}[engine]
-      const anchors=$(selector)
-      if(!anchors.length && !/未找到相关|没有找到|没找到|No results found|no-results/i.test(data)) throw Error('页面结构变化或需要验证')
-      anchors.slice(0,30).each((_,e)=>{
-        const a=$(e),block=a.closest('[mu],[data-landurl],.result,.c-container,.res-list')
-        if(a.is('[data-tuiguang]')||block.is('[data-tuiguang],.result--ad,.ad'))return
-        const candidates=[]
-        for (const el of [a,block])for(const attr of ['data-mdurl','mu','data-landurl','data-url','data-land-url'])candidates.push(el.attr(attr))
-        let href=a.attr('href')||''
-        if(href.startsWith('//'))href='https:'+href
-        if(engine==='duck') {
-          try {
-            const u=new URL(href,endpoints.duck)
-            if(['duckduckgo.com','html.duckduckgo.com'].includes(u.hostname))href=u.searchParams.get('uddg')||''
-          } catch {return}
-        }
-        candidates.push(href)
-        const url=candidates.find(value=>!!publicUrl(value))
-        const snippet=block.find('.result__snippet,.c-abstract,.res-desc,.res-rich,.c-span-last,[class*="abstract"]').first().text()
-        add({title:a.text(),snippet,url})
-      })
-    }
-    if((raw>0||engine==='bing'&&$('item').length>0)&&!list.length)throw Error('未能解析公开结果链接')
+    const {readIndex}=require('./public-markup.cjs')
+    const entries=readIndex(data,engine,endpoints.duck,publicUrl)
+    for(const entry of entries)add(entry)
+    if(raw>0&&!list.length)throw Error('未能解析公开结果链接')
     if(list.length<raw)list.partial=true
   }
   return list

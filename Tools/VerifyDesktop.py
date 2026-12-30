@@ -23,6 +23,12 @@ for f in ['Windows/package.json','Windows/package-lock.json','Windows/compat/pac
         require(package['packages']['node_modules/electron']['version'].split('.')[0] == ('43' if 'compat/' in f else '45'), f + ' runtime')
 require('class="ver">'+version+'<' in read('Resources/Research.html'), 'workspace version')
 require("const version='"+version+"'" in read('Accounts/Cloud/Account.js'), 'account window version')
+for path in ('Service/watch.cjs','Windows/network.cjs','Windows/research.cjs','Windows/updater.cjs'):
+    agents = [line for line in read(path).splitlines() if "'User-Agent':" in line and 'Puer-' in line]
+    require(agents and all('/'+version+"'" in line for line in agents), 'request version '+path)
+localized = [line for line in read('Localization/Account.pairs').splitlines() if line.startswith('云端账号　')]
+require(len(localized)==1 and all(part.endswith(version) for part in localized[0].split('|')) and
+        len(localized[0].split('|'))==2, 'account language versions')
 require('applicationNameForUserAgent = AppRelease.current.webAgent' in read('Sources/Preview.swift'), 'web preview identity')
 require(not re.search(r'(?:Puer|Wudengcha)(?:-Mac)?/\d', ''.join(f.read_text() for f in (root/'Sources').glob('*.swift'))), 'hardcoded Swift user agent')
 project = root / '普尔查.xcodeproj/project.pbxproj'
@@ -58,7 +64,8 @@ for name, targets in [('win-repack-check',[]),('mac-desktop',['mac']),('windows'
     title = body.splitlines()[0].removeprefix('name: ').strip()
     require(title.startswith('普尔查 '+version+' · ') and not re.search('雾灯查|归一查',body), f+' title')
     workflow_names[f] = title
-    require('contents: write' not in body and 'PUER_DRAFT_' not in body, f+' must be read-only')
+    require(set(re.findall(r'普尔查 (\d+[.]\d+[.]\d+) ·', body))=={version}, f+' release identity')
+    require(not re.search(r'(?m)^\s*contents:\s*write\b|PUER_DRAFT_|\bsecrets[.\[]', body), f+' must be read-only')
     require(not re.search('wudengcha-(?:driver|install)|wudengchainstall', body, re.I), f+' stale staging path')
     for key in targets:
         require(files[key]['sha256'] in body, f+' digest '+key)
@@ -177,6 +184,7 @@ def online(website, audit):
     if not website:return
     home='https://shengbomax.top/puer/'
     landing=get('https://puer.shengbomax.top/')
+    require(not re.search(r'(?<![0-9.])0[.]\d+[.]\d+\b',landing.replace(version,'')), 'stale product version')
     require(version in landing and all(home+s in landing for s in ('mac/','windows/','linux/')), 'product site')
     class Page(HTMLParser):
         def __init__(self):
@@ -191,6 +199,7 @@ def online(website, audit):
     for target in ('','mac','windows','linux'):
         raw=get(home+(target+'/' if target else ''))
         require('普尔查' in raw and version in raw and not re.search('不支持 Intel|雾灯查|归一查',raw), 'website version '+target)
+        require(not re.search(r'(?<![0-9.])0[.]\d+[.]\d+\b',raw.replace(version,'')), 'stale page version '+target)
         page=Page()
         page.feed(raw)
         expected={k for k in files if k.startswith(target)}
@@ -198,6 +207,10 @@ def online(website, audit):
             controls=[a[kind] for a in page.links if kind in a]
             require(len(controls)==len(expected) and set(controls)==expected,'website '+kind+' '+target)
         for a in page.links:
+            if 'data-backup' in a:
+                key=a['data-backup']
+                route=key if key in ('mac','windows') else 'desktop'
+                require(a.get('href')=='/puer/backup/'+route+'?v='+files[key]['sha256'][:12],key+' backup URL')
             k=a.get('data-package')
             if not k:continue
             v=files[k]
@@ -220,8 +233,18 @@ def online(website, audit):
                 require(scripts[0].endswith(hashlib.sha256(content.encode()).hexdigest()[:12]),'cached script '+path)
     for key,item in files.items():
         page_info=json.loads(get(home+'files/'+key+'.json?v='+item['sha256'][:12]))
+        if audit:
+            pinned=json.loads(get(home+'files/pins/'+item['sha256'][:12]+'.json'))
+            require(pinned==page_info,key+' pinned website manifest')
         require(all(page_info[k]==item[k] for k in ('name','sha256','size')),key+' website JSON')
-        require(sum(p['size'] for p in page_info['parts'])==item['size'],key+' website length')
+        offset = 0
+        unit = (20 if key=='mac' else 8)*1024*1024
+        for i,part in enumerate(page_info['parts']):
+            location = part.get('file')=='part-%02d.bin'%i if key=='mac' else part.get('start')==offset
+            require(location and part['size']==min(unit,item['size']-offset) and part['size']>0 and
+                    re.fullmatch('[0-9a-f]{64}',part['sha256']), key+' invalid website block')
+            offset += part['size']
+        require(offset==item['size'],key+' website length')
     print('PASS both sites, installation guides, ten checked controls, backups, displayed digests and scripts')
 
 parser=argparse.ArgumentParser(description=__doc__)

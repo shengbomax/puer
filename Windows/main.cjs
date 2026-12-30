@@ -428,6 +428,12 @@ async function smoke() {
   const run=code=>main.webContents.executeJavaScript(code,true)
   const assert=require('node:assert/strict')
   const checks=[]
+  const {cleanHTML,readIndex}=require('./public-markup.cjs')
+  assert.equal(cleanHTML('<nav>skip</nav><main><p>普尔查</p><p>Puer</p></main>'),'普尔查 Puer')
+  const sample='<rss><channel><item><title>Example</title><link>https://example.org/</link></item></channel></rss>'
+  assert.equal(readIndex(sample,'bing')[0].title,'Example')
+  assert.equal(readIndex('<a class="result__a" href="https://example.org/">Test</a>','duck','https://example.org/',publicUrl)[0].title,'Test')
+  checks.push('public-markup')
   async function waitFor(code,name) {
     for(let i=0;i<90;i++){
       if(await run(code)){checks.push(name);return}

@@ -30,7 +30,7 @@
 
 ## Windows 与 Linux 组件
 
-桌面壳与预览使用 [Electron](https://github.com/electron/electron)，由 [electron-builder](https://github.com/electron-userland/electron-builder) 构建桌面程序。Windows 使用 NSIS，Linux 生成 DEB、RPM 和 tar.xz。[Cheerio](https://github.com/cheeriojs/cheerio) 用于读取公开索引的 HTML 和 RSS，[docx](https://github.com/dolanmiu/docx) 用于导出 Word 文件。Windows 和 Linux 区号选择器采用 [flag-icons](https://github.com/lipis/flag-icons) 旗帜，名称由系统语言库提供。上述项目采用 MIT 许可。版本与依赖校验值见 [锁文件](../Windows/package-lock.json)。打包时将所用旗帜许可、Sherlock 和号码数据的声明一起保留。
+桌面壳与预览使用 [Electron](https://github.com/electron/electron)，由 [electron-builder](https://github.com/electron-userland/electron-builder) 构建桌面程序。Windows 使用 NSIS，Linux 生成 DEB、RPM 和 tar.xz。[htmlparser2](https://github.com/fb55/htmlparser2) 用于读取公开索引的 HTML 和 RSS，[docx](https://github.com/dolanmiu/docx) 用于导出 Word 文件。Windows 和 Linux 区号选择器采用 [flag-icons](https://github.com/lipis/flag-icons) 旗帜，名称由系统语言库提供。上述项目采用 MIT 许可。解析与节点选择还使用 [css-select](https://github.com/fb55/css-select) 和 [domutils](https://github.com/fb55/domutils)，均采用 BSD-2-Clause 许可。安装包保留解析组件的许可声明。版本与依赖校验值见 [锁文件](../Windows/package-lock.json)。打包时将所用旗帜许可、Sherlock 和号码数据的声明一起保留。
 
 ## 原文与研究项目
 

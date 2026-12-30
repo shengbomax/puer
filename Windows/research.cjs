@@ -47,24 +47,12 @@ function zipWord(parts){
   const {zipSync,strToU8}=require('fflate')
   return Buffer.from(zipSync(Object.fromEntries(Object.entries(parts).map(([name,s])=>[name,strToU8(s)]))))
 }
-function cleanHTML(raw){
-  if(/<!ENTITY|captcha-container|challenge-form|百度安全验证|安全验证中|<title[^>]*>[^<]*(?:Access denied|Sign in to|Just a moment|验证码|登录|验证)/i.test(raw))throw Error('verify')
-  const $=require('cheerio').load(raw)
-  if($('input[type=password],form[action*="/logout"],meta[name=user-login][content]:not([content=""])').length)throw Error('verify')
-  $('script,style,noscript,template,nav,footer,aside,iframe,form,textarea,button,input,select,svg,canvas,[hidden],[aria-hidden=true],[role=navigation],[role=banner],[role=dialog]').remove()
-  const article=$('article,main,[role=main]').first()
-  const body=article.length?article:$('body')
-  if(!body.length)throw Error('format')
-  body.find('p,li,tr,td,th,h1,h2,h3,h4,h5,h6,div,pre,blockquote,section,article,br').each((_,el)=>{$(el).before(' ');$(el).after(' ')})
-  const text=body.text().replace(/\s+/g,' ').trim()
-  if(!text||text.length>1500000)throw Error('format')
-  return text
-}
+const {cleanHTML}=require('./public-markup.cjs')
 async function probe(item,signal,send=fetch){
   const {endpoint,type,etag,modified}=item
   if(!core.isSafeLink(endpoint)||endpoint!==core.cleanLink(endpoint)||
     type==='github'&&!/^https:\/\/api\.github\.com\/repos\/[a-z0-9-]+\/[a-z0-9_.-]+\/releases\?per_page=100$/i.test(endpoint))return {status:'unsafe'}
-  const headers={'User-Agent':'Puer-'+(process.platform==='linux'?'Linux':'Windows')+'/0.6.2',Accept:type==='github'?'application/vnd.github+json':'text/html'}
+  const headers={'User-Agent':'Puer-'+(process.platform==='linux'?'Linux':'Windows')+'/0.6.3',Accept:type==='github'?'application/vnd.github+json':'text/html'}
   if(etag)headers['If-None-Match']=etag
   if(modified)headers['If-Modified-Since']=modified
   try{

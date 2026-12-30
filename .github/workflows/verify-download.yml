@@ -1,4 +1,4 @@
-name: 普尔查 0.6.2 · 官网下载与安装复测
+name: 普尔查 0.6.3 · 官网下载与安装复测
 on:
   workflow_call:
     inputs:
@@ -56,8 +56,8 @@ jobs:
         run: |
           set -eu
           [[ "$INPUT_SOURCE" == release || "$INPUT_SOURCE" == website ]]
-          [[ "$EXPECTED_WINDOWS" == "e0895c47e9b71df0861d17878fc902fc8ad947bf188fe2b7004d39f96daa1e2d" ]]
-          [[ "$EXPECTED_MAC" == "9e99dea6a9e8ed5890b27a9cc497a71879ebb1ec9771bdd40b20152c4c396d57" ]]
+          [[ "$EXPECTED_WINDOWS" == "725ee300b6e9d43e2f4968fd7b2b699267bdd672cde01d74ed57e80e49d823eb" ]]
+          [[ "$EXPECTED_MAC" == "8750a6635627c9218147897bd72d944749d94ddf453f0992ac89af3563d32b71" ]]
   verify:
     needs: check
     if: github.repository == 'shengbomax/wudengcha' && github.ref == 'refs/heads/main'
@@ -98,14 +98,14 @@ jobs:
         env:
           EXPECTED: ${{ inputs.windows_sha256 }}
         run: |
-          $file = Get-Item 'dist/Puer-0.6.2-Windows-x64.exe'
+          $file = Get-Item 'dist/Puer-0.6.3-Windows-x64.exe'
           if ((Get-FileHash $file.FullName -Algorithm SHA256).Hash -ne $env:EXPECTED) { throw 'Bad transfer input' }
           $marked = Get-Item -LiteralPath $file.FullName -Stream Zone.Identifier -ErrorAction SilentlyContinue
           Write-Output "Verified browser file for handoff. Internet zone metadata present: $([bool]$marked)"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: verified-installer-${{ matrix.browser }}
-          path: Windows/dist/Puer-0.6.2-Windows-x64.exe
+          path: Windows/dist/Puer-0.6.3-Windows-x64.exe
           if-no-files-found: error
           compression-level: 0
           retention-days: 1
@@ -190,7 +190,7 @@ jobs:
         env:
           EXPECTED: ${{ inputs.windows_sha256 }}
         run: |
-          $file = Get-Item 'dist/Puer-0.6.2-Windows-x64.exe'
+          $file = Get-Item 'dist/Puer-0.6.3-Windows-x64.exe'
           $hash = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash
           if ($hash -ne $env:EXPECTED) { throw 'Unexpected installation input' }
           Write-Output "PASS SHA256 after handoff $hash"

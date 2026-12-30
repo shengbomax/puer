@@ -246,7 +246,7 @@ private func sampleHits(_ request:SearchRequest) -> [WebHit] {
 }
 
 @MainActor func checkWudengcha() async {
-    precondition(AppRelease.current==AppRelease(version:"0.6.2",build:13) && Bundle.main.bundleIdentifier=="app.wudengcha.mac")
+    precondition(AppRelease.current==AppRelease(version:"0.6.3",build:14) && Bundle.main.bundleIdentifier=="app.wudengcha.mac")
     precondition(AppRelease.current.newer(than:.init(version:"0.4",build:4)))
     precondition(AppRelease.current.newer(than:.init(version:"0.5",build:6)))
     let reader = PageReader(URL(string:"https://example.org")!)

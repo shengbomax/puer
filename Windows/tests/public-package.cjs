@@ -11,7 +11,7 @@ const names=asar.listPackage(file).map(s=>s.replaceAll('\\','/').replace(/^\/+/,
 const forbidden=/(^|\/)(?:admin|cloud\/migrations|\.env|\.git|\.credentials)(\/|$)|\.(sql|sqlite|swift|key|pem|p12|pfx|db)$/i
 for(const entry of [...fs.readdirSync(root,{recursive:true}),...names])
   assert.ok(!forbidden.test(entry.replaceAll('\\','/')),'Unexpected private component')
-for(const part of ['account/Account.html','account/Account.js','service/public.json','service/cloud.cjs','main.cjs','membership.cjs','platform.cjs','updater.cjs'])
+for(const part of ['account/Account.html','account/Account.js','service/public.json','service/cloud.cjs','main.cjs','membership.cjs','platform.cjs','updater.cjs','public-markup.cjs','assets/markup-LICENSES.txt'])
   assert.ok(names.includes(part),'Missing desktop component')
 const cfg=JSON.parse(asar.extractFile(file,'service/public.json'))
 require('../../Service/cloud.cjs').gateway(cfg)

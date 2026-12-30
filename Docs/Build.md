@@ -1,4 +1,4 @@
-# 从源码构建普尔查 0.6.2
+# 从源码构建普尔查 0.6.3
 
 [返回下载入口](../README.md) · [验证范围](Validation.md) · [安装包清单](desktop.json)
 
@@ -42,15 +42,15 @@ node build-desktop.cjs x64
 从[官网](https://shengbomax.top/puer/)或[发布页](https://github.com/shengbomax/wudengcha/releases)取得安装包和同版校验文件。在下载目录运行适用于系统的命令。将输出的 64 位摘要逐字与同名文件的校验值核对，不一致时停止安装。
 
 ```sh
-shasum -a 256 Puer-0.6.2-macOS-universal.dmg
+shasum -a 256 Puer-0.6.3-macOS-universal.dmg
 ```
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\Puer-0.6.2-Windows-x64.exe
+Get-FileHash -Algorithm SHA256 -LiteralPath .\Puer-0.6.3-Windows-x64.exe
 ```
 
 ```sh
-sha256sum Puer-0.6.2-Linux-x64.deb
+sha256sum Puer-0.6.3-Linux-x64.deb
 ```
 
 ARM64、x86、RPM 或便携版请改用实际文件名。Mac 使用本机临时签名，未经 Apple 公证。Windows 安装包未做代码签名。不要关闭系统防护。哈希可以检查文件是否与清单一致。
@@ -58,6 +58,8 @@ ARM64、x86、RPM 或便携版请改用实际文件名。Mac 使用本机临时�
 ## 离线回归
 
 在仓库根目录运行 `python3 Tools/VerifyDesktop.py`。在 Windows 目录安装上述依赖后执行 `node --test ../Tests/Account/*.test.cjs ../Tests/*.test.cjs tests/*.test.cjs` 可检查更新选择、账号隔离和工作台。带安装、卸载和密钥环的集成测试只在一次性云端桌面里执行。
+
+使用 `node --test tests/markup.test.cjs` 单独回归网页解析。依赖检查需要联网，请对常规版与 x86 兼容版各自的锁文件执行 `npm audit --package-lock-only`，按实际公告和受影响的路径评估结果。
 
 ## 发布一致性
 

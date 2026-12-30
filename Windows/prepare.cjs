@@ -14,6 +14,11 @@ fs.mkdirSync(path.join(dest,'flags'),{recursive:true})
 const license=fs.readdirSync(flags).find(file=>/^licen[sc]e(\.(md|txt))?$/i.test(file))
 if(!license)throw Error('Missing flag-icons license')
 fs.copyFileSync(path.join(flags,license),path.join(dest,'flag-icons-LICENSE.txt'))
+const markupLicenses=['htmlparser2','css-select','domutils'].map(name=>{
+  const source=path.join(__dirname,'node_modules',name,'LICENSE')
+  return name+'\n'+fs.readFileSync(source,'utf8').trim()
+})
+fs.writeFileSync(path.join(dest,'markup-LICENSES.txt'),markupLicenses.join('\n\n')+'\n')
 for (const region of Object.keys(codes)) {
   const name=region.toLowerCase()+'.svg'
   const original=path.join(flags,'flags','4x3',name)
