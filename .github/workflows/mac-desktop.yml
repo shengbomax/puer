@@ -1,0 +1,60 @@
+name: Verify universal Mac disk image
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        type: string
+        description: Release ID for the checked Mac image
+        required: true
+permissions:
+  contents: read
+jobs:
+  desktop:
+    if: github.repository == 'shengbomax/wudengcha' && github.ref == 'refs/heads/main' && github.actor == 'shengbomax' && github.triggering_actor == 'shengbomax'
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15-intel, macos-15]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - name: Read only the pinned public-client disk image
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ inputs.release }}
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_ID" =~ ^[0-9]+$ ]]
+          file=Puer-0.6.2-macOS-universal.dmg
+          hash=8eccfd8faf67df0d7ba73aab9e7639f6ab830eab05f260fcaaa5a5de58dff9a2
+          item="$(gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" | jq -er --arg f "$file" --arg hash "sha256:$hash" 'select(.tag_name=="0.6.2") | .assets[] | select(.name==$f and .size==104923174 and .digest==$hash and .state=="uploaded") | .id')"
+          [[ "$item" =~ ^[0-9]+$ ]]
+          gh api -H 'Accept: application/octet-stream' "repos/$GITHUB_REPOSITORY/releases/assets/$item" > "$file"
+          echo "$hash  $file" | shasum -a 256 -c -
+      - name: Mount read-only and verify the helper, application and workspace
+        run: |
+          set -euo pipefail
+          file=Puer-0.6.2-macOS-universal.dmg
+          hdiutil verify -quiet "$file"
+          mount="$RUNNER_TEMP/volume"
+          mkdir "$mount"
+          hdiutil attach -quiet -readonly -nobrowse -noautoopen -mountpoint "$mount" "$file"
+          trap 'hdiutil detach -quiet "$mount"' EXIT
+          app="$mount/普尔查.app"
+          codesign --verify --all-architectures --strict --deep "$app"
+          [[ "$(plutil -extract CFBundleVersion raw -o - "$app/Contents/Info.plist")" == 13 ]]
+          [[ "$(plutil -extract CFBundleShortVersionString raw -o - "$app/Contents/Info.plist")" == 0.6.2 ]]
+          [[ -z "$(find "$app" \( -iname '*admin*' -o -name '*.sql' -o -name '*.sqlite*' -o -name '.env*' \) -print)" ]]
+          bin="$app/Contents/MacOS/雾灯查"
+          helper="$app/Contents/Helpers/puer-node"
+          for image in "$bin" "$helper"; do
+            lipo -archs "$image" | grep -q x86_64
+            lipo -archs "$image" | grep -q arm64
+          done
+          machine="$(uname -m)"
+          echo "Native CPU $machine"
+          "$helper" -e 'const db=new (require("node:sqlite").DatabaseSync)(":memory:"); if(db.prepare("SELECT 1 AS ok").get().ok!==1)process.exit(1);db.close();console.log("PASS built-in SQLite on",process.arch)'
+          "$bin" --verify-accounts --background-check > "$RUNNER_TEMP/accounts.log"
+          grep '^PASS' "$RUNNER_TEMP/accounts.log"
+          "$bin" --verify --background-check > "$RUNNER_TEMP/workspace.log"
+          grep '^PASS' "$RUNNER_TEMP/workspace.log"

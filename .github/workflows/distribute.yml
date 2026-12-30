@@ -1,120 +1,120 @@
-name: Stage verified desktop installer on an unpublished draft
+name: Stage checked desktop packages on a draft
 on:
   workflow_dispatch:
     inputs:
       draft:
-        description: Existing draft ID
         type: string
+        description: Existing draft number
+        required: true
+      batch:
+        type: choice
+        description: Accepted package group
+        options: [windows-x64, windows-arm64, windows-ia32, linux-x64, linux-arm64]
         required: true
       archive:
-        description: SHA-256 of the one-file build archive
         type: string
+        description: SHA-256 of hosted ZIP
         required: true
-      package:
-        description: SHA-256 of the installer tested on Windows
+      files:
         type: string
-        required: true
-      bytes:
-        description: Verified installer length
-        type: string
+        description: Names, sizes and SHA-256 values from the hosted acceptance checks
         required: true
 permissions: {}
-concurrency: distribute-puer-draft
+concurrency:
+  group: stage-${{ inputs.draft }}-${{ inputs.batch }}
+  cancel-in-progress: false
 jobs:
   transfer:
     if: github.repository == 'shengbomax/wudengcha' && github.ref == 'refs/heads/main' && github.actor == 'shengbomax' && github.triggering_actor == 'shengbomax'
-    runs-on: windows-2025
-    timeout-minutes: 12
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     permissions:
       contents: write
     env:
       DRAFT: ${{ inputs.draft }}
-      EXPECTED: ${{ inputs.package }}
-      LENGTH: ${{ inputs.bytes }}
+      GROUP: ${{ inputs.batch }}
+      FILES: ${{ inputs.files }}
     steps:
-      # Only this step receives the time-limited link. No source is checked
-      # out and no code is executed from the archive.
-      - name: Verify the archive and the single executable
+      - name: Verify the hosted archive and each accepted file without executing it
         shell: python
         env:
-          TEMPORARY_DOWNLOAD: ${{ secrets[format('PUER_TRANSFER_DRAFT_{0}',inputs.draft)] }}
+          TEMPORARY_DOWNLOAD: ${{ secrets[format('PUER_DRAFT_{0}_{1}',inputs.draft,inputs.batch == 'windows-x64' && 'WIN64' || inputs.batch == 'windows-arm64' && 'WINARM' || inputs.batch == 'windows-ia32' && 'WIN32' || inputs.batch == 'linux-x64' && 'LINUX64' || 'LINUXARM')] }}
           ARCHIVE_SHA: ${{ inputs.archive }}
         run: |
-          import hashlib, http.client, os, re, sys, urllib.parse, zipfile
+          import hashlib, http.client, json, os, re, shutil, sys, urllib.parse, zipfile
           from pathlib import Path
           def require(test):
-              if not test:
-                  raise ValueError()
+              if not test: raise ValueError()
+          def sha(path):
+              with path.open('rb') as f: return hashlib.file_digest(f,'sha256').hexdigest()
           stage='input validation'
           try:
-              require(re.fullmatch(r'[1-9][0-9]{1,14}',os.environ['DRAFT']))
-              for key in ['ARCHIVE_SHA','EXPECTED']:
-                  require(re.fullmatch('[0-9a-f]{64}',os.environ[key]))
-              length=int(os.environ['LENGTH'])
-              require(1000000<length<240000000)
+              require(re.fullmatch('[1-9][0-9]{1,14}',os.environ['DRAFT']))
+              require(re.fullmatch('[0-9a-f]{64}',os.environ['ARCHIVE_SHA']))
+              system,arch=os.environ['GROUP'].split('-')
+              require(system in ('windows','linux') and arch in (('x64','arm64','ia32') if system=='windows' else ('x64','arm64')))
+              cpu='x86' if arch=='ia32' else arch
+              exts=['exe'] if system=='windows' else ['deb','rpm','tar.xz']
+              names={f'Puer-0.6.2-{system.capitalize()}-{cpu}.{ext}' for ext in exts}
+              files=json.loads(os.environ['FILES'])
+              require(len(names)==len(files) and {x['name'] for x in files}==names)
+              for x in files:
+                  require(10000000<x['size']<240000000 and re.fullmatch('[0-9a-f]{64}',x['sha256']))
+              length=sum(x['size'] for x in files)
               uri=urllib.parse.urlsplit(os.environ.pop('TEMPORARY_DOWNLOAD'))
               require(uri.scheme=='https' and uri.query and not uri.fragment and uri.netloc==uri.hostname)
               require(uri.hostname.endswith(('.blob.core.windows.net','.actions.githubusercontent.com')))
               stage='artifact retrieval'
-              conn=http.client.HTTPSConnection(uri.hostname,timeout=85)
+              conn=http.client.HTTPSConnection(uri.hostname,timeout=125)
               conn.request('GET',uri.path+'?'+uri.query,headers={'Accept-Encoding':'identity'})
               r=conn.getresponse()
               require(r.status==200)
-              archive=Path(os.environ['RUNNER_TEMP'])/'one.zip'
+              archive=Path(os.environ['RUNNER_TEMP'])/'packages.zip'
               with archive.open('xb') as out:
                   while chunk:=r.read(1024*1024):
-                      require(out.tell()+len(chunk)<=length+1024*1024)
+                      require(out.tell()+len(chunk)<=length+65536)
                       out.write(chunk)
               conn.close()
               stage='archive integrity'
-              require(hashlib.sha256(archive.read_bytes()).hexdigest()==os.environ['ARCHIVE_SHA'])
+              require(sha(archive)==os.environ['ARCHIVE_SHA'])
               with zipfile.ZipFile(archive) as z:
-                  require(len(z.infolist())==1)
-                  item=z.infolist()[0]
-                  require(re.fullmatch(r'Wudengcha-[0-9]+\.[0-9]+\.[0-9]+-Windows-x64\.exe',item.filename))
-                  require(item.file_size==length)
-                  data=z.read(item)
-              stage='installer integrity'
-              require(data[:2]==b'MZ' and len(data)==length)
-              require(hashlib.sha256(data).hexdigest()==os.environ['EXPECTED'])
-              with Path(item.filename).open('xb') as output:
-                  output.write(data)
-              print('PASS archive and installed executable checksums')
+                  require(len(z.infolist())==len(files) and set(z.namelist())==names)
+                  for x in files:
+                      p=Path(x['name'])
+                      require(z.getinfo(p.name).file_size==x['size'])
+                      with z.open(p.name) as source, p.open('xb') as f: shutil.copyfileobj(source,f)
+                      require(p.stat().st_size==x['size'] and sha(p)==x['sha256'])
+                      with p.open('rb') as f: hdr=f.read(12)
+                      mark={'exe':b'MZ','deb':b'!<arch>\n','rpm':b'\xed\xab\xee\xdb','xz':b'\xfd7zXZ\0'}[p.suffix[1:]]
+                      require(hdr.startswith(mark))
+              print('PASS archive and accepted package checksums')
           except Exception:
               sys.exit('Transfer stopped at '+stage)
-      - name: Upload the same verified bytes under both supported filenames
-        shell: pwsh
+      - name: Add checked packages without replacing any attachment
+        shell: python
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $ErrorActionPreference = 'Stop'
-          if ($env:DRAFT -notmatch '^[1-9][0-9]{1,14}$') { throw 'Unexpected draft ID' }
-          $endpoint = "repos/$env:GITHUB_REPOSITORY/releases/$env:DRAFT"
-          function Get-CheckedDraft {
-            $state = gh api $endpoint | ConvertFrom-Json
-            if ($LASTEXITCODE -ne 0 -or !$state.draft -or $state.id -ne [long]$env:DRAFT -or
-                $state.target_commitish -ne 'main' -or $state.tag_name -notmatch '^\d+\.\d+\.\d+$' -or
-                $state.name -ne "普尔查 puer $($state.tag_name)") { throw 'Expected an unpublished desktop release' }
-            return $state
-          }
-          $item = Get-CheckedDraft
-          $tag = $item.tag_name
-          $source = "Wudengcha-$tag-Windows-x64.exe"
-          $publicName = "Puer-$tag-Windows-x64.exe"
-          Copy-Item -LiteralPath $source -Destination $publicName -ErrorAction Stop
-          foreach ($file in @($publicName, $source)) {
-            $item = Get-CheckedDraft
-            if ($item.tag_name -ne $tag) { throw 'Draft changed' }
-            if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne $env:EXPECTED -or
-                (Get-Item -LiteralPath $file).Length -ne [long]$env:LENGTH) { throw 'Wrong package' }
-            if ($item.assets.name -notcontains $file) {
-              gh release upload $tag $file --repo $env:GITHUB_REPOSITORY
-              if ($LASTEXITCODE -ne 0) { throw 'Draft attachment failed' }
-            }
-            $result = Get-CheckedDraft
-            $asset = @($result.assets | Where-Object name -eq $file)
-            if ($asset.Count -ne 1 -or $asset[0].state -ne 'uploaded' -or
-                $asset[0].digest -ne "sha256:$env:EXPECTED" -or
-                $asset[0].size -ne [long]$env:LENGTH) { throw 'Unexpected attachment' }
-            Write-Output 'PASS unpublished attachment and digest'
-          }
+          import hashlib, json, os, shutil, subprocess, sys
+          from pathlib import Path
+          repo=os.environ['GITHUB_REPOSITORY']
+          endpoint='repos/'+repo+'/releases/'+os.environ['DRAFT']
+          def draft():
+              r=json.loads(subprocess.check_output(['gh','api',endpoint]))
+              if not (r['draft'] and not r['prerelease'] and r['target_commitish']=='main' and r['tag_name']=='0.6.2'
+                    and r['name']=='普尔查 puer 0.6.2' and r['id']==int(os.environ['DRAFT'])): sys.exit('Draft changed')
+              return {a['name']:a for a in r['assets']}
+          files=json.loads(os.environ['FILES'])
+          if os.environ['GROUP']=='windows-x64':
+              alias='Wudengcha-0.6.2-Windows-x64.exe'
+              shutil.copyfile(files[0]['name'],alias)
+              files.append(dict(files[0],name=alias))
+          for x in files:
+              p=Path(x['name'])
+              with p.open('rb') as f: digest=hashlib.file_digest(f,'sha256').hexdigest()
+              if digest!=x['sha256'] or p.stat().st_size!=x['size']: sys.exit('Changed payload')
+              if p.name not in draft():
+                  subprocess.run(['gh','release','upload','0.6.2',p.name,'--repo',repo],check=True)
+              a=draft()[p.name]
+              if a['state']!='uploaded' or a['digest']!='sha256:'+digest or a['size']!=x['size']: sys.exit('Asset mismatch')
+              print('PASS unpublished attachment',p.name,a['size'])
