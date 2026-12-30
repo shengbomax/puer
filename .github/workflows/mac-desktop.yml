@@ -6,11 +6,14 @@ on:
         type: string
         description: Release ID for the checked Mac image
         required: true
-permissions:
-  contents: read
+permissions: {}
 jobs:
   desktop:
-    if: github.repository == 'shengbomax/wudengcha' && github.ref == 'refs/heads/main' && github.actor == 'shengbomax' && github.triggering_actor == 'shengbomax'
+    # GitHub restricts unpublished assets to push-capable readers. This job
+    # never checks out a repository. Only the pinned fetch step sees a token.
+    permissions:
+      contents: write
+    if: github.repository == 'shengbomax/wudengcha' && github.ref == 'refs/heads/main' && github.actor == 'shengbomax' && github.triggering_actor == 'shengbomax' && inputs.release == '503803256'
     strategy:
       fail-fast: false
       matrix:
