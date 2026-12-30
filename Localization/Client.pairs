@@ -31,7 +31,7 @@
 登录已过期。保存临时内容后，可点击「重新登录」。|Session ended. Save temporary work before signing in again.
 访客仅可检索公开关键词。登录后可查询本人的电话和 IP。|Guests can search public keywords. Sign in to check your own phone and IP.
 已登录　|Signed in as 
-　·　项目仅保存在这台电脑|   ·   Projects stay on this Mac
+　·　项目仅保存在这台电脑|   ·   Projects stay on this computer
 上次搜索  ⌘[|Previous search  ⌘[
 下次搜索  ⌘]|Next search  ⌘]
 搜索首页  ⇧⌘H|Home  ⇧⌘H
@@ -70,7 +70,7 @@ AI 辅助|AI assist
 关键词查询|Keyword search
 访客模式|Guest
 个人隐私查询|Privacy check
-查询我的 IP 和电话号段，生成个人隐私报告或在本机自查资料|Check your IP and phone prefix, create a privacy report or review your files on this Mac
+查询我的 IP 和电话号段，生成个人隐私报告或在本机自查资料|Check your IP and phone prefix, create a privacy report or review your files on this computer
 打开研究项目|Open projects
 回车直接预览，不将网址发送给搜索服务。|Press Return to preview directly. The URL stays out of search requests.
 只向已连接的私人来源发送关键词，不生成云端报告。|Only connected private sources receive keywords. No cloud report is generated.
@@ -188,7 +188,7 @@ AI 提炼|Refine with AI
 机构、学校或公司|Organization, school or company
 排除词，用顿号分隔|Exclusions, separated by commas
 清除细节|Clear details
-仅在本机对照公开标题和摘要，不外发这些栏位。查询本人号码或 IP 请用「个人隐私查询」。|These fields only filter public titles and snippets on this Mac. Use Privacy check for your phone or IP.
+仅在本机对照公开标题和摘要，不外发这些栏位。查询本人号码或 IP 请用「个人隐私查询」。|These fields only filter public titles and snippets on this computer. Use Privacy check for your phone or IP.
 关联词 2（选填）|Related term 2 (optional)
 关联词 3（选填）|Related term 3 (optional)
 清除|Clear
@@ -398,7 +398,7 @@ Monica 通讯录|Monica contacts
 英语 en|English (en)
 中文 zh|Chinese (zh)
 启用后将公开结果的标题和摘要发到此服务的 /analyze。服务不可用时停止发送给 AI。|Sends public titles and summaries to the service’s /analyze endpoint. If it fails, AI requests stop.
-只填写受信任服务的根地址。除本机回环地址外须使用 HTTPS。启用 Khoj 或 Monica 后，每次检索会向它们发送查询词，私人结果仅在本机显示。地址和令牌退出即清除。|Enter only the base URL of a trusted service. HTTPS is required outside loopback. Khoj and Monica receive your search terms when enabled. Private matches stay on this Mac. Addresses and tokens clear on quit.
+只填写受信任服务的根地址。除本机回环地址外须使用 HTTPS。启用 Khoj 或 Monica 后，每次检索会向它们发送查询词，私人结果仅在本机显示。地址和令牌退出即清除。|Enter only the base URL of a trusted service. HTTPS is required outside loopback. Khoj and Monica receive your search terms when enabled. Private matches stay on this computer. Addresses and tokens clear on quit.
 请检查启用项的地址、令牌或资料库。|Check enabled addresses, tokens and vaults.
 应用到本次运行|Apply for this session
 服务根地址|Service base URL
@@ -416,7 +416,7 @@ Monica 通讯录|Monica contacts
 目录|Directory
 筛选|Filter
 查看|View
-WhatsMyName 的归档数据采用 CC BY-SA 4.0 许可。已提取固定域名与类别，所有目录都只在本机使用。|Archived WhatsMyName data is licensed under CC BY-SA 4.0. Extracted domains, categories and all directories stay on this Mac.
+WhatsMyName 的归档数据采用 CC BY-SA 4.0 许可。已提取固定域名与类别，所有目录都只在本机使用。|Archived WhatsMyName data is licensed under CC BY-SA 4.0. Extracted domains, categories and all directories stay on this computer.
 查看许可|View licence
 在搜索结果中点「加入清单」，也可以拖入已有报告或书签。|Click Save in a result or drag in reports or bookmarks.
 返回搜索|Back to search
@@ -437,7 +437,7 @@ WhatsMyName 的归档数据采用 CC BY-SA 4.0 许可。已提取固定域名与
 重新提炼…|Refine again…
 按此方案搜索|Search with plan
 直接搜索|Search directly
-只向搜索来源发送原关键词，在本机按线索排序。|Send only the original keywords. Clue-based ranking stays on this Mac.
+只向搜索来源发送原关键词，在本机按线索排序。|Send only the original keywords. Clue-based ranking stays on this computer.
 发送给 AI 提炼|Refine with AI
 发送给|Send to
 更换连接…|Switch…
@@ -650,7 +650,7 @@ Google 在右侧打开官方结果页。只会按上表发送，辅助说明仅�
 本次连接有效，退出即清除|Expires on quit
 已连接，留空使用本次密钥|Connected. Leave blank to use the current key
 请用百炼控制台的工作空间 ID 替换 {WorkspaceId}，并核对地域。|Replace {WorkspaceId} with the workspace ID in Model Studio and check the region.
-仅支持 HTTPS 的 Chat Completions 兼容服务。地址会保存在本机，切勿在网址里放密钥。API 额度与客户端会员可能分开计费。|Only HTTPS Chat Completions services are supported. The URL stays on this Mac. Keep keys out of URLs. API charges may be separate from subscriptions.
+仅支持 HTTPS 的 Chat Completions 兼容服务。地址会保存在本机，切勿在网址里放密钥。API 额度与客户端会员可能分开计费。|Only HTTPS Chat Completions services are supported. The URL stays on this computer. Keep keys out of URLs. API charges may be separate from subscriptions.
 请填写不含账号、参数或片段的 HTTPS 服务地址。|Enter an HTTPS URL without credentials, parameters or fragments.
 macOS 快捷指令名称|macOS shortcut name
 选用你创建并信任的快捷指令。让它接收文本，将内容交给已登录的云端 AI，并在最后一步返回纯文本。运行前请确认它不会执行其他操作。|Choose a trusted shortcut that receives text, sends it to your cloud AI and returns plain text. Check its other actions before use.
@@ -714,7 +714,7 @@ Sherlock 离线测试通过 · 已打开合并示例|Offline Sherlock tests pass
 请输入以 https:// 或 http:// 开头的主页网址。|Enter a profile URL beginning with https:// or http://.
 查看来源与明细 · |Details & sources · 
 复制链接|Copy link
-本机收件箱可填入验证码。登录后会在这台 Mac 上保持登录。按 ⌘U 管理订阅、生成恢复码或退出。访客仅能检索公开关键词。测试版不接收在线升级。|Use the local inbox for codes. You stay signed in on this Mac. Press ⌘U for subscriptions, recovery codes and sign-out. Guests can only search public keywords. Online updates are off.
+本机收件箱可填入验证码。登录后会在这台 Mac 上保持登录。按 ⌘U 管理订阅、生成恢复码或退出。访客仅能检索公开关键词。测试版不接收在线升级。|Use the local inbox for codes. You stay signed in on this computer. Press ⌘U for subscriptions, recovery codes and sign-out. Guests can only search public keywords. Online updates are off.
 登录后仅可查本人信息。确认同意后，负责人可按账号查看时间、类型、脱敏号码或 IP 和状态。清空页面不删除备案，注销账号会一并删除。|Sign in and check only your own information. With your consent, the owner can review lookup times, types, masked numbers or IPs, and status by account. Clearing the page keeps the log. Deleting your account removes it.
 全部记录|All items
 检测到|Found
@@ -833,10 +833,10 @@ CSV、JSON、NDJSON 与平台目录|CSV, JSON, NDJSON and platform directory
 没有可以应用的线索。请补充方向或使用关键词搜索。|Add context or search by keyword.
 AI 没有返回可用的检索词。可重试，或直接用本机筛选。|AI returned no usable terms. Try again or filter locally.
 普尔查 · 访客|Puer · Guest
-验证邮箱后，可在 Mac 和 Windows 登录同一账号。按 ⌘U 管理设备或退出。项目保存在本机。访客仅可检索公开关键词。可从应用菜单检查更新。|Verify your email to sign in on Mac and Windows. Press ⌘U to manage devices or sign out. Projects stay local. Guests can search public keywords only. Check for updates from the app menu.
+验证邮箱后，可在 Mac、Windows 和 Linux 登录同一账号。按 ⌘U 管理设备或退出。项目保存在本机。访客仅可检索公开关键词。可从应用菜单检查更新。|Verify your email to sign in on Mac, Windows and Linux. Press ⌘U to manage devices or sign out. Projects stay local. Guests can search public keywords only. Check for updates from the app menu.
 云端账号服务暂不可用，请重试或使用访客检索。|Account service unavailable. Try again or search as a guest.
 要将旧版项目复制到当前账号吗？|Copy earlier projects to this account?
-请确认这台 Mac 上的旧版项目属于你。原件保留，副本仅存于本机，不会上传。跳过后可以在首次保存项目前重新登录再选。|Continue only if the projects on this Mac are yours. The original stays in place and the copy stays on this Mac. If you skip, sign in again before saving a project to reconsider.
+请确认这台 Mac 上的旧版项目属于你。原件保留，副本仅存于本机，不会上传。跳过后可以在首次保存项目前重新登录再选。|Continue only if the projects on this computer are yours. The original stays in place and the copy stays on this computer. If you skip, sign in again before saving a project to reconsider.
 暂不复制|Skip for now
 仅在本机复制|Copy locally
 未能复制旧版项目。旧版项目仍在原处。|Copy failed. The original projects are still in place.

@@ -56,9 +56,9 @@
 已保存的项目留在此账号的独立目录中。临时检索、未保存的清单和 AI 连接会关闭。|Saved projects stay in this account’s folder. Temporary searches, unsaved lists and AI connections will close.
 登录凭据|Sign-in details
 本机测试账号|Local test account
-本机模拟验证。重新打开应用会保持登录。共用 Mac 时请主动退出登录。|Verification is simulated. Reopening Puer keeps you signed in. Sign out before sharing this Mac.
+本机模拟验证。重新打开应用会保持登录。共用 Mac 时请主动退出登录。|Verification is simulated. Reopening Puer keeps you signed in. Sign out before sharing this computer.
 查询备案|Lookup log
-经你确认后，负责人可在本机按账号查看电话和 IP 查询时间、类型、脱敏值及完成状态。备案不含完整号码、完整 IP 和报告，注销账号时一并移除。|With your consent, the owner can review the time, type, masked value and status of your phone and IP checks on this Mac. Full numbers, IPs and reports are excluded. Deleting your account also removes these records.
+经你确认后，负责人可在本机按账号查看电话和 IP 查询时间、类型、脱敏值及完成状态。备案不含完整号码、完整 IP 和报告，注销账号时一并移除。|With your consent, the owner can review the time, type, masked value and status of your phone and IP checks on this computer. Full numbers, IPs and reports are excluded. Deleting your account also removes these records.
 登录密码|Password
 更改后，其他设备会退出，旧恢复码也会失效。|Changing it signs out other devices and invalidates your recovery code.
 修改密码|Change password
@@ -114,7 +114,7 @@ Linux · 当前设备|Linux · This device
 添加仓库订阅|Subscribe to a repository
 选择正式版本来源|Select a release source
 演示仓库 · 完全离线|Demo repository · Offline
-账号服务记录账号标识、仓库名、检查时间、版本标识和提醒。首次检查成功时，本机会另存公开说明片段供复核。项目正文、摘录和 AI 密钥留在工作台。|The account service stores account and release IDs, repository name, check times and alerts. After the first successful check, this Mac keeps excerpts of public notes for review. Project content and AI keys stay in the workspace.
+账号服务记录账号标识、仓库名、检查时间、版本标识和提醒。首次检查成功时，本机会另存公开说明片段供复核。项目正文、摘录和 AI 密钥留在工作台。|The account service stores account and release IDs, repository name, check times and alerts. After the first successful check, this computer keeps excerpts of public notes for review. Project content and AI keys stay in the workspace.
 同意记录当前状态，并在本机服务运行时每天检查一次。|Save a baseline and check daily while Puer is running.
 确认订阅|Subscribe
 使用虚构的发布记录，先建立基线，再模拟发布新版本和修改旧版说明。|The offline demo creates a baseline, then simulates a release and an edit to an earlier version.
@@ -154,7 +154,7 @@ GitHub　最新版本 {{1}}　上次检查 {{2}}|GitHub   ·   Latest {{1}}   ·
 在本机核对原文|Review original text
 第一次打开会新建一个演示项目，里面有 v1.0 的原摘录和示例结论。可以在「订阅」查看差异，去「结论」核对影响。|The first review creates a demo project with a v1.0 excerpt and sample claim. See differences under Subscriptions and review their impact under Claims.
 获取公开版本说明，在已关联的本机项目里比对原文。首次复核会优先关联当前已保存项目里的同一仓库，否则新建复核项目。|Compare public release notes in a linked project. Puer links the same repository in your saved project when possible, or creates a review project.
-只更新本机项目，不会上传摘录或结论。切换项目时会保留已保存的内容。|Only local projects are updated. Excerpts and claims stay on this Mac. Saved changes are kept when you switch projects.
+只更新本机项目，不会上传摘录或结论。切换项目时会保留已保存的内容。|Only local projects are updated. Excerpts and claims stay on this computer. Saved changes are kept when you switch projects.
 打开复核项目|Open project
 操作未完成，请重试。|This operation did not finish. Try again.
 本机账号服务连接失败。请重试，也可以仅在本机使用。|The local account service is unavailable. Retry or continue as a guest.
@@ -184,7 +184,7 @@ GitHub　最新版本 {{1}}　上次检查 {{2}}|GitHub   ·   Latest {{1}}   ·
 这个密码太容易猜到，请换一句更长的话。|This password is too easy to guess. Try a longer passphrase.
 操作过于频繁，请稍后再试。|Too many attempts. Try again later.
 正在验证其他登录，请稍后再试。|Another sign-in is being verified. Try again soon.
-这个邮箱已在本机注册，请直接登录。|This email is already registered on this Mac. Sign in instead.
+这个邮箱已在本机注册，请直接登录。|This email is already registered on this computer. Sign in instead.
 验证码未送达，请重试。|The code could not be delivered. Try again.
 邮箱或恢复码不正确，或恢复码已使用。|Invalid email or recovery code, or the code was already used.
 这台设备已经退出或不可用。|That device is already signed out or unavailable.

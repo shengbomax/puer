@@ -16,7 +16,7 @@ AI 辅助 · {{1}}|AI assisted · {{1}}
 清空并撤回同意|Clear and withdraw consent
 免责声明|Privacy notice
 我的查询功能基于GitHub开源项目，仅用于查询个人隐私数据，请勿用于非法用途|This feature uses open-source projects on GitHub. Only check your own information and use it lawfully.
-本机负责人可按账号查看查询时间、类型、脱敏号码或 IP 及完成状态。备案不含完整号码、完整 IP 或报告。清空本页不会删除备案，注销账号会一并移除。|The owner of this Mac can see your account, lookup time, type, masked phone or IP and status. Full numbers, IPs and reports are excluded. Records remain when you clear this page and are removed when you delete your account.
+本机负责人可按账号查看查询时间、类型、脱敏号码或 IP 及完成状态。备案不含完整号码、完整 IP 或报告。清空本页不会删除备案，注销账号会一并移除。|The owner of this computer can see your account, lookup time, type, masked phone or IP and status. Full numbers, IPs and reports are excluded. Records remain when you clear this page and are removed when you delete your account.
 我仅查询本人的信息，并同意上述本机脱敏备案。|I am checking only my own information and agree to the masked local log described above.
 我的查询|My details
 查询我的号码和出口|Check my number and public IP
@@ -49,7 +49,7 @@ AI 隐私报告|AI privacy report
 离线核对号码类型、参考地区、初始运营商和时区。|Check number type, approximate region, original carrier and time zone offline.
 隐私报告|Privacy report
 两项查询完成后，可预览脱敏摘要，再决定是否使用 AI。|Once both checks finish, review a masked summary and decide whether to use AI.
-离开页面后将清空临时结果，保留本机脱敏备案。|Temporary results clear when you leave. Your masked lookup records remain on this Mac.
+离开页面后将清空临时结果，保留本机脱敏备案。|Temporary results clear when you leave. Your masked lookup records remain on this computer.
 AI 分析与建议|AI analysis and recommendations
 根据脱敏摘要生成，请对照上方结果核实。|Generated from a masked summary. Verify against the results above.
 个人复查清单|Your checklist
@@ -255,7 +255,7 @@ AI 报告已生成，请核对后再导出。|AI report ready. Review before exp
 如 Swift 仓库迁移核对|E.g. Swift repository migration
 研究目标|Research goal
 这次要核实哪几个问题？|What do you want to verify?
-{{1}}保存后，同一项目内的检索、摘录和决定会自动写入本机。可随时从项目库新建临时研究。|{{1}}After saving, searches, excerpts and decisions in this project are stored on this Mac. Start temporary research from the library at any time.
+{{1}}保存后，同一项目内的检索、摘录和决定会自动写入本机。可随时从项目库新建临时研究。|{{1}}After saving, searches, excerpts and decisions in this project are stored on this computer. Start temporary research from the library at any time.
 保存项目|Save project
 请先检索并保存至少一份资料。|Search and save at least one source.
 证据关系|Evidence type
@@ -313,7 +313,7 @@ AI 报告已生成，请核对后再导出。|AI report ready. Review before exp
 历史报告 ·|Past report ·
 可采用报告|Confirmed report
 资料清单|Source list
-导入的历史快照，未在本机复核。|Imported snapshot. Unverified on this Mac.
+导入的历史快照，未在本机复核。|Imported snapshot. Unverified on this computer.
 来源与原文|Sources and excerpts
 目前没有符合条件的结论。可以先导出资料清单，核对后再生成正文。|No confirmed claims yet. Export a source list now and create a report after review.
 另附未决问题，与正式正文分开|Include open questions in a separate appendix
@@ -345,7 +345,7 @@ AI 报告已生成，请核对后再导出。|AI report ready. Review before exp
 确认导入|Confirm import
 预览交换项目|Preview shared project
 {{1}} 份资料　·　{{2}} 个摘录　·　{{3}} 份历史报告|{{1}} sources   ·   {{2}} excerpts   ·   {{3}} past reports
-作为临时项目打开，原文件保持不变。已有的 {{1}} 项订阅不会联网，原结论需在本机重新确认。|Opens a temporary project, leaving the original file unchanged. The {{1}} existing subscriptions stay offline. Reconfirm claims on this Mac.
+作为临时项目打开，原文件保持不变。已有的 {{1}} 项订阅不会联网，原结论需在本机重新确认。|Opens a temporary project, leaving the original file unchanged. The {{1}} existing subscriptions stay offline. Reconfirm claims on this computer.
 确认打开|Confirm and open
 {{1}}　·　{{2}} 份资料  {{3}}|{{1}}   ·   {{2}} sources   {{3}}
 综合|General
@@ -355,7 +355,7 @@ AI 报告已生成，请核对后再导出。|AI report ready. Review before exp
 历史报告|Past reports
 {{1}} 条结论 · {{2}} 个引用 · {{3}}{{4}}|{{1}} claims · {{2}} references · {{3}} {{4}}
 导出 Word 时保留项目内的版本快照。后续修改不会改写旧报告。|Exporting Word saves a snapshot in this project. Future edits leave earlier reports intact.
-项目已保存到本机。|Project saved on this Mac.
+项目已保存到本机。|Project saved on this computer.
 归档这个项目？|Archive this project?
 可从已归档列表恢复。归档期间不检查订阅，恢复后继续原有计划。|Restore it from Archives. Subscription checks pause while archived and resume on the original schedule.
 这些项目已复用其中的资料，副本将保留。|Projects that reused these sources keep their copies.
@@ -471,7 +471,7 @@ UTF-8 TXT / CSV · 最多 1 MB|UTF-8 TXT / CSV · Up to 1 MB
 只核对本人信息。|Check your own information only.
 请仅使用你有权处理的资料。禁止查询他人隐私、跟踪定位、骚扰、冒用身份或用于其他违法活动。请勿填入密码、验证码或密钥。|Only use material you are authorized to process. Do not investigate others’ private data, track, harass, impersonate or use this feature unlawfully. Never enter passwords, verification codes or keys.
 自查只在本机进行。|Checks run locally.
-所选文件仅在本机按行只读核对。本次输入和结果不会发给搜索引擎或 AI，也不会写入项目或报告。取消勾选、切换板块或关闭工作台会清空本次输入和结果，原有项目和剪贴板保持不变。|Files are read line by line on this Mac. Inputs and results stay out of search engines, AI, projects and reports. Withdrawing consent, switching sections or closing the workspace clears them. Existing projects and clipboard contents are unchanged.
+所选文件仅在本机按行只读核对。本次输入和结果不会发给搜索引擎或 AI，也不会写入项目或报告。取消勾选、切换板块或关闭工作台会清空本次输入和结果，原有项目和剪贴板保持不变。|Files are read line by line on this computer. Inputs and results stay out of search engines, AI, projects and reports. Withdrawing consent, switching sections or closing the workspace clears them. Existing projects and clipboard contents are unchanged.
 结果需人工核对。|Verify matches manually.
 仅比对所选资料中的完整文字和号码，不查询泄露库或实时位置。匹配不能证明身份或泄露，未匹配也不能证明安全。|Only complete text and numbers in the selected materials are compared. No breach databases or live locations are queried. Matches cannot establish identity or exposure. No matches cannot guarantee privacy.
 我已阅读并同意隐私保护协议，确认只核对本人信息且有权使用所选资料。|I accept the privacy agreement, will check only my own information and have permission to use the selected material.
@@ -725,7 +725,7 @@ GitHub 发布记录|GitHub releases
 恢复|Resume
 取消订阅|Unsubscribe
 副本的订阅会暂停。|Subscriptions in the copy will be paused.
-保存后，同一项目内的检索、摘录和决定会自动写入本机。可随时从项目库新建临时研究。|Once saved, searches, excerpts and decisions in this project are saved on this Mac. Start new temporary research in the library at any time.
+保存后，同一项目内的检索、摘录和决定会自动写入本机。可随时从项目库新建临时研究。|Once saved, searches, excerpts and decisions in this project are saved on this computer. Start new temporary research in the library at any time.
 起点类型|From type
 起点|From
 终点类型|To type

@@ -43,8 +43,8 @@ jobs:
         run: |
           set -eu
           [[ "$INPUT_SOURCE" == release || "$INPUT_SOURCE" == website ]]
-          [[ "$EXPECTED_WINDOWS" == "27858ae3ebf6d953a1eff5529db53518cc871ac6d2e8580094b9714bef2925bd" ]]
-          [[ "$EXPECTED_MAC" == "f3e715442a450ba744c0d552ac9e9ec9bf11344f4550f393faac11616c450bc2" ]]
+          [[ "$EXPECTED_WINDOWS" == "e0895c47e9b71df0861d17878fc902fc8ad947bf188fe2b7004d39f96daa1e2d" ]]
+          [[ "$EXPECTED_MAC" == "9e99dea6a9e8ed5890b27a9cc497a71879ebb1ec9771bdd40b20152c4c396d57" ]]
   verify:
     needs: check
     if: github.repository == 'shengbomax/wudengcha' && github.ref == 'refs/heads/main'

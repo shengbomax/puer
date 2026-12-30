@@ -19,5 +19,5 @@ jobs:
     uses: ./.github/workflows/verify-download.yml
     with:
       source: ${{ inputs.source }}
-      windows_sha256: '27858ae3ebf6d953a1eff5529db53518cc871ac6d2e8580094b9714bef2925bd'
-      mac_sha256: 'f3e715442a450ba744c0d552ac9e9ec9bf11344f4550f393faac11616c450bc2'
+      windows_sha256: 'e0895c47e9b71df0861d17878fc902fc8ad947bf188fe2b7004d39f96daa1e2d'
+      mac_sha256: '9e99dea6a9e8ed5890b27a9cc497a71879ebb1ec9771bdd40b20152c4c396d57'

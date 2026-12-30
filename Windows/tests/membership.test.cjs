@@ -127,3 +127,16 @@ test('Linux never persists a ticket using the basic_text backend',ctx=>{
   assert.throws(()=>store.read());assert.throws(()=>store.save(token))
   assert.equal(fs.readFileSync(path.join(dir,'desktop.bin'),'utf8'),'pre-existing sealed session')
 })
+
+test('Shared desktop translations match the active computer and the IP disclosure',()=>{
+  const read=rel=>require('node:fs').readFileSync(require('node:path').resolve(__dirname,'../..',rel),'utf8')
+  for (const name of ['Client','Account','Study','Windows']){
+    const strings=read('Localization/'+name+'.pairs')
+    assert.doesNotMatch(strings,/this Mac\b|on Mac and Windows|Optional analysis uses ipwho|另行确认后由 ipwho/)
+  }
+  for (const file of ['Accounts/Cloud/Account.js','Sources/Guide.swift','Localization/Client.pairs'])
+    assert.match(read(file),/Mac、Windows 和 Linux/)
+  assert.match(read('Localization/Study.pairs'),/Project saved on this computer/)
+  assert.match(read('Windows/index.html'),/自动发给 ipwho[.]is/)
+  assert.match(read('Localization/Windows.pairs'),/automatically sends this address/)
+})
