@@ -58,3 +58,12 @@ ARM64、x86、RPM 或便携版请改用实际文件名。Mac 使用本机临时�
 ## 离线回归
 
 在仓库根目录运行 `python3 Tools/VerifyDesktop.py`。在 Windows 目录安装上述依赖后执行 `node --test ../Tests/Account/*.test.cjs ../Tests/*.test.cjs tests/*.test.cjs` 可检查更新选择、账号隔离和工作台。带安装、卸载和密钥环的集成测试只在一次性云端桌面里执行。
+
+## 发布一致性
+
+以 [桌面安装包清单](desktop.json) 为准。Mac 主程序的文件名由应用元数据读取，保留旧客户端依赖的内部标识与更新别名。公开展示名称、安装教程、版本和普通下载统一使用普尔查。
+
+- 发布前运行 `python3 Tools/VerifyDesktop.py`，离线核对版本、工程成员、当前文档、工作流和 10 份安装包的目标架构。
+- 发布到 GitHub 后运行 `python3 Tools/VerifyDesktop.py --published`，检查默认分支、About、Latest、校验文件和旧版升级兼容包。
+- 两个官网入口更新后运行 `python3 Tools/VerifyDesktop.py --website`，比对官网页面、教程、脚本版本、下载链接和分段清单。此检查只读取网页和元数据。
+- 在 GitHub Actions 中选择 [下载入口验证](../.github/workflows/windows.yml) 的 `website` 模式。云端浏览器会从公开页面下载真实文件，核对全部安装包，并在独立的 Windows 桌面安装 x64 版。其他 Windows 架构和 Linux 版可分别运行 [Windows 各架构](../.github/workflows/distribute.yml) 的 `release` 模式和 [Linux 桌面验证](../.github/workflows/linux.yml)。[Mac 验证](../.github/workflows/mac-desktop.yml) 在两种处理器上分别运行。

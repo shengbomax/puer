@@ -1,9 +1,9 @@
-name: 普尔查 0.6.2 · Windows 与 Mac 下载入口
+name: 普尔查 0.6.2 · Mac、Windows 与 Linux 下载入口
 on:
   workflow_dispatch:
     inputs:
       source:
-        description: Test the public release directly or exercise Chrome and Edge on the website
+        description: 核对 GitHub 发布附件，或用 Chrome 和 Edge 复测官网
         type: choice
         options: [release, website]
         required: true

@@ -4,9 +4,18 @@
 
 普尔查是一款 AI 辅助的公开信息检索与分析工作台。检索网页、GitHub 项目和学术文献，打开原文核对引用，再导出带来源的 Word 报告。AI 服务按需接入。
 
-[普尔查官网](https://puer.shengbomax.top/)　·　[当前稳定版下载](https://shengbomax.top/puer/)　·　[GitHub 发行记录](https://github.com/shengbomax/wudengcha/releases)
+[官网与功能介绍](https://puer.shengbomax.top/)　·　[下载与安装教程](https://shengbomax.top/puer/)　·　[GitHub 发布页](https://github.com/shengbomax/wudengcha/releases/tag/0.6.2)　·　[SHA-256](https://github.com/shengbomax/wudengcha/releases/download/0.6.2/Puer-0.6.2-SHA256SUMS.txt)
 
-本分支是 **0.6.2 桌面客户端源码**。Mac 覆盖 Apple 芯片与 Intel，Windows 覆盖 x64、ARM64 与 x86，Linux 提供 x64 与 ARM64 的 DEB、RPM 和 tar.xz 构建。新安装包正在做发布前检查，已发布的稳定版请以 Releases 最新版为准。
+| 电脑与系统 | 安装包 | 帮助 |
+| --- | --- | --- |
+| Mac，Apple 芯片或 Intel，macOS 14 及以上 | [通用 DMG](https://github.com/shengbomax/wudengcha/releases/download/0.6.2/Puer-0.6.2-macOS-universal.dmg) | [Mac 安装教程](https://shengbomax.top/puer/mac/) |
+| Windows 10 / 11，Intel 或 AMD 64 位 | [x64 EXE](https://github.com/shengbomax/wudengcha/releases/download/0.6.2/Puer-0.6.2-Windows-x64.exe) | [查看系统类型](https://shengbomax.top/puer/windows/) |
+| Windows on Arm，64 位 | [ARM64 EXE](https://github.com/shengbomax/wudengcha/releases/download/0.6.2/Puer-0.6.2-Windows-arm64.exe) | [Windows 安装教程](https://shengbomax.top/puer/windows/) |
+| 32 位 Windows 10，旧设备兼容版 | [x86 EXE](https://github.com/shengbomax/wudengcha/releases/download/0.6.2/Puer-0.6.2-Windows-x86.exe) | [兼容限制](Docs/Build.md) |
+| Linux x86_64 | [DEB](https://github.com/shengbomax/wudengcha/releases/download/0.6.2/Puer-0.6.2-Linux-x64.deb) · [RPM](https://github.com/shengbomax/wudengcha/releases/download/0.6.2/Puer-0.6.2-Linux-x64.rpm) · [tar.xz](https://github.com/shengbomax/wudengcha/releases/download/0.6.2/Puer-0.6.2-Linux-x64.tar.xz) | [Linux 安装教程](https://shengbomax.top/puer/linux/) |
+| Linux aarch64 | [DEB](https://github.com/shengbomax/wudengcha/releases/download/0.6.2/Puer-0.6.2-Linux-arm64.deb) · [RPM](https://github.com/shengbomax/wudengcha/releases/download/0.6.2/Puer-0.6.2-Linux-arm64.rpm) · [tar.xz](https://github.com/shengbomax/wudengcha/releases/download/0.6.2/Puer-0.6.2-Linux-arm64.tar.xz) | [Linux 安装教程](https://shengbomax.top/puer/linux/) |
+
+下载无需登录。浏览器下载中断时，请保持[官网下载页](https://shengbomax.top/puer/)打开，按提示继续。新用户请选择上表的 Puer 安装包。发布附件中以 Wudengcha 开头的两个文件供旧客户端升级使用。
 
 **源码与构建**　[Mac 工程](普尔查.xcodeproj) · [Swift 源码](Sources/) · [Windows 和 Linux 共享客户端](Windows/) · [Linux 打包](Linux/) · [从源码构建与核验](Docs/Build.md)
 
@@ -16,7 +25,7 @@
 
 - **只想先搜一搜**　选择「以访客身份使用」，可以检索公开关键词、预览结果。查询电话号段、查看 IP、保存项目和导出报告等操作需要登录。
 - **创建账号**　点「注册账号」，使用自己控制的邮箱，为普尔查设置独立密码，在本次注册窗口输入最新邮件里的 6 位数字。重新获取后请展开最新邮件，先前的验证码不能用于新请求。
-- **换电脑登录**　Mac、Windows 和 Linux 可登录同一个账号。本机项目按账号分开保存，换电脑请先导出。Linux 需要已解锁的系统密钥环才能持久保存登录。退出登录、卸载、重置密码或撤销设备后需要重新登录。使用共用电脑时，请在离开前主动退出。
+- **换电脑登录**　Mac、Windows 和 Linux 可登录同一个账号。本机项目按账号分开保存，换电脑请先导出。Linux 需要已解锁的系统密钥环才能持久保存登录。重置密码或撤销设备会话后需要重新登录。卸载前建议先退出登录。使用共用电脑时，请在离开前主动退出。
 - **切换语言**　在登录页或工作台选择 English 或中文。已打开的原网页、用户输入和引用材料保留原文。
 - **迁移项目**　原有本机项目库可复制给当前账号。请确认资料属于自己，按提示操作，原件保留。项目、摘录、导出文件及订阅保持在各自电脑，换机前请自行备份。
 
@@ -85,8 +94,8 @@
 
 - **Mac** 使用 macOS 14 或更高版本，Intel 和 Apple 芯片共用同一个安装包。打开 DMG，将「普尔查」拖到「应用程序」再启动。
 - **Windows** 在「设置 → 系统 → 关于」查看系统类型，选择 x64、ARM64 或 32 位 x86。运行 EXE 按向导安装，在开始菜单打开「普尔查」。本版没有 Windows 代码签名证书，系统可能显示未知发布者提示，请核对来源及校验值。
-- **Linux** 运行 `uname -m`，x86_64 选 x64，aarch64 选 ARM64。Ubuntu 或 Debian 选 DEB，Fedora 选 RPM，便携版需要可用的用户命名空间。
-- 已安装桌面版的用户可点「检查更新」。建议先导出项目备份。请使用新版打开包含 Crossref 记录的项目。
+- **Linux** 运行 `uname -m`，x86_64 选 x64，aarch64 选 ARM64。Ubuntu 22.04+ 或 Debian 12+ 选 DEB，Fedora 选 RPM，便携版需要可用的用户命名空间。
+- 升级前请先导出项目备份。Mac 登录后从「普尔查」菜单选择「检查更新」，Windows 和 Linux 可按 Ctrl + U。Linux 请按原安装格式手动更新。请使用新版打开包含 Crossref 记录的项目。
 - 登录进入工作台后，可按需接入 AI。文中图片为 Mac 版操作示例，不同系统的操作有少量差别。
 
 **Mac 版使用本机临时签名，未经过 Apple 公证。** 从网上下载时，macOS 可能阻止打开。请先核对下载来源和 SHA-256。参阅 [Apple 的 Mac 应用安全说明](https://support.apple.com/zh-cn/102445)。
@@ -133,7 +142,7 @@
 
 三个系统都支持以下五家云端 API 和自定义兼容接口。Mac 和 Windows 支持 Antigravity CLI 和 DeepSeek Harness。Linux 可使用云端 API，也可连接应用能识别的 Antigravity CLI 可执行文件。Mac 还可选 Codex、Qwen Code 和快捷指令。
 
-**接入 Gemini**　选择「Gemini」下的「Antigravity CLI」。首次使用先按 [Google 官方说明](https://antigravity.google/docs/cli/) 安装命令行工具，在 Mac 终端或 Windows PowerShell 执行 `agy login`。已登录可直接点「验证并连接」。普尔查使用该工具当前选择的模型和账号，每次通过标准输入发起独立请求。请留意模型、用量与工具的会话保留设置。Mac 上原有的 Gemini CLI 选项会自动迁移，需重新验证。Windows 检测官方默认安装位置 `%LOCALAPPDATA%\agy\bin\agy.exe`。如当前系统不支持工具的受限模式，或使用 Google AI Studio 密钥，请选「Gemini API」。
+**接入 Gemini**　选择「Gemini」下的「Antigravity CLI」。首次使用先按 [Google 官方说明](https://antigravity.google/docs/cli/) 安装命令行工具，在Mac 和 Linux 终端或 Windows PowerShell 执行 `agy login`。已登录可直接点「验证并连接」。普尔查使用该工具当前选择的模型和账号，每次通过标准输入发起独立请求。请留意模型、用量与工具的会话保留设置。Mac 上原有的 Gemini CLI 选项会自动迁移，需重新验证。Windows 检测官方默认安装位置 `%LOCALAPPDATA%\agy\bin\agy.exe`。如当前系统不支持工具的受限模式，或使用 Google AI Studio 密钥，请选「Gemini API」。
 
 | 入口 | 可用方式 |
 | --- | --- |

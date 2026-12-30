@@ -5,7 +5,7 @@ const path=require('node:path')
 const fs=require('node:fs')
 const assert=require('node:assert/strict')
 const asar=require('@electron/asar')
-const root=process.platform==='linux'?'/opt/puer':path.resolve(process.env.RUNNER_TEMP,'WudengchaInstall')
+const root=process.platform==='linux'?'/opt/puer':path.resolve(process.env.RUNNER_TEMP,'PuerInstall')
 const file=path.join(root,'resources','app.asar')
 const names=asar.listPackage(file).map(s=>s.replaceAll('\\','/').replace(/^\/+/,''))
 const forbidden=/(^|\/)(?:admin|cloud\/migrations|\.env|\.git|\.credentials)(\/|$)|\.(sql|sqlite|swift|key|pem|p12|pfx|db)$/i

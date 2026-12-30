@@ -34,6 +34,18 @@ jobs:
     runs-on: ubuntu-latest
     if: github.repository == 'shengbomax/wudengcha' && github.ref == 'refs/heads/main'
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: 检查源代码、版本清单和公开发布信息
+        env:
+          CHANNEL: ${{ inputs.source }}
+        run: |
+          if [ "$CHANNEL" = website ]; then
+            python3 Tools/VerifyDesktop.py --website
+          else
+            python3 Tools/VerifyDesktop.py --published
+          fi
       - name: Verify the requested channel and fixed release hashes
         shell: bash
         env:
@@ -69,7 +81,7 @@ jobs:
       - name: Install pinned browser driver outside the repository
         if: inputs.source == 'website'
         run: |
-          $driver = Join-Path $env:RUNNER_TEMP 'wudengcha-driver'
+          $driver = Join-Path $env:RUNNER_TEMP 'puer-driver'
           New-Item -ItemType Directory -Path $driver | Out-Null
           npm install --prefix $driver --no-save --no-audit --no-fund --ignore-scripts --package-lock=false playwright-core@1.62.1
           if ($LASTEXITCODE -ne 0) { throw 'Browser driver installation failed' }
@@ -96,6 +108,39 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 1
+  other-installers:
+    needs: check
+    if: inputs.source == 'website' && github.repository == 'shengbomax/wudengcha' && github.ref == 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [windows, linux-x64, linux-arm64]
+    runs-on: windows-2025
+    timeout-minutes: 35
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: Windows
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install pinned browser driver outside the repository
+        run: |
+          $driver = Join-Path $env:RUNNER_TEMP 'puer-driver'
+          New-Item -ItemType Directory -Path $driver | Out-Null
+          npm install --prefix $driver --no-save --no-audit --no-fund --ignore-scripts --package-lock=false playwright-core@1.62.1
+          if ($LASTEXITCODE -ne 0) { throw 'Browser driver installation failed' }
+          "NODE_PATH=$(Join-Path $driver 'node_modules')" >> $env:GITHUB_ENV
+      - name: 实际点击其他 Windows 和 Linux 安装包并核对完整摘要
+        env:
+          DOWNLOAD_SOURCE: desktop
+          PUER_GROUP: ${{ matrix.group }}
+        run: node tests/download.cjs
   direct:
     needs: check
     if: inputs.source == 'website' && github.repository == 'shengbomax/wudengcha' && github.ref == 'refs/heads/main'
@@ -162,7 +207,7 @@ jobs:
       - name: Verify normal startup, main window and close
         run: |
           $ErrorActionPreference = 'Stop'
-          $target = Join-Path $env:RUNNER_TEMP 'WudengchaInstall'
+          $target = Join-Path $env:RUNNER_TEMP 'PuerInstall'
           $exe = Get-ChildItem -LiteralPath $target -File -Filter '*.exe' | Where-Object { $_.Name -notmatch '^Uninstall' } | Select-Object -First 1
           $app = Start-Process -FilePath $exe.FullName -PassThru
           for ($i = 0; $i -lt 60; $i++) {

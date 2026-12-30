@@ -102,8 +102,10 @@ function classify(raw,item){
   return 'blocked'
 }
 async function clickDownload(browser,root,item,guide){
+  const key=item.key||item.platform
   const route=guide?item.platform+'/':''
-  stage='anonymous '+(guide?'guide':'home')+' '+item.platform
+  const rangedEndpoint=key==='windows'?'/puer/files/windows':'/puer/files/desktop'
+  stage='anonymous '+(guide?'guide':'home')+' '+key
   console.log('Checking',stage)
   const context=await browser.newContext({acceptDownloads:true,locale:'zh-CN',serviceWorkers:'block'})
   try{
@@ -142,14 +144,14 @@ async function clickDownload(browser,root,item,guide){
          !request.headers().authorization && request.method()==='GET' &&
          /^\/(?:|[a-z]+[.](?:css|js|png)|fonts\/[a-z0-9-]+[.]woff2|screens\/[A-Za-z]+[.](?:jpg|png))$/.test(url.pathname))return
       observe(request.url())
-      if(url.pathname==='/puer/files/windows'&&request.headers().range)parts++
+      if(url.pathname===rangedEndpoint&&request.headers().range)parts++
     })
     context.on('response',response=>{
       if([401,407].includes(response.status())){
         blocked=true
         console.log('Authentication required',response.status())
       }
-      if(new URL(response.url()).pathname==='/puer/files/windows')
+      if(new URL(response.url()).pathname===rangedEndpoint)
         console.log('Website response',response.status(),response.headers()['content-range']||'-',response.headers()['content-length']||'stream',response.headers()['x-puer-delivery']||'')
     })
     const landing=await page.goto(product,{waitUntil:'load',timeout:90000})
@@ -172,8 +174,8 @@ async function clickDownload(browser,root,item,guide){
     const buttons=page.locator('a[data-package]')
     const visible=await page.locator('body').innerText()
     check(visible.includes('普尔查') && visible.includes('0.6.2') && !/雾灯查|wudengcha/i.test(visible),'Stale product branding or version')
-    check(await buttons.count()===(guide?(item.platform==='mac'?1:3):10),'Missing or duplicate download controls')
-    const link=page.locator('a[data-package="'+item.platform+'"]')
+    check(await buttons.count()===(guide?({mac:1,windows:3,linux:6})[item.platform]:10),'Missing or duplicate download controls')
+    const link=page.locator('a[data-package="'+key+'"]')
     if(!await link.isVisible()){
       const parent=link.locator('xpath=ancestor::details[1]')
       await parent.locator('summary').first().click()
@@ -184,7 +186,7 @@ async function clickDownload(browser,root,item,guide){
     if(guide){
       const panel=page.locator('#verify')
       if(await panel.getAttribute('open')===null)await panel.locator('summary').click()
-      const display=panel.locator('#sha')
+      const display=panel.locator(['mac','windows','linux-x64-deb'].includes(key)?'#sha':'#sha-'+key)
       await display.waitFor({state:'visible',timeout:5000})
       const printed=(await display.innerText()).trim().toLowerCase()
       check(printed===item.hash&&(await display.textContent()).trim().toLowerCase()===item.hash,
@@ -209,8 +211,8 @@ async function clickDownload(browser,root,item,guide){
     check(!unexpectedPage,'Website opened another page')
     check(page.url()===home+route,'Page changed after click')
     check(!fallback,'Website switched to a fallback request')
-    if(item.platform==='windows')check(!fallback&&parts>0,
-      'Expected same-site Windows transfer. fallback='+fallback+' parts='+parts)
+    if(item.platform!=='mac')check(!fallback&&parts>0,
+      'Expected same-site range transfer. fallback='+fallback+' parts='+parts)
     console.log('Verified download duration in seconds',stage,((Date.now()-started)/1000).toFixed(1))
     console.log('PASS',stage,item.name,'bytes',item.size,'sha256',item.hash,
       fallback?'public-release fallback':parts?'same-origin parts':'same-origin direct','parts',parts,'no login')
@@ -219,8 +221,26 @@ async function clickDownload(browser,root,item,guide){
 }
 async function main(){
   check(process.platform==='win32'&&process.env.GITHUB_ACTIONS==='true','Use a GitHub-hosted Windows runner')
+  if(source==='desktop'){
+    const group=process.env.PUER_GROUP
+    const {version,packages:catalog}=require('../../Docs/desktop.json')
+    check(version==='0.6.2' && ['windows','linux-x64','linux-arm64'].includes(group),'Unexpected desktop target')
+    const root=fs.mkdtempSync(path.join(process.env.RUNNER_TEMP,'puer-desktop-'))
+    const tested=Object.keys(catalog).filter(key=>key.startsWith(group+'-'))
+    check(tested.length===(group==='windows'?2:3),'Incomplete desktop group')
+    const {chromium}=require('playwright-core')
+    const browser=await chromium.launch({channel:'chrome',headless:true})
+    try{
+      for(const key of tested){
+        const item=catalog[key]
+        check(/^Puer-0[.]6[.]2-[a-zA-Z0-9.-]+$/.test(item.name)&&/^[a-f0-9]{64}$/.test(item.sha256),'Unexpected package metadata')
+        await clickDownload(browser,root,{key,platform:key.split('-')[0],hash:item.sha256,size:item.size,name:item.name},true)
+      }
+    }finally{await browser.close()}
+    return
+  }
   check(['website','release','direct'].includes(source)&&packages.every(p=>/^[a-f0-9]{64}$/.test(p.hash)),'Invalid source or SHA256')
-  const root=fs.mkdtempSync(path.join(process.env.RUNNER_TEMP,'wdc-public-'))
+  const root=fs.mkdtempSync(path.join(process.env.RUNNER_TEMP,'puer-public-'))
   await releaseFiles(root)
   const windows=packages.find(item=>item.platform==='windows')
   if(source==='release')await checkWindowsUpdate(root,windows)

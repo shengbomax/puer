@@ -4,7 +4,7 @@ if ($arch -notin @('x64','ia32','arm64')) { throw 'Unexpected target CPU' }
 $cpu = @{x64='x64';ia32='x86';arm64='arm64'}[$arch]
 $machine = @{x64=0x8664;ia32=0x14c;arm64=0xaa64}[$arch]
 $installer = Get-Item -LiteralPath "dist/Puer-0.6.2-Windows-$cpu.exe"
-$target = Join-Path $env:RUNNER_TEMP 'WudengchaInstall'
+$target = Join-Path $env:RUNNER_TEMP 'PuerInstall'
 if (Test-Path $target) { throw 'Test installation directory already exists' }
 function Invoke-DesktopCheck([string] $Executable, [string] $Parameters, [int] $Seconds) {
   Write-Host "Launching $(Split-Path $Executable -Leaf) for verification"
