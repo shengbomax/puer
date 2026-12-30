@@ -1,43 +1,38 @@
-name: Verify universal Mac disk image
+name: 普尔查 0.6.2 · 验证 Mac 通用版（Intel 与 Apple 芯片）
 on:
   workflow_dispatch:
-    inputs:
-      release:
-        type: string
-        description: Release ID for the checked Mac image
-        required: true
-permissions: {}
+permissions:
+  contents: read
 jobs:
   desktop:
-    # GitHub restricts unpublished assets to push-capable readers. This job
-    # never checks out a repository. Only the pinned fetch step sees a token.
-    permissions:
-      contents: write
-    if: github.repository == 'shengbomax/wudengcha' && github.ref == 'refs/heads/main' && github.actor == 'shengbomax' && github.triggering_actor == 'shengbomax' && inputs.release == '503803256'
+    if: github.repository == 'shengbomax/wudengcha' && github.ref == 'refs/heads/main'
     strategy:
       fail-fast: false
       matrix:
-        runner: [macos-15-intel, macos-15]
+        include:
+          - runner: macos-15-intel
+            cpu: x86_64
+          - runner: macos-26
+            cpu: arm64
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 15
+    env:
+      IMAGE: Puer-0.6.2-macOS-universal.dmg
+      VERSION: '0.6.2'
+      SHA256: 8eccfd8faf67df0d7ba73aab9e7639f6ab830eab05f260fcaaa5a5de58dff9a2
+      CPU: ${{ matrix.cpu }}
     steps:
-      - name: Read only the pinned public-client disk image
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_ID: ${{ inputs.release }}
+      - name: 从公开发布页下载并核对通用安装包
         run: |
           set -euo pipefail
-          [[ "$RELEASE_ID" =~ ^[0-9]+$ ]]
-          file=Puer-0.6.2-macOS-universal.dmg
-          hash=8eccfd8faf67df0d7ba73aab9e7639f6ab830eab05f260fcaaa5a5de58dff9a2
-          item="$(gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" | jq -er --arg f "$file" --arg hash "sha256:$hash" 'select(.tag_name=="0.6.2") | .assets[] | select(.name==$f and .size==104923174 and .digest==$hash and .state=="uploaded") | .id')"
-          [[ "$item" =~ ^[0-9]+$ ]]
-          gh api -H 'Accept: application/octet-stream' "repos/$GITHUB_REPOSITORY/releases/assets/$item" > "$file"
-          echo "$hash  $file" | shasum -a 256 -c -
-      - name: Mount read-only and verify the helper, application and workspace
+          [[ "$(uname -m)" == "$CPU" ]]
+          base="https://github.com/$GITHUB_REPOSITORY/releases/download/$VERSION"
+          curl --fail --silent --show-error --location --proto '=https' --retry 3 "$base/$IMAGE" -o "$IMAGE"
+          echo "$SHA256  $IMAGE" | shasum -a 256 -c -
+      - name: 只读挂载，核对应用名称、版本、签名和两种处理器架构
         run: |
           set -euo pipefail
-          file=Puer-0.6.2-macOS-universal.dmg
+          file="$IMAGE"
           hdiutil verify -quiet "$file"
           mount="$RUNNER_TEMP/volume"
           mkdir "$mount"
@@ -46,14 +41,20 @@ jobs:
           app="$mount/普尔查.app"
           codesign --verify --all-architectures --strict --deep "$app"
           [[ "$(plutil -extract CFBundleVersion raw -o - "$app/Contents/Info.plist")" == 13 ]]
-          [[ "$(plutil -extract CFBundleShortVersionString raw -o - "$app/Contents/Info.plist")" == 0.6.2 ]]
+          [[ "$(plutil -extract CFBundleShortVersionString raw -o - "$app/Contents/Info.plist")" == "$VERSION" ]]
           [[ -z "$(find "$app" \( -iname '*admin*' -o -name '*.sql' -o -name '*.sqlite*' -o -name '.env*' \) -print)" ]]
-          bin="$app/Contents/MacOS/雾灯查"
+          plist="$app/Contents/Info.plist"
+          [[ "$(plutil -extract CFBundleDisplayName raw -o - "$plist")" == "普尔查" ]]
+          executable="$(plutil -extract CFBundleExecutable raw -o - "$plist")"
+          [[ -n "$executable" && "$executable" != */* && "$executable" != .* ]]
+          bin="$app/Contents/MacOS/$executable"
+          [[ -x "$bin" && ! -L "$bin" ]]
           helper="$app/Contents/Helpers/puer-node"
           for image in "$bin" "$helper"; do
             lipo -archs "$image" | grep -q x86_64
             lipo -archs "$image" | grep -q arm64
           done
+          # 分别在两种 Mac 上运行账号窗口、内置数据库与检索工作台。
           machine="$(uname -m)"
           echo "Native CPU $machine"
           "$helper" -e 'const db=new (require("node:sqlite").DatabaseSync)(":memory:"); if(db.prepare("SELECT 1 AS ok").get().ok!==1)process.exit(1);db.close();console.log("PASS built-in SQLite on",process.arch)'
