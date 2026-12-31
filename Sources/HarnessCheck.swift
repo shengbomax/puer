@@ -18,7 +18,7 @@ enum ClientHelp {
                       accepts:@escaping @Sendable (String)->Bool) async ->Bool {
         await Task.detached(priority:.userInitiated) {
             let fs=FileManager.default
-            let base=fs.temporaryDirectory.appendingPathComponent("WudengchaProbe-"+UUID().uuidString,isDirectory:true)
+            let base=fs.temporaryDirectory.appendingPathComponent("PuerProbe-"+UUID().uuidString,isDirectory:true)
             do {
                 try fs.createDirectory(at:base,withIntermediateDirectories:false,attributes:[.posixPermissions:0o700])
                 defer {try? fs.removeItem(at:base)}

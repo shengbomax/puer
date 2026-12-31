@@ -68,14 +68,14 @@ def main():
             subprocess.run([str(binary),*sys.argv[1:]],check=True,timeout=100)
             return
         if len(sys.argv)==4 and sys.argv[1] in ('--package','--published'):
-            subprocess.run([str(binary),*sys.argv[1:]],check=True,timeout=300)
+            subprocess.run([str(binary),*sys.argv[1:]],check=True,timeout=900 if sys.argv[1]=="--published" else 300)
             return
         subprocess.run([str(binary),"--welcome"],check=True,timeout=16)
         with ThreadingHTTPServer(("127.0.0.1",0),Fixture) as server:
             thread = threading.Thread(target=server.serve_forever, daemon=True)
             thread.start()
             try:
-                env = dict(os.environ, WUDENGCHA_TEST_PORT=str(server.server_port))
+                env = dict(os.environ, PUER_TEST_PORT=str(server.server_port))
                 status = subprocess.call([str(binary)],env=env,timeout=80)
             finally:
                 server.shutdown()

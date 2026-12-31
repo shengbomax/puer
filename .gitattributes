@@ -2,3 +2,13 @@
 Localization/*.pairs whitespace=-blank-at-eol
 # The Node runtime license is copied byte for byte from the distribution.
 Service/Node-LICENSE.txt whitespace=-space-before-tab
+
+# Keep desktop launchers and CI scripts portable across operating systems.
+*.sh text eol=lf
+*.yml text eol=lf
+*.nsh text eol=lf
+*.ps1 text eol=lf
+*.icns binary
+*.png binary
+*.gif binary
+*.jpg binary

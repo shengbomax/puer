@@ -156,7 +156,7 @@ struct ReportSheet: View {
                 Button(tr("取消"),role:.cancel){}
                 Button(tr("发送测试短句")){verification.check(connection,key:activeSecret,session:session,advanced:true)}
             } message:{
-                Text(tr("只发送要求回复 WUDENGCHA_OK 的固定短句，可能消耗云端额度。请先核对目标服务。")+(connection.kind == .shortcut ? tr("快捷指令会执行其中配置的所有操作。"):""))
+                Text(tr("只发送要求回复 PUER_OK 的固定短句，可能消耗云端额度。请先核对目标服务。")+(connection.kind == .shortcut ? tr("快捷指令会执行其中配置的所有操作。"):""))
             }
             .alert(localized("自动发送公开结果到 \(connection.destination)？","Send public results automatically to \(connection.destination)?"),isPresented:$autoConfirm) {
                 Button(tr("取消"),role:.cancel){}

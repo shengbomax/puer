@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 root=Path(__file__).resolve().parent
 os.chdir(root)
 version=json.loads((root/'package.json').read_text())['version']
-assert version=='0.6.3' and platform.system()=='Linux'
+assert version=='0.6.4' and platform.system()=='Linux'
 target={'x86_64':('x64','amd64','x86_64',62),'aarch64':('arm64','arm64','aarch64',183)}
 arch,debarch,rpmarch,machine=target[platform.machine()]
 assert os.environ['PUER_ARCH']==arch
@@ -52,8 +52,9 @@ with TemporaryDirectory(prefix='puer-linux-') as td:
  desktop=stage/'usr/share/applications/top.shengbomax.puer.desktop'
  put(desktop,"""[Desktop Entry]
 Type=Application
-Name=Puer
+Name=普尔查
 Name[zh_CN]=普尔查
+Name[en]=Puer
 Comment=Search public sources and verify citations
 Comment[zh_CN]=检索公开资料、核对原文并导出研究报告
 Exec=/opt/puer/puer

@@ -8,12 +8,12 @@ enum ResearchProbe {
         // Foundation's tidy HTML reader drops HTML5 semantic wrappers but
         // leaves their text in place. Preserve boundaries as neutral divs.
         let tags="nav|main|article|section|footer|aside|header|template"
-        let normalized=html.replacingOccurrences(of:"(?i)<("+tags+")(?=[\\s>])",with:"<div data-wudengcha=\"$1\"",options:.regularExpression)
+        let normalized=html.replacingOccurrences(of:"(?i)<("+tags+")(?=[\\s>])",with:"<div data-puer=\"$1\"",options:.regularExpression)
             .replacingOccurrences(of:"(?i)</("+tags+")\\s*>",with:"</div>",options:.regularExpression)
         let doc=try XMLDocument(xmlString:normalized,options:[.documentTidyHTML,.nodeLoadExternalEntitiesNever])
         let login="//input[@type='password']|//form[contains(@action,'/logout')]|//meta[@name='user-login' and string-length(@content)>0]"
         guard try doc.nodes(forXPath:login).isEmpty else {throw SearchError.verify}
-        guard let root=try doc.nodes(forXPath:"//*[@data-wudengcha='article' or @data-wudengcha='main' or @role='main']").first ?? doc.nodes(forXPath:"//body").first else {throw SearchError.unavailable}
+        guard let root=try doc.nodes(forXPath:"//*[@data-puer='article' or @data-puer='main' or @role='main']").first ?? doc.nodes(forXPath:"//body").first else {throw SearchError.unavailable}
         let skip:Set<String>=["script","style","noscript","template","nav","footer","aside","iframe","form","textarea","button","input","select","svg","canvas"]
         let boundary:Set<String>=["p","li","tr","td","th","h1","h2","h3","h4","h5","h6","div","pre","blockquote","section","article","br"]
         var count=0,result=""
@@ -22,7 +22,7 @@ enum ResearchProbe {
             guard depth<180,count<110000 else {throw SearchError.unavailable}
             if node.kind == .text {result+=node.stringValue ?? "";return}
             guard let el=node as? XMLElement else{return}
-            let name=(el.attribute(forName:"data-wudengcha")?.stringValue ?? el.name ?? "").lowercased()
+            let name=(el.attribute(forName:"data-puer")?.stringValue ?? el.name ?? "").lowercased()
             if skip.contains(name) || el.attribute(forName:"hidden") != nil || el.attribute(forName:"aria-hidden")?.stringValue=="true" ||
                 ["navigation","banner","dialog"].contains(el.attribute(forName:"role")?.stringValue ?? "") {return}
             let split=boundary.contains(name)

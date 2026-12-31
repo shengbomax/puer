@@ -764,7 +764,7 @@
 				<key>ENABLE_HARDENED_RUNTIME</key>
 				<string>NO</string>
 				<key>EXECUTABLE_NAME</key>
-				<string>雾灯查</string>
+				<string>普尔查</string>
 				<key>GENERATE_INFOPLIST_FILE</key>
 				<string>NO</string>
 				<key>INFOPLIST_FILE</key>
@@ -913,7 +913,7 @@
 				<key>ENABLE_HARDENED_RUNTIME</key>
 				<string>NO</string>
 				<key>EXECUTABLE_NAME</key>
-				<string>雾灯查</string>
+				<string>普尔查</string>
 				<key>GENERATE_INFOPLIST_FILE</key>
 				<string>NO</string>
 				<key>INFOPLIST_FILE</key>
@@ -953,7 +953,7 @@
 			<key>lastKnownFileType</key>
 			<string>sourcecode.swift</string>
 			<key>path</key>
-			<string>WudengchaChecks.swift</string>
+			<string>PuerChecks.swift</string>
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
 		</dict>

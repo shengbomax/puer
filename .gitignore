@@ -32,3 +32,10 @@ __pycache__/
 *.pem
 public.json
 *.xcworkspace/
+
+# Local QA and signing material
+Thumbs.db
+Desktop.ini
+*.pfx
+*.mobileprovision
+*.xcresult/

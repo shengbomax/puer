@@ -13,7 +13,7 @@ extension Kind {
 
 func companionPython() -> URL? {
     // Optional development replay. A standalone build never auto-runs a neighbouring executable.
-    guard ProcessInfo.processInfo.environment["WUDENGCHA_DEVELOPER_SHERLOCK"]=="1" else {return nil}
+    guard ProcessInfo.processInfo.environment["PUER_DEVELOPER_SHERLOCK"]=="1" else {return nil}
     let root=Bundle.main.bundleURL.resolvingSymlinksInPath().deletingLastPathComponent()
     guard ["outputs",".build"].contains(root.lastPathComponent) else {return nil}
     let target=root.deletingLastPathComponent().appendingPathComponent("work/sherlock312/bin/python")
@@ -427,7 +427,7 @@ final class Delegate:NSObject, NSApplicationDelegate, NSWindowDelegate {
         guard available,let action=sender.representedObject as? String else {return}
         guard !model.guestOnly || ["next","prev","forward","back","home"].contains(action) else{return}
         if !model.web {model.web=true}
-        NotificationCenter.default.post(name:Notification.Name("WudengchaNavigate"),object:action)
+        NotificationCenter.default.post(name:Notification.Name("PuerNavigate"),object:action)
     }
     func command(_ menu:NSMenu,_ title:String,_ name:String,_ key:String="",_ flags:NSEvent.ModifierFlags = .command) {
         let item=menu.addItem(withTitle:title,action:#selector(navigate(_:)),keyEquivalent:key)
@@ -551,7 +551,7 @@ final class Delegate:NSObject, NSApplicationDelegate, NSWindowDelegate {
             NSApp.activate(ignoringOtherApps:true)
         }
         if CommandLine.arguments.contains("--verify") {
-            DispatchQueue.main.asyncAfter(deadline:.now()+0.7){Task { @MainActor in await checkSearchState(); await checkDirectedSearch(); await checkWudengcha(); checkCoverage(); self.verify() }}
+            DispatchQueue.main.asyncAfter(deadline:.now()+0.7){Task { @MainActor in await checkSearchState(); await checkDirectedSearch(); await checkPuer(); checkCoverage(); self.verify() }}
         }
     }
     func verify(){
@@ -560,7 +560,7 @@ final class Delegate:NSObject, NSApplicationDelegate, NSWindowDelegate {
             view.layoutSubtreeIfNeeded()
             let rep=view.bitmapImageRepForCachingDisplay(in:view.bounds)!
             view.cacheDisplay(in:view.bounds,to:rep)
-            try! rep.representation(using:.png,properties:[:])!.write(to:FileManager.default.temporaryDirectory.appendingPathComponent("Wudengcha-"+String(ProcessInfo.processInfo.processIdentifier)+"-"+name+".png"))
+            try! rep.representation(using:.png,properties:[:])!.write(to:FileManager.default.temporaryDirectory.appendingPathComponent("Puer-"+String(ProcessInfo.processInfo.processIdentifier)+"-"+name+".png"))
         }
         print("OK offline engine mode:",companionPython() == nil ? "standalone report and templates":"Sherlock 0.16.2 CLI")
         capture("preview")

@@ -630,7 +630,7 @@ Google 在右侧打开官方结果页。只会按上表发送，辅助说明仅�
 只发送列出的资料和分析要求，可能消耗云端额度。|The items listed and your instructions will be sent. Usage charges may apply.
 生成报告…|Create report…
 发送测试短句|Send test message
-只发送要求回复 WUDENGCHA_OK 的固定短句，可能消耗云端额度。请先核对目标服务。|This will send a short request for the reply WUDENGCHA_OK. Usage charges may apply. Check the destination first.
+只发送要求回复 PUER_OK 的固定短句，可能消耗云端额度。请先核对目标服务。|This will send a short request for the reply PUER_OK. Usage charges may apply. Check the destination first.
 快捷指令会执行其中配置的所有操作。|The shortcut will perform all configured actions.
 启用并保存连接|Enable & save
 本次运行期间，每次新搜索完成后，将公开标题、来源、短编号、匹配说明和摘要交给所选服务，可能消耗额度。内置规则不能保证去除所有敏感信息。|Each new search in this session will send public titles, sources, short IDs, matches and summaries to this service. Usage charges may apply. Some sensitive content may remain.

@@ -7,7 +7,7 @@ const {AntigravityClient,antigravityAnswer,settings,Connections,verification,por
 
 const help='--input-format --output-format stream-json --disable-slash-commands --sandbox --print-timeout --settings'
 const result=(response,status='SUCCESS')=>JSON.stringify({event:'result',result:{status,response}})
-const success=result('WUDENGCHA_OK')
+const success=result('PUER_OK')
 
 // Run child processes with real pipes on both Windows and macOS. No installed
 // CLI, AI credentials, user profile contents or network connection are used.
@@ -76,7 +76,7 @@ test('Antigravity uses one UTF-8 stdin event and a fresh working directory for e
   }
 })
 test('Antigravity requires one complete successful response, ignores progress and refuses malformed streams',()=>{
-  assert.equal(antigravityAnswer('{"event":"progress"}\r\n'+success+'\r\n'),'WUDENGCHA_OK')
+  assert.equal(antigravityAnswer('{"event":"progress"}\r\n'+success+'\r\n'),'PUER_OK')
   for(const output of ['',success+'\n'+success,'{"event":"progress"}','invalid',result('failed','FAILED'),
     result('   '),result('x'.repeat(48001)),success+'\n{}',result(null)])assert.throws(()=>antigravityAnswer(output),/完整单次/)
 })
@@ -93,7 +93,7 @@ test('Antigravity cancellation, nonzero exit and excessive output are handled wi
 test('Antigravity and Gemini API coexist, automatic analysis stays opt-in and private rows are not sent',async()=>{
   const replies=[]
   const cloud=new Connections(async(config,prompt)=>{
-    if(prompt===verification)return 'WUDENGCHA_OK'
+    if(prompt===verification)return 'PUER_OK'
     replies.push({config,prompt})
     return '公园开放 [1]'
   })

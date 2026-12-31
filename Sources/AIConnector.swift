@@ -374,7 +374,7 @@ final class CloudRun {
     }
     private func invoke(_ config:AIConnection,prompt:String) async throws -> String {
         let files=FileManager.default
-        let dir=files.temporaryDirectory.appendingPathComponent("WudengchaReport-"+UUID().uuidString,isDirectory:true)
+        let dir=files.temporaryDirectory.appendingPathComponent("PuerReport-"+UUID().uuidString,isDirectory:true)
         try files.createDirectory(at:dir,withIntermediateDirectories:false,attributes:[.posixPermissions:0o700])
         let input=dir.appendingPathComponent("input.txt")
         let output=dir.appendingPathComponent("report.txt")

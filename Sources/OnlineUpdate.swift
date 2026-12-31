@@ -36,7 +36,9 @@ struct PublishedUpdate:Equatable {
         // The old filename is only valid for pre-universal releases. Never
         // offer an Intel Mac a new single-architecture image.
         let universal=AppRelease(version:tag,build:1).newer(than:AppRelease(version:"0.6.1",build:1))
-        let name=universal ? "Puer-\(tag)-macOS-universal.dmg" : "Wudengcha-\(tag)-macOS-arm64.dmg"
+        let branded=AppRelease(version:tag,build:1).newer(than:AppRelease(version:"0.6.3",build:1))
+        let name=branded ? "Puer-\(tag)-macOS-universal2.dmg" :
+                 universal ? "Puer-\(tag)-macOS-universal.dmg" : "Wudengcha-\(tag)-macOS-arm64.dmg"
         let entries=release.assets.filter{$0.name==name}
         let path=page.absoluteString+"/download/"+tag+"/"+name
         guard entries.count==1,let file=entries.first,file.browser_download_url==path,
@@ -113,7 +115,7 @@ final class StagedUpdate {
     static func unpack(_ data:Data,from release:PublishedUpdate,over existing:URL) throws->StagedUpdate {
         guard release.verified(data) else {throw AIError("安装包大小或 SHA-256 不符。")}
         let files=FileManager.default
-        let base=files.temporaryDirectory.appendingPathComponent("Wudengcha-"+UUID().uuidString,isDirectory:true)
+        let base=files.temporaryDirectory.appendingPathComponent("Puer-"+UUID().uuidString,isDirectory:true)
         try files.createDirectory(at:base,withIntermediateDirectories:false,attributes:[.posixPermissions:0o700])
         let dmg=base.appendingPathComponent("Update.dmg")
         let volume=base.appendingPathComponent("Volume",isDirectory:true)
@@ -129,7 +131,7 @@ final class StagedUpdate {
             throw AIError("无法打开已下载的磁盘映像。请从发布页下载，并选择本地应用。")
         }
         attached=true
-        // Old clients expect a bundle named 雾灯查 in their compatibility image.
+        // Read the historic bundle path only for legacy updater images.
         let current=volume.appendingPathComponent("普尔查.app")
         let source=files.fileExists(atPath:current.path) ? current : volume.appendingPathComponent("雾灯查.app")
         let next=try LocalUpgrade.inspect(source)

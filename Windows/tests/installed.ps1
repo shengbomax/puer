@@ -3,39 +3,113 @@ $arch = $env:PUER_ARCH
 if ($arch -notin @('x64','ia32','arm64')) { throw 'Unexpected target CPU' }
 $cpu = @{x64='x64';ia32='x86';arm64='arm64'}[$arch]
 $machine = @{x64=0x8664;ia32=0x14c;arm64=0xaa64}[$arch]
-$installer = Get-Item -LiteralPath "dist/Puer-0.6.3-Windows-$cpu.exe"
+$installer = Get-Item -LiteralPath "dist/Puer-0.6.4-Windows-$cpu.exe"
 $target = Join-Path $env:RUNNER_TEMP 'PuerInstall'
 if (Test-Path $target) { throw 'Test installation directory already exists' }
-function Invoke-DesktopCheck([string] $Executable, [string] $Parameters, [int] $Seconds) {
+function Invoke-DesktopCheck([string] $Executable, [string] $Parameters, [int] $Seconds, [string] $ExpectedImage = "") {
   Write-Host "Launching $(Split-Path $Executable -Leaf) for verification"
-  $child = Start-Process -FilePath $Executable -ArgumentList $Parameters -PassThru
+  if ($ExpectedImage) {
+    # Ask the Windows shell to open the shortcut itself. Its actual process must
+    # resolve to the verified binary, even if automation returned a short path.
+    $start = [System.Diagnostics.ProcessStartInfo]::new()
+    $start.UseShellExecute = $true
+    $start.FileName = $Executable
+    $start.Arguments = $Parameters
+    $child = [System.Diagnostics.Process]::Start($start)
+    if (-not $child) { throw 'The Start Menu entry did not start the client' }
+    # Read the process image through Win32 rather than the first loaded
+    # module, which may describe a compatibility layer on another architecture.
+    $buffer = [Text.StringBuilder]::new(32768)
+    [uint32]$length = $buffer.Capacity
+    if (-not [PuerProcessImage]::QueryFullProcessImageNameW($child.Handle, 0, $buffer, [ref]$length)) { throw 'Cannot read the running application path' }
+    $observed = $buffer.ToString()
+    $firstModule = try { $child.MainModule.FileName } catch { '' }
+    Write-Host "Process identity, first module is image=$($firstModule -eq $observed) first module DLL=$($firstModule -like '*.dll')"
+
+    if (-not $observed) { throw 'Could not establish the running image' }
+    node -e "const fs=require('node:fs');const [a,b]=process.argv.slice(1).map(f=>fs.realpathSync.native(f).toLowerCase());if(a!==b) process.exit(1)" $observed $ExpectedImage | Out-Host
+    if ($LASTEXITCODE -ne 0) { throw 'Start Menu launched a different executable' }
+    Write-Host 'PASS Start Menu launched the exact installed image'
+  } else {
+    $child = Start-Process -FilePath $Executable -ArgumentList $Parameters -PassThru
+  }
   Write-Host "Process started with ID $($child.Id)"
   if (-not $child.WaitForExit(1000 * $Seconds)) { throw 'Timed out waiting for the installer or UI verification' }
   if ($child.ExitCode -ne 0) { throw "Application check exited with $($child.ExitCode)" }
   Write-Host "Process exited successfully"
   return $child.Id
 }
-if ($env:PUER_FROM_062 -eq '1') {
-  $old = Join-Path $env:RUNNER_TEMP 'Wudengcha-0.6.2-Windows-x64.exe'
-  Invoke-WebRequest -Uri 'https://github.com/shengbomax/wudengcha/releases/download/0.6.2/Wudengcha-0.6.2-Windows-x64.exe' -OutFile $old -MaximumRetryCount 3 -RetryIntervalSec 4
-  if ((Get-FileHash -LiteralPath $old -Algorithm SHA256).Hash -ne 'e0895c47e9b71df0861d17878fc902fc8ad947bf188fe2b7004d39f96daa1e2d') { throw 'Wrong 0.6.2 installer' }
-  $null = Invoke-DesktopCheck $old "/S /currentuser /D=$target" 180
-  if (-not (Test-Path -LiteralPath (Join-Path $target '普尔查.exe'))) { throw 'Missing previous executable' }
-  Write-Host 'PASS previously published 0.6.2 installed'
+$mode = $env:PUER_FROM_063
+$normal = '/S /currentuser'
+$custom = "/S /currentuser /D=$target"
+$programsBase = Join-Path $env:LOCALAPPDATA 'Programs'
+$default = Join-Path $programsBase 'puer'
+if ($mode -in @('default','custom','fresh')) {
+  if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted') { throw 'Use an isolated hosted runner' }
+  if (Test-Path -LiteralPath $default) { throw 'Unexpected existing installation' }
+  if ($mode -eq 'fresh') { $target = $default }
 }
-$null = Invoke-DesktopCheck $installer.FullName "/S /currentuser /D=$target" 180
+if ($mode -in @('default','custom')) {
+  $pinned = @{x64='725ee300b6e9d43e2f4968fd7b2b699267bdd672cde01d74ed57e80e49d823eb';arm64='05e82093c2a030ec94427776af73e9019ff2d3619283977dbd938cc6510d93a6';x86='be540e37549e750f92baa1e8a7bfb79f1261b1f42b921aa8b41ef6ed97f6c0c4'}
+  $name = "Puer-0.6.3-Windows-$cpu.exe"
+  $old = Join-Path $env:RUNNER_TEMP $name
+  Invoke-WebRequest -Uri "https://github.com/shengbomax/wudengcha/releases/download/0.6.3/$name" -OutFile $old -MaximumRetryCount 3 -RetryIntervalSec 4
+  if ((Get-FileHash -LiteralPath $old -Algorithm SHA256).Hash -ne $pinned[$cpu]) { throw 'Wrong 0.6.3 installer' }
+  $params = if ($mode -eq 'default') { $normal } else { $custom }
+  $null = Invoke-DesktopCheck $old $params 180
+  if ($mode -eq 'default') {
+    $matchesFound = @(Get-ChildItem -LiteralPath $programsBase -Directory | Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName '普尔查.exe') })
+    if ($matchesFound.Count -ne 1) { throw 'Expected one previous installation' }
+    $target = $matchesFound[0].FullName
+  }
+  $appFile = Get-Item -LiteralPath (Join-Path $target '普尔查.exe')
+  if ($appFile.VersionInfo.ProductVersion -notlike '0.6.3*') { throw 'Expected previous edition' }
+  Write-Host "PASS earlier $cpu installation, $mode directory"
+}
+# Intentionally omit /D on upgrades. The installer must find the existing directory.
+$parameters = if ($mode -in @('default','custom','fresh')) { $normal } else { $custom }
+$null = Invoke-DesktopCheck $installer.FullName $parameters 180
 $programs = @(Get-ChildItem -LiteralPath $target -File -Filter '*.exe' | Where-Object { $_.Name -notmatch '^Uninstall' })
 if ($programs.Count -ne 1) { throw 'Expected exactly one installed application' }
 $binary = $programs[0]
 if ($binary.Name -ne '普尔查.exe') { throw 'Expected the new application name' }
-if ($env:PUER_FROM_062 -eq '1') { Write-Host 'PASS in-place Windows upgrade 0.6.2 to 0.6.3' }
+if ($binary.VersionInfo.ProductVersion -notlike '0.6.4*' -or $binary.VersionInfo.ProductName -ne '普尔查') { throw 'Wrong Windows identity or version' }
+if ($mode -in @('default','custom','fresh')) {
+  if ($target -ne $default -and (Test-Path -LiteralPath (Join-Path $default '普尔查.exe'))) { throw 'Unexpected second installation' }
+  $link = Join-Path ([Environment]::GetFolderPath('Programs')) '普尔查.lnk'
+  if (-not (Test-Path -LiteralPath $link)) { throw 'Missing Start Menu entry' }
+  Add-Type -TypeDefinition @'
+using System;
+using System.Text;
+using System.Runtime.InteropServices;
+public static class PuerProcessImage {
+  [DllImport("kernel32.dll", CharSet=CharSet.Unicode, ExactSpelling=true, SetLastError=true)]
+  public static extern bool QueryFullProcessImageNameW(IntPtr process, uint flags, StringBuilder path, ref uint size);
+}
+'@
+  $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut($link)
+  $reported = [string] $shortcut.TargetPath
+  $alias = $reported -match '~[0-9]'
+  $lossy = $reported.Contains('?')
+  $nameExact = $reported -eq $binary.FullName
+  $resolved = (New-Object -ComObject Shell.Application).NameSpace((Split-Path $link)).ParseName('普尔查.lnk').ExtendedProperty('System.Link.TargetParsingPath')
+  $shellExact = $resolved -eq $binary.FullName
+  if (-not $shellExact) { throw 'Windows Shell resolved a different shortcut target' }
+  Write-Host "Windows shortcut metadata, path exact=$nameExact short=$alias lossy=$lossy empty=$(-not $reported) unicodeName=$($reported.EndsWith('普尔查.exe')) shellExact=$shellExact"
+  Write-Host "PASS Windows $cpu $mode location, version, executable and Start Menu entry"
+}
+$env:PUER_TEST_INSTALL = $target
 $bytes = [IO.File]::ReadAllBytes($binary.FullName)
 $offset = [BitConverter]::ToInt32($bytes, 0x3c)
 if ([BitConverter]::ToUInt16($bytes,$offset + 4) -ne $machine) { throw 'Installed CPU mismatch' }
-$processID = Invoke-DesktopCheck $binary.FullName '--verify-ui' 100
-$marker = Join-Path ([IO.Path]::GetTempPath()) "Wudengcha-verification-$processID.json"
+if ($mode -in @('default','fresh','custom')) {
+  $processID = Invoke-DesktopCheck $link '--verify-ui' 100 $binary.FullName
+} else {
+  $processID = Invoke-DesktopCheck $binary.FullName '--verify-ui' 100
+}
+$marker = Join-Path ([IO.Path]::GetTempPath()) "Puer-verification-$processID.json"
 $proof = Get-Content -LiteralPath $marker -Raw | ConvertFrom-Json
-if ($proof.version -ne '0.6.3' -or $proof.arch -ne $arch -or $proof.platform -ne 'win32') { throw 'Wrong version or platform' }
+if ($proof.version -ne '0.6.4' -or $proof.arch -ne $arch -or $proof.platform -ne 'win32') { throw 'Wrong version or platform' }
 foreach ($name in @('public-markup','first-run','skip','keyword-only','multi-term','preview-intent','save-to-list','simulated-deepseek','report','update-intent','renderer-isolation','packaged-resources','five-default-sources','masked-preview','studio-isolation','project-save','selection-capture','report-anchors','project-reopen',
   'provider-icons','antigravity-login-guide','gemini-api-option','antigravity-recheck','simulated-antigravity','simulated-antigravity-report',
   'two-query-modes','phone-consent','ip-chain','private-report','private-revoke','privacy-local','privacy-mixed-row','privacy-dedup','privacy-file','privacy-revoke','privacy-project-isolation','scholar-offline',
@@ -45,7 +119,7 @@ foreach ($name in @('public-markup','first-run','skip','keyword-only','multi-ter
 }
 $accountPid = Invoke-DesktopCheck $binary.FullName '--verify-cloud-ui' 100
 $accountProof = Get-Content -LiteralPath (Join-Path ([IO.Path]::GetTempPath()) "Puer-account-$accountPid.json") -Raw | ConvertFrom-Json
-if ($accountProof.version -ne '0.6.3' -or $accountProof.arch -ne $arch -or $accountProof.platform -ne 'win32') { throw 'Account page version mismatch' }
+if ($accountProof.version -ne '0.6.4' -or $accountProof.arch -ne $arch -or $accountProof.platform -ne 'win32') { throw 'Account page version mismatch' }
 foreach ($name in @('cloud-start','isolated-account','no-local-code','register','bilingual-account','guest-capabilities','guest-ipc','bilingual-home','no-guest-project','dpapi-roundtrip')) {
   if ($name -notin $accountProof.checks) { throw "Missing test $name" }
   Write-Output "PASS installed $name"

@@ -43,7 +43,7 @@ async function verifyFile(file,info) {
 async function download(info,tempRoot,signal,onProgress,get=fetch,target=currentTarget()) {
   if(!info.available || info.name!==packageName(info.version,target) ||
     !versionPattern.test(info.version)||info.url!==releases+'/download/'+info.version+'/'+info.name)throw Error('安装包路径无效。')
-  const folder=await fs.mkdtemp(path.join(tempRoot,'WudengchaUpdate-'))
+  const folder=await fs.mkdtemp(path.join(tempRoot,'PuerUpdate-'))
   const file=path.join(folder,info.name)
   try {
     let url=new URL(info.url),reply
@@ -51,7 +51,7 @@ async function download(info,tempRoot,signal,onProgress,get=fetch,target=current
     const cancel=AbortSignal.any([signal,timeout])
     for(let i=0;i<=3;i++) {
       reply=await get(url,{redirect:'manual',credentials:'omit',cache:'no-store',signal:cancel,
-        headers:{Accept:'application/octet-stream','User-Agent':'Puer-Desktop/0.6.3'}})
+        headers:{Accept:'application/octet-stream','User-Agent':'Puer-Desktop/0.6.4'}})
       if(reply.status===200)break
       await reply.body?.cancel()
       if(![301,302,303,307,308].includes(reply.status)||!reply.headers.has('location'))throw Error()

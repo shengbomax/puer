@@ -19,7 +19,7 @@ const portals=Object.freeze({
 const brands={openai:'ChatGPT · OpenAI',gemini:'Gemini',antigravity:'Gemini · Antigravity CLI',qwen:'千问',doubao:'豆包',deepseek:'DeepSeek',custom:'自定义 API',harness:'DeepSeek Harness'}
 const bases={openai:'https://api.openai.com/v1',gemini:'https://generativelanguage.googleapis.com/v1beta/openai',
   doubao:'https://ark.cn-beijing.volces.com/api/v3',deepseek:'https://api.deepseek.com'}
-const verification='只回复一行 WUDENGCHA_OK，不使用工具或文件。'
+const verification='只回复一行 PUER_OK，不使用工具或文件。'
 
 function harnessPath() {
   if(process.platform!=='win32')return null
@@ -136,7 +136,7 @@ class AntigravityClient {
     if(signal?.aborted)throw Error('已停止。')
     const help=mode==='help', login=mode==='login'
     const args=help?['--help']:login?['login','--status']:agyArgs
-    const temp=fs.mkdtempSync(path.join(os.tmpdir(),'wudengcha-agy-'))
+    const temp=fs.mkdtempSync(path.join(os.tmpdir(),'puer-agy-'))
     try {
       return await new Promise((resolve,reject)=>{
         // Login status is an exit code. Discard all account details at the OS boundary.
@@ -199,7 +199,7 @@ const antigravity=new AntigravityClient()
 function runHarness(tool,prompt,probe,signal) {
   return new Promise((resolve,reject)=>{
     if(signal?.aborted)return reject(Error('已停止。'))
-    const temp=fs.mkdtempSync(path.join(os.tmpdir(),'wudengcha-'))
+    const temp=fs.mkdtempSync(path.join(os.tmpdir(),'puer-'))
     const env={}
     for(const key of ['SystemRoot','WINDIR','SystemDrive','COMSPEC','USERPROFILE','APPDATA','LOCALAPPDATA','HOMEDRIVE','HOMEPATH','PATH','PATHEXT','ProgramFiles']) {
       if(process.env[key])env[key]=process.env[key]
@@ -209,8 +209,8 @@ function runHarness(tool,prompt,probe,signal) {
     const cmdPath=path.join(process.env.SystemRoot,'System32','cmd.exe')
     const args=probe?'--profile headless --help':'--profile headless --permission-mode read-only --approval-policy never -'
     // The path travels as a quoted environment expansion, never combined with user input.
-    env.WUDENGCHA_DSH=tool.cmd
-    const child=spawn(cmdPath,['/d','/v:off','/s','/c','""%WUDENGCHA_DSH%" '+args+'"'],{
+    env.PUER_DSH=tool.cmd
+    const child=spawn(cmdPath,['/d','/v:off','/s','/c','""%PUER_DSH%" '+args+'"'],{
       cwd:temp,env,windowsHide:true,windowsVerbatimArguments:true,stdio:['pipe','pipe','ignore']})
     let output='',aborted=false
     const cancel=()=>{
@@ -259,7 +259,7 @@ class Connections {
   async verify(input,signal){
     const config=settings(input)
     const reply=await this.call(config,verification,signal)
-    if(signal?.aborted || reply.trim()!=='WUDENGCHA_OK')throw Error('未收到预期的验证短句，未连接。请检查所选模型。')
+    if(signal?.aborted || reply.trim()!=='PUER_OK')throw Error('未收到预期的验证短句，未连接。请检查所选模型。')
     const id=randomUUID()
     for(const [old,c] of this.#items) if(c.url===config.url && c.model===config.model && c.brand===config.brand)this.#items.delete(old)
     this.#items.set(id,config)

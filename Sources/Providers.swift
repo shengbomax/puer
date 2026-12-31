@@ -131,7 +131,7 @@ extension AIConnection {
 
 /// A website visit and a local executable are both insufficient to prove a working session.
 @MainActor final class ConnectionCheck:ObservableObject {
-    static let message="不要调用工具或读取文件。仅回复一行 WUDENGCHA_OK"
+    static let message="不要调用工具或读取文件。仅回复一行 PUER_OK"
     @Published private(set) var busy=false
     @Published private(set) var issue=""
     @Published private(set) var success:AIConnection?
@@ -161,7 +161,7 @@ extension AIConnection {
                 if let probe {answer=try await probe(plan,Self.message,secret)}
                 else {answer=try await runner.generate(plan,prompt:Self.message,secret:secret)}
                 guard !Task.isCancelled,generation==id else {return}
-                guard answer.trimmingCharacters(in:.whitespacesAndNewlines)=="WUDENGCHA_OK" else {
+                guard answer.trimmingCharacters(in:.whitespacesAndNewlines)=="PUER_OK" else {
                     issue="收到了回复，但校验文字不匹配。请检查所选模型和输出格式后重试。";return
                 }
                 guard !session.busy,session.register(plan,secret:secret,save:probe==nil) else {

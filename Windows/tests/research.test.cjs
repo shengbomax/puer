@@ -47,7 +47,7 @@ test('App adapters R01–R09 source keys, legacy marks, trusted work, outgoing f
   const data=input(6),echo={...entry(b.urls[0]),title:data.public_title,snippet:data.public_snippet}
   let sent=''
   const cloud=new Connections(async(_provider,prompt)=>{
-    if(!sent){sent='test';return 'WUDENGCHA_OK'}
+    if(!sent){sent='test';return 'PUER_OK'}
     sent=prompt;return '摘要 [1]'
   })
   const {id}=await cloud.verify({brand:'deepseek',model:'sample',key:'fixture'},signal)
@@ -89,7 +89,7 @@ test('Max 4 in flight, one per host, one retry per transient fault, verification
   assert.equal(outcome.attempts.length,22)
 })
 test('SQLite persistence, corrupt import isolation, revision lock, and built Word package',()=>{
-  const folder=fs.mkdtempSync(path.join(os.tmpdir(),'wudengcha-test-')),db=path.join(folder,'test.sqlite')
+  const folder=fs.mkdtempSync(path.join(os.tmpdir(),'puer-test-')),db=path.join(folder,'test.sqlite')
   try{
     const a=openDesk(db)
     assert.equal(a.desktop('view').projects.length,0);assert.ok(!fs.existsSync(db))
@@ -216,7 +216,7 @@ test('Two targets within five positions in each of three shuffles, 24 finite off
 })
 test('Manual summary approval sees the masked records and cancellation prevents the request',async()=>{
   let calls=0,shown
-  const cloud=new Connections(async(_,prompt)=>{calls++;return calls===1?'WUDENGCHA_OK':'OK [1]'})
+  const cloud=new Connections(async(_,prompt)=>{calls++;return calls===1?'PUER_OK':'OK [1]'})
   const {id}=await cloud.verify({brand:'deepseek',model:'example',key:'fixture'},signal)
   const row=c.result({url:'https://example.org/story?article=1',title:'模拟甲地 Swift',snippet:'合成乙社'},'bing','Swift',[])
   const config={clues:{historical:['模拟甲地','合成乙社']}}
@@ -251,7 +251,7 @@ test('A site root does not displace an exact organization matching two keywords'
 test('Migration of a project produced on 0.4 retains evidence, reviews, subscriptions and report snapshots on two opens',()=>{
   const {DatabaseSync}=require('node:sqlite')
   const old=require('../../Tests/Fixtures/Upgrade04.json')
-  const folder=fs.mkdtempSync(path.join(os.tmpdir(),'wudengcha-test-')),file=path.join(folder,'old.sqlite')
+  const folder=fs.mkdtempSync(path.join(os.tmpdir(),'puer-test-')),file=path.join(folder,'old.sqlite')
   try{
     const database=new DatabaseSync(file)
     database.exec('CREATE TABLE projects(id TEXT PRIMARY KEY,body TEXT NOT NULL,previous TEXT,archived INTEGER NOT NULL DEFAULT 0)')

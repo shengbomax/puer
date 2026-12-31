@@ -53,7 +53,7 @@ function createStudio({parent,cloud,settings,preview,testing,notify,revisit,prof
         connection:{asn:15169,isp:'Example network'},timezone:{id:'America/Chicago'}}
     }
     if(address&&!require('node:net').isIP(address))throw Error('出口地址无效。')
-    const isolated=require('electron').session.fromPartition('wudengcha-identity',{cache:false})
+    const isolated=require('electron').session.fromPartition('puer-identity',{cache:false})
     const source=address?'https://ipwho.is/'+address:'https://api64.ipify.org/'
     const signal=AbortSignal.any([owner.signal,AbortSignal.timeout(12000)])
     try{
@@ -360,7 +360,7 @@ function createStudio({parent,cloud,settings,preview,testing,notify,revisit,prof
     }
     return desktop(action,data)
   }
-  ipcMain.handle('wudengcha:studio',async(event,request)=>{
+  ipcMain.handle('puer:studio',async(event,request)=>{
     if(!win||event.sender!==win.webContents||event.senderFrame!==win.webContents.mainFrame||event.senderFrame?.url!==entry)
       return {ok:false,error:'已拒绝网页请求。'}
     if(accounts&&!accounts.member)return {ok:false,error:'请登录后使用此功能。'}
@@ -372,6 +372,6 @@ function createStudio({parent,cloud,settings,preview,testing,notify,revisit,prof
       if(win&&!win.isDestroyed())win.destroy()
       cancelPersonal(true);cancelScholar();cancel();phones.clear();captured=null
     },
-    close(){ipcMain.removeHandler("wudengcha:studio");clearInterval(timer);cancelPersonal(true);monitor.close();cancelScholar();cancel();phones.clear();session.close()}}
+    close(){ipcMain.removeHandler("puer:studio");clearInterval(timer);cancelPersonal(true);monitor.close();cancelScholar();cancel();phones.clear();session.close()}}
 }
 module.exports={createStudio}

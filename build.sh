@@ -47,7 +47,7 @@ for arch in arm64 x86_64; do
   swiftc -swift-version 5 "$flags[@]" -module-cache-path "$swift_cache" -parse-as-library -target "$arch-apple-macos14.0" Sources/*.swift Tests/*.swift -o "$slices/$arch"
 done
 executable="$(plutil -extract CFBundleExecutable raw -o - "$app/Contents/Info.plist")"
-[[ -n "$executable" && "$executable" != */* && "$executable" != .* ]]
+[[ "$executable" == 普尔查 ]] || { echo '当前主程序名称不匹配' >&2; exit 1; }
 lipo -create "$slices/arm64" "$slices/x86_64" -output "$app/Contents/MacOS/$executable"
 require_universal "$app/Contents/MacOS/$executable"
 require_universal "$app/Contents/Helpers/puer-node"

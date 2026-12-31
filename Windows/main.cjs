@@ -54,7 +54,7 @@ const assets=path.join(__dirname,'assets')
 const templates=require('./assets/templates.json'),codes=require('./assets/CallingCodes.json')
 let library=new Library()
 let cloud=new Connections(testing ? async(_cfg,prompt)=>{
-  if(prompt===verification)return 'WUDENGCHA_OK'
+  if(prompt===verification)return 'PUER_OK'
   if(prompt.includes('个人隐私查询报告')){
     if(/8\.8\.4\.4|202555|Example network/.test(prompt))throw Error('Unsafe preview')
     return JSON.stringify({network:'本次出口可能由多台设备共享。',phone:'号段无法证明当前持有人身份。',combined:'同时公开可能增加记录间的关联。',actions:'分享截图前移除私人信息。',review:'更换网络后再次自行核对。'})
@@ -132,7 +132,7 @@ function pick(id) {
 function showPreview({id,rect}) {
   const record=pick(id)
   closePreview()
-  const view=new WebContentsView({webPreferences:{partition:'wudengcha-web',sandbox:true,contextIsolation:true,nodeIntegration:false,
+  const view=new WebContentsView({webPreferences:{partition:'puer-web',sandbox:true,contextIsolation:true,nodeIntegration:false,
     webSecurity:true,allowRunningInsecureContent:false,webviewTag:false,disableDialogs:true,devTools:false,autoplayPolicy:'user-gesture-required'}})
   preview=view
   main.contentView.addChildView(view)
@@ -167,7 +167,7 @@ function showPreview({id,rect}) {
   return {title:record.title,url:record.url}
 }
 function configureWeb() {
-  const web=session.fromPartition('wudengcha-web')
+  const web=session.fromPartition('puer-web')
   web.setPermissionRequestHandler((_wc,_permission,callback)=>callback(false))
   web.setPermissionCheckHandler(()=>false)
   web.setDevicePermissionHandler(()=>false)
@@ -692,7 +692,7 @@ async function smoke() {
   assert.equal(desktop('view').project.reports.length,1)
   assert.equal(desktop('view').summary.confirmed,1)
   checks.push('project-reopen')
-  const file=path.join(os.tmpdir(),'Wudengcha-verification-'+process.pid+'.json')
+  const file=path.join(os.tmpdir(),'Puer-verification-'+process.pid+'.json')
   fs.writeFileSync(file,JSON.stringify({version,checks,arch:process.arch,platform:process.platform,format:host.format}),{flag:'wx'})
   app.exit(0)
 }
@@ -829,7 +829,7 @@ else {
         library=new Library();cloud=new Connections()
         rows=[];past=[];future=[];pageData=null;lastQuery=null;supplementCount=0
         job=null;current=null;selected='';config={};offer=null;lastReport=null;review=null
-        await session.fromPartition('wudengcha-web').clearStorageData()
+        await session.fromPartition('puer-web').clearStorageData()
       }
     })
     accounts.show()

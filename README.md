@@ -1,21 +1,21 @@
-# 普尔查 Puer 0.6.3
+# 普尔查 0.6.4
 
 从零散线索中，找到值得相信的出处。
 
 普尔查是一款 AI 辅助的公开信息检索与分析工作台。检索网页、GitHub 项目和学术文献，打开原文核对引用，再导出带来源的 Word 报告。AI 服务按需接入。
 
-[官网与功能介绍](https://puer.shengbomax.top/)　·　[下载与安装教程](https://shengbomax.top/puer/)　·　[GitHub 发布页](https://github.com/shengbomax/wudengcha/releases/tag/0.6.3)　·　[SHA-256](https://github.com/shengbomax/wudengcha/releases/download/0.6.3/Puer-0.6.3-SHA256SUMS.txt)
+[官网与功能介绍](https://puer.shengbomax.top/)　·　[下载与安装教程](https://shengbomax.top/puer/)　·　[GitHub 发布页](https://github.com/shengbomax/wudengcha/releases/tag/0.6.4)　·　[SHA-256](https://github.com/shengbomax/wudengcha/releases/download/0.6.4/Puer-0.6.4-SHA256SUMS.txt)
 
 | 电脑与系统 | 安装包 | 帮助 |
 | --- | --- | --- |
-| Mac，Apple 芯片或 Intel，macOS 14 及以上 | [通用 DMG](https://github.com/shengbomax/wudengcha/releases/download/0.6.3/Puer-0.6.3-macOS-universal.dmg) | [Mac 安装教程](https://shengbomax.top/puer/mac/) |
-| Windows 10 / 11，Intel 或 AMD 64 位 | [x64 EXE](https://github.com/shengbomax/wudengcha/releases/download/0.6.3/Puer-0.6.3-Windows-x64.exe) | [查看系统类型](https://shengbomax.top/puer/windows/) |
-| Windows on Arm，64 位 | [ARM64 EXE](https://github.com/shengbomax/wudengcha/releases/download/0.6.3/Puer-0.6.3-Windows-arm64.exe) | [Windows 安装教程](https://shengbomax.top/puer/windows/) |
-| 32 位 Windows 10，旧设备兼容版 | [x86 EXE](https://github.com/shengbomax/wudengcha/releases/download/0.6.3/Puer-0.6.3-Windows-x86.exe) | [兼容限制](Docs/Build.md) |
-| Linux x86_64 | [DEB](https://github.com/shengbomax/wudengcha/releases/download/0.6.3/Puer-0.6.3-Linux-x64.deb) · [RPM](https://github.com/shengbomax/wudengcha/releases/download/0.6.3/Puer-0.6.3-Linux-x64.rpm) · [tar.xz](https://github.com/shengbomax/wudengcha/releases/download/0.6.3/Puer-0.6.3-Linux-x64.tar.xz) | [Linux 安装教程](https://shengbomax.top/puer/linux/) |
-| Linux aarch64 | [DEB](https://github.com/shengbomax/wudengcha/releases/download/0.6.3/Puer-0.6.3-Linux-arm64.deb) · [RPM](https://github.com/shengbomax/wudengcha/releases/download/0.6.3/Puer-0.6.3-Linux-arm64.rpm) · [tar.xz](https://github.com/shengbomax/wudengcha/releases/download/0.6.3/Puer-0.6.3-Linux-arm64.tar.xz) | [Linux 安装教程](https://shengbomax.top/puer/linux/) |
+| Mac，Apple 芯片或 Intel，macOS 14 及以上 | [通用 DMG](https://github.com/shengbomax/wudengcha/releases/download/0.6.4/Puer-0.6.4-macOS-universal2.dmg) | [Mac 安装教程](https://shengbomax.top/puer/mac/) |
+| Windows 10 / 11，Intel 或 AMD 64 位 | [x64 EXE](https://github.com/shengbomax/wudengcha/releases/download/0.6.4/Puer-0.6.4-Windows-x64.exe) | [查看系统类型](https://shengbomax.top/puer/windows/) |
+| Windows on Arm，64 位 | [ARM64 EXE](https://github.com/shengbomax/wudengcha/releases/download/0.6.4/Puer-0.6.4-Windows-arm64.exe) | [Windows 安装教程](https://shengbomax.top/puer/windows/) |
+| 32 位 Windows 10，旧设备兼容版 | [x86 EXE](https://github.com/shengbomax/wudengcha/releases/download/0.6.4/Puer-0.6.4-Windows-x86.exe) | [兼容限制](Docs/Build.md) |
+| Linux x86_64 | [DEB](https://github.com/shengbomax/wudengcha/releases/download/0.6.4/Puer-0.6.4-Linux-x64.deb) · [RPM](https://github.com/shengbomax/wudengcha/releases/download/0.6.4/Puer-0.6.4-Linux-x64.rpm) · [tar.xz](https://github.com/shengbomax/wudengcha/releases/download/0.6.4/Puer-0.6.4-Linux-x64.tar.xz) | [Linux 安装教程](https://shengbomax.top/puer/linux/) |
+| Linux aarch64 | [DEB](https://github.com/shengbomax/wudengcha/releases/download/0.6.4/Puer-0.6.4-Linux-arm64.deb) · [RPM](https://github.com/shengbomax/wudengcha/releases/download/0.6.4/Puer-0.6.4-Linux-arm64.rpm) · [tar.xz](https://github.com/shengbomax/wudengcha/releases/download/0.6.4/Puer-0.6.4-Linux-arm64.tar.xz) | [Linux 安装教程](https://shengbomax.top/puer/linux/) |
 
-下载无需登录。浏览器下载中断时，请保持[官网下载页](https://shengbomax.top/puer/)打开，按提示继续。新用户请选择上表的 Puer 安装包。发布附件中以 Wudengcha 开头的两个文件供旧客户端升级使用。
+下载无需登录。浏览器下载中断时，请保持[官网下载页](https://shengbomax.top/puer/)打开，按提示继续。首次安装请选择上表中的普尔查安装包。发布页另列的兼容附件专供旧版自动升级使用。
 
 **源码与构建**　[Mac 工程](普尔查.xcodeproj) · [Swift 源码](Sources/) · [Windows 和 Linux 共享客户端](Windows/) · [Linux 打包](Linux/) · [从源码构建与核验](Docs/Build.md)
 
@@ -23,7 +23,9 @@
 
 ## 本版更新
 
-Windows 和 Linux 更换了网页解析组件，修复了特定网页可能导致解析卡住的问题。建议这两个平台的用户升级。Mac 通用包、安装指南和校验清单也已同步到 0.6.3。详见[验证范围](Docs/Validation.md)。
+Mac 常规版的应用、主程序和进程都叫「普尔查」。Windows 开始菜单和 Linux 中文应用菜单使用同一名称。三个平台的中英文 AI 连接提示与验证回复也已统一。
+
+Mac 用户首次安装请选上表的 **universal2** 通用版。旧版自动更新器会选择兼容包，可能保留原来的内部进程名。希望 Mac 进程也显示「普尔查」时，请退出应用并用上表的通用版替换。无需手动改名。安装前请备份项目，升级时沿用原安装位置。详见[验证范围](Docs/Validation.md)。
 
 ## 登录与访客
 
@@ -37,7 +39,7 @@ Windows 和 Linux 更换了网页解析组件，修复了特定网页可能导�
 
 [英文登录界面](Docs/English.png)　·　[账号和数据说明](Docs/Account.md)　·　[发布验证](Docs/Validation.md)　·　[数据来源与许可](Docs/Credits.md)
 
-本仓库提供公开安装包、校验值和下载验证流程。当前桌面版在私有仓库构建，公开仓库中保留的早期工程仅供查阅。
+[构建说明](Docs/Build.md)列出了从本仓库的用户端源码编译和自检的方法。账号服务部署配置与管理工具保持私有。
 
 ![五个默认来源和可选的 GitHub、Google 搜索](Docs/Home.jpg)
 
@@ -146,7 +148,7 @@ Windows 和 Linux 更换了网页解析组件，修复了特定网页可能导�
 
 三个系统都支持以下五家云端 API 和自定义兼容接口。Mac 和 Windows 支持 Antigravity CLI 和 DeepSeek Harness。Linux 可使用云端 API，也可连接应用能识别的 Antigravity CLI 可执行文件。Mac 还可选 Codex、Qwen Code 和快捷指令。
 
-**接入 Gemini**　选择「Gemini」下的「Antigravity CLI」。首次使用先按 [Google 官方说明](https://antigravity.google/docs/cli/) 安装命令行工具，在Mac 和 Linux 终端或 Windows PowerShell 执行 `agy login`。已登录可直接点「验证并连接」。普尔查使用该工具当前选择的模型和账号，每次通过标准输入发起独立请求。请留意模型、用量与工具的会话保留设置。Mac 上原有的 Gemini CLI 选项会自动迁移，需重新验证。Windows 检测官方默认安装位置 `%LOCALAPPDATA%\agy\bin\agy.exe`。如当前系统不支持工具的受限模式，或使用 Google AI Studio 密钥，请选「Gemini API」。
+**接入 Gemini**　选择「Gemini」下的「Antigravity CLI」。首次使用先按 [Google 官方说明](https://antigravity.google/docs/cli/) 安装命令行工具，在 Mac 和 Linux 终端或 Windows PowerShell 执行 `agy login`。已登录可直接点「验证并连接」。普尔查使用该工具当前选择的模型和账号，每次通过标准输入发起独立请求。请留意模型、用量与工具的会话保留设置。Mac 上原有的 Gemini CLI 选项会自动迁移，需重新验证。Windows 检测官方默认安装位置 `%LOCALAPPDATA%\agy\bin\agy.exe`。如当前系统不支持工具的受限模式，或使用 Google AI Studio 密钥，请选「Gemini API」。
 
 | 入口 | 可用方式 |
 | --- | --- |

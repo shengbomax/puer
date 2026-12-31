@@ -86,7 +86,7 @@ enum ReportDocument {
         let legal:Set<String>=["[Content_Types].xml","_rels/.rels","word/styles.xml","word/document.xml","word/_rels/document.xml.rels"]
         guard Set(contents.keys)==legal else {throw AIError("Word 文档结构不完整。")}
         let files=FileManager.default
-        let root=files.temporaryDirectory.appendingPathComponent("WudengchaWord-"+UUID().uuidString,isDirectory:true)
+        let root=files.temporaryDirectory.appendingPathComponent("PuerWord-"+UUID().uuidString,isDirectory:true)
         try files.createDirectory(at:root,withIntermediateDirectories:false,attributes:[.posixPermissions:0o700])
         defer {try? files.removeItem(at:root)}
         for (name,xml) in contents {

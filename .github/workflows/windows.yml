@@ -1,4 +1,4 @@
-name: 普尔查 0.6.3 · Mac、Windows 与 Linux 下载入口
+name: 普尔查 0.6.4 · Mac、Windows 与 Linux 下载入口
 on:
   workflow_dispatch:
     inputs:
@@ -19,5 +19,5 @@ jobs:
     uses: ./.github/workflows/verify-download.yml
     with:
       source: ${{ inputs.source }}
-      windows_sha256: '725ee300b6e9d43e2f4968fd7b2b699267bdd672cde01d74ed57e80e49d823eb'
-      mac_sha256: '8750a6635627c9218147897bd72d944749d94ddf453f0992ac89af3563d32b71'
+      windows_sha256: 'adc772929ea058764f6b9014b268b027c0d2c809ae1d4e5ef66b406f533dd8ca'
+      mac_sha256: '0aa773dcc2d8ea3b0b71b10c82d8813f1a9070462b642ad54fa68e3f33d58b08'

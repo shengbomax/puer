@@ -187,11 +187,11 @@ private func sampleHits(_ request:SearchRequest) -> [WebHit] {
         precondition(NSImage(systemSymbolName:service.symbol,accessibilityDescription:nil) != nil)
         let marker="fixture-\(index)"
         verification.check(item,key:marker,session:session) { choice,prompt,secret in
-            precondition(prompt==ConnectionCheck.message && prompt.contains("WUDENGCHA_OK"))
+            precondition(prompt==ConnectionCheck.message && prompt.contains("PUER_OK"))
             let req=try CloudAPI.request(choice,prompt:prompt,secret:secret)
             precondition(req.httpMethod=="POST" && req.url==item.endpoint && req.url?.path.hasSuffix("/chat/completions")==true)
             precondition(!String(decoding:req.httpBody!,as:UTF8.self).contains(marker))
-            return "WUDENGCHA_OK\n"
+            return "PUER_OK\n"
         }
         await settle()
         precondition(verification.success==item && session.known(item) && session.key(for:item)==marker)
@@ -213,7 +213,7 @@ private func sampleHits(_ request:SearchRequest) -> [WebHit] {
     precondition(verification.success==nil && !verification.issue.isEmpty && !session.known(another))
     verification.check(another,key:"fixture",session:session) {_,_,_ in
         try? await Task.sleep(for:.milliseconds(10))
-        return "WUDENGCHA_OK"
+        return "PUER_OK"
     }
     verification.reset()
     try? await Task.sleep(for:.milliseconds(25))
@@ -222,7 +222,7 @@ private func sampleHits(_ request:SearchRequest) -> [WebHit] {
     let custom=AIConnection(kind:.api,service:.custom,baseURL:"https://example.com/v1",model:"demo")
     verification.check(custom,key:"fixture",session:session,advanced:true) {choice,_,_ in
         precondition(choice.endpoint?.host=="example.com")
-        return "WUDENGCHA_OK"
+        return "PUER_OK"
     }
     await settle()
     precondition(verification.success==custom)
@@ -245,8 +245,8 @@ private func sampleHits(_ request:SearchRequest) -> [WebHit] {
     print("OK verified provider switch, opt-in automatic analysis, citation check, disconnect and no persisted test credentials")
 }
 
-@MainActor func checkWudengcha() async {
-    precondition(AppRelease.current==AppRelease(version:"0.6.3",build:14) && Bundle.main.bundleIdentifier=="app.wudengcha.mac")
+@MainActor func checkPuer() async {
+    precondition(AppRelease.current==AppRelease(version:"0.6.4",build:15) && Bundle.main.bundleIdentifier=="app.wudengcha.mac")
     precondition(AppRelease.current.newer(than:.init(version:"0.4",build:4)))
     precondition(AppRelease.current.newer(than:.init(version:"0.5",build:6)))
     let reader = PageReader(URL(string:"https://example.org")!)

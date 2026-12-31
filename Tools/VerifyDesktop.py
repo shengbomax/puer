@@ -48,7 +48,7 @@ for f in [root/'README.md',*(root/'Docs').glob('*.md'),root/'Linux/README.md']:
         target = (f.parent / link.split('#')[0]).resolve()
         require(root in target.parents and target.exists(), f.name+' broken link '+link)
     require(not re.search(r'Puer-(?!'+re.escape(version)+r'-)\d+\.\d+',body), f.name+' references another installer version')
-models = {'mac':'macOS-universal.dmg','windows':'Windows-x64.exe','windows-arm64':'Windows-arm64.exe','windows-x86':'Windows-x86.exe'}
+models = {'mac':'macOS-universal2.dmg','windows':'Windows-x64.exe','windows-arm64':'Windows-arm64.exe','windows-x86':'Windows-x86.exe'}
 models.update({'linux-'+cpu+'-'+ext.split('.')[0]: 'Linux-'+cpu+'.'+ext for cpu in ('x64','arm64') for ext in ('deb','rpm','tar.xz')})
 require(set(models) == set(files), 'missing or unexpected target')
 require(len(set(item['sha256'][:12] for item in files.values()))==len(models), 'duplicate package identifier')
@@ -97,6 +97,11 @@ require("packageName('"+version+"',host)" in read('Windows/platform.cjs'),'updat
 tracked_workflows = {p.relative_to(root).as_posix() for p in (root/'.github/workflows').iterdir()
                      if p.suffix.lower() in ('.yml','.yaml')}
 require(tracked_workflows == set(workflow_names), 'review workflow coverage')
+require('[[ "$executable" == "普尔查" ]]' in mac_check,'Mac executable name')
+import runpy
+errors=runpy.run_path(str(root/'Tools/CheckBrand.py'))['audit'](root)
+require(not errors, 'client naming or compatibility '+str(errors[:8]))
+print('PASS Puer desktop names, version labels and compatibility identifiers')
 print('PASS release links, read-only workflows, platform matrix, correct guide and build pins')
 
 def verify_tag():
@@ -142,9 +147,16 @@ def online(website, audit):
                         and os.getenv('GITHUB_REPOSITORY')==repo and os.getenv('PUER_REPO_READ')):
                     request.add_unredirected_header('Authorization','Bearer '+os.environ['PUER_REPO_READ'])
                 with opener.open(request,timeout=35) as response:
+                    # HTTPResponse.read(n) can return fewer bytes than Content-Length
+                    # after an interrupted connection. Retry incomplete transfers only.
+                    declared=response.headers.get('Content-Length')
+                    if declared is not None and (not declared.isdecimal() or int(declared)>limit):
+                        raise ValueError('Unexpected response length')
                     body=response.read(limit+1)
                     if response.status!=200 or len(body)>limit:
                         raise ValueError('Unexpected response length')
+                    if declared is not None and len(body)!=int(declared):
+                        raise EOFError('Incomplete transfer')
                     return body if pdf else body.decode('utf8')
             except Exception as exc:
                 # Never log request headers, redirect targets or query strings.
@@ -157,21 +169,24 @@ def online(website, audit):
     require(about['default_branch']=='main' and about['homepage']=='https://puer.shengbomax.top/' and not about['archived'] and not about['disabled'],'repository settings')
     require(all(s in about['description'] for s in ['普尔查','macOS','Intel','Windows','Linux','ARM64','x86']), 'repository description')
     release=json.loads(get(api+'/releases/latest'))
+    require(release['name']=='普尔查 '+version, 'release title')
     require(not release['draft'] and not release['prerelease'] and release['tag_name']==version and version in release['name'], 'latest public release')
     assets={a['name']:a for a in release['assets']}
     regular={p['name']:p for p in files.values()}
     compat_win='Wudengcha-'+version+'-Windows-x64.exe'
     compat_mac='Wudengcha-'+version+'-macOS-arm64.dmg'
-    require(len(assets)==len(release['assets']) and set(assets)==set(regular)|{compat_win,compat_mac,manifest_name,'SHA256SUMS.txt'},'release attachments')
+    compat_universal='Puer-'+version+'-macOS-universal.dmg'
+    require(len(assets)==len(release['assets']) and set(assets)==set(regular)|{compat_win,compat_mac,compat_universal,manifest_name,'SHA256SUMS.txt'},'release attachments')
     for name,item in assets.items():
         require(item['state']=='uploaded' and item['browser_download_url']==downloads+name and re.fullmatch('sha256:[0-9a-f]{64}',item['digest']),name)
         if name in regular:
             require(item['digest']=='sha256:'+regular[name]['sha256'] and item['size']==regular[name]['size'],name+' metadata')
+    require(len({assets[n]['digest'] for n in (files['mac']['name'],compat_universal,compat_mac)})==3, 'Mac installer variants')
     require(assets[compat_win]['digest']==assets[files['windows']['name']]['digest'],'Windows compatibility installer')
     manifest=''.join(item['sha256']+'  '+item['name']+'\n' for item in files.values())
     require(get(downloads+manifest_name)==manifest, 'release checksum file')
     full=get(downloads+'SHA256SUMS.txt').splitlines()
-    require(len(full)==len(regular)+2 and set(full)=={assets[n]['digest'][7:]+'  '+n for n in list(regular)+[compat_win,compat_mac]}, 'compatibility checksum file')
+    require(len(full)==len(regular)+3 and set(full)=={assets[n]['digest'][7:]+'  '+n for n in list(regular)+[compat_win,compat_mac,compat_universal]}, 'compatibility checksum file')
     print('PASS public repository, current release, all assets and compatibility files')
     if audit:
         require(json.loads(get(api+'/commits/main'))['sha']==verify_tag(), 'audit must use the published main commit')

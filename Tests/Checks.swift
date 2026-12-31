@@ -37,7 +37,7 @@ func runChecks(_ d:Desk) {
     d.mark(d.rows[0].id,.skip)
     d.undoMark()
     check(d.rows[0].review == .todo,"undo last review")
-    let csvURL=FileManager.default.temporaryDirectory.appendingPathComponent("Wudengcha-"+String(ProcessInfo.processInfo.processIdentifier)+"-verify.csv")
+    let csvURL=FileManager.default.temporaryDirectory.appendingPathComponent("Puer-"+String(ProcessInfo.processInfo.processIdentifier)+"-verify.csv")
     try! Report.csv(d.rows).write(to:csvURL,atomically:true,encoding:.utf8)
     let batch=Batch.files([csvURL])
     check(batch.failures.isEmpty && batch.rows.count==7 && batch.rows[0].kind == .conflict && batch.rows[4].review == .mine,"on-disk file export and import")
@@ -81,7 +81,7 @@ func checkGuide() {
         view.layoutSubtreeIfNeeded()
         guard let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else {exit(11)}
         view.cacheDisplay(in: view.bounds, to: rep)
-        let path = FileManager.default.temporaryDirectory.appendingPathComponent("Wudengcha-"+String(ProcessInfo.processInfo.processIdentifier)+"-"+page.rawValue+".png")
+        let path = FileManager.default.temporaryDirectory.appendingPathComponent("Puer-"+String(ProcessInfo.processInfo.processIdentifier)+"-"+page.rawValue+".png")
         try! rep.representation(using: .png, properties: [:])!.write(to: path)
     }
     print("OK rendered all guide topics")
@@ -125,7 +125,7 @@ func checkGuide() {
         view.layoutSubtreeIfNeeded()
         let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds)!
         view.cacheDisplay(in: view.bounds, to: rep)
-        let path = FileManager.default.temporaryDirectory.appendingPathComponent("Wudengcha-\(ProcessInfo.processInfo.processIdentifier)-\(name).png")
+        let path = FileManager.default.temporaryDirectory.appendingPathComponent("Puer-\(ProcessInfo.processInfo.processIdentifier)-\(name).png")
         try! rep.representation(using: .png, properties: [:])!.write(to: path)
     }
     for engine in SearchEngine.allCases {
@@ -548,7 +548,7 @@ func render<V:View>(_ root:V, _ name:String, _ width:CGFloat, _ height:CGFloat) 
     let rep=view.bitmapImageRepForCachingDisplay(in:view.bounds)!
     view.cacheDisplay(in:view.bounds,to:rep)
     let temp=FileManager.default.temporaryDirectory
-    let url=temp.appendingPathComponent("Wudengcha-\(ProcessInfo.processInfo.processIdentifier)-\(name).png")
+    let url=temp.appendingPathComponent("Puer-\(ProcessInfo.processInfo.processIdentifier)-\(name).png")
     try! rep.representation(using:.png,properties:[:])!.write(to:url)
     return view
 }

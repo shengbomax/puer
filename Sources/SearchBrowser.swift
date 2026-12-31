@@ -311,7 +311,7 @@ struct SearchBrowser: View {
         .onChange(of:desk.web) { _,active in
             if !active { focused=false; keys=false }
         }
-        .onReceive(NotificationCenter.default.publisher(for:Notification.Name("WudengchaNavigate"))) { event in
+        .onReceive(NotificationCenter.default.publisher(for:Notification.Name("PuerNavigate"))) { event in
             guard !reportOpen, let action=event.object as? String else {return}
             if desk.guestOnly && !["next","prev","back","forward","home"].contains(action) {return}
             switch action {

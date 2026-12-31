@@ -64,7 +64,7 @@ test('Public only, Unicode offsets, abort instead of sending through a failed re
 test('Five service verification, prompt isolation, opt-in and switching',async()=>{
   const captured=[]
   const cloud=new Connections(async(provider,prompt)=>{
-    if(prompt===verification)return 'WUDENGCHA_OK'
+    if(prompt===verification)return 'PUER_OK'
     captured.push(prompt)
     return prompt.includes('检索助手')?'{"qualifier":"Swift 官方组织"}':'核心发现 [1]'
   })

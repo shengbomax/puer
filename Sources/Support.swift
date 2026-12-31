@@ -35,6 +35,14 @@ enum Distribution {
 }
 
 struct LocalUpgrade: Equatable {
+    // Prior updaters require the old internal filename. Keep it only for compatibility.
+    static let legacyExecutable = "雾灯查"
+    static func validExecutable(_ info:[String:Any]) -> Bool {
+        guard let name=info["CFBundleExecutable"] as? String else {return false}
+        if name == legacyExecutable {return true}
+        return name == "普尔查" && info["CFBundleName"] as? String == name
+            && info["CFBundleDisplayName"] as? String == name
+    }
     let source:URL
     let release:AppRelease
     let team:String?
@@ -47,7 +55,7 @@ struct LocalUpgrade: Equatable {
               let info=try PropertyListSerialization.propertyList(from:data,format:nil) as? [String:Any],
               info["CFBundleIdentifier"] as? String == "app.wudengcha.mac",
               info["CFBundlePackageType"] as? String == "APPL",
-              info["CFBundleExecutable"] as? String == "雾灯查",
+              validExecutable(info),
               let version=info["CFBundleShortVersionString"] as? String,
               let raw=info["CFBundleVersion"] as? String,let build=Int(raw) else {
             throw AIError("请选择普尔查应用本体，不能使用快捷方式或其他软件。")
@@ -81,7 +89,7 @@ struct LocalUpgrade: Equatable {
         let old=try Self.inspect(app)
         try validate(against:old)
         let base=app.deletingLastPathComponent()
-        let holder=base.appendingPathComponent(".wudengcha-update-"+UUID().uuidString,isDirectory:true)
+        let holder=base.appendingPathComponent(".puer-update-"+UUID().uuidString,isDirectory:true)
         try files.createDirectory(at:holder,withIntermediateDirectories:false,attributes:[.posixPermissions:0o700])
         let copy=holder.appendingPathComponent("普尔查.app")
         var swapped=false
@@ -316,7 +324,7 @@ struct FeedbackSheet:View {
     @Binding var draft:FeedbackDraft
     @State private var note=""
     @State private var preview=false
-    private let url=Distribution.configured("WudengchaFeedbackURL")
+    private let url=Distribution.configured("PuerFeedbackURL")
     var body:some View {
         VStack(alignment:.leading,spacing:14) {
             HStack {
