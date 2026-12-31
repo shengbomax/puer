@@ -39,7 +39,7 @@ node build-desktop.cjs x64
 
 ## 核对下载
 
-从[官网](https://shengbomax.top/puer/)或[发布页](https://github.com/shengbomax/wudengcha/releases)取得安装包和同版校验文件。在下载目录运行适用于系统的命令。将输出的 64 位摘要逐字与同名文件的校验值核对，不一致时停止安装。
+从[官网](https://shengbomax.top/puer/)或[发布页](https://github.com/shengbomax/puer/releases)取得安装包和同版校验文件。在下载目录运行适用于系统的命令。将输出的 64 位摘要逐字与同名文件的校验值核对，不一致时停止安装。
 
 ```sh
 shasum -a 256 Puer-0.6.4-macOS-universal2.dmg
@@ -63,7 +63,7 @@ ARM64、x86、RPM 或便携版请改用实际文件名。Mac 使用本机临时�
 
 ## 名称检查
 
-运行 `python3 Tools/CheckBrand.py` 可独立核对 Mac 主程序、Xcode 构建配置、Windows 与 Linux 的包名、语言文件、AI 验证短句和说明。仓库地址、旧版应用标识、已保存项目的格式与旧数据目录用于兼容。新装和升级还需要检查打包后的名称及快捷方式。
+运行 `python3 Tools/CheckBrand.py` 可独立核对 Mac 主程序、Xcode 构建配置、Windows 与 Linux 的包名、语言文件、AI 验证短句和说明。更新服务保留原入口、旧版应用标识、已保存项目的格式与旧数据目录，供已安装的客户端继续使用。新装和升级还需要检查打包后的名称及快捷方式。
 
 ## 发布一致性
 

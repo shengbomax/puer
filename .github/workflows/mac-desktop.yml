@@ -5,7 +5,7 @@ permissions:
   contents: read
 jobs:
   desktop:
-    if: github.repository == 'shengbomax/wudengcha' && github.ref == 'refs/heads/main'
+    if: github.repository == 'shengbomax/puer' && github.ref == 'refs/heads/main'
     strategy:
       fail-fast: false
       matrix:

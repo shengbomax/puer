@@ -78,7 +78,7 @@ if (root/'.git').exists():
 print('PASS Puer',version,'·',len(files),'downloads ·',len(compiled),'Swift files · project, documentation and workflows')
 
 readme=read('README.md')
-repo='shengbomax/wudengcha'
+repo='shengbomax/puer'
 downloads='https://github.com/'+repo+'/releases/download/'+version+'/'
 manifest_name='Puer-'+version+'-SHA256SUMS.txt'
 require(set(re.findall(re.escape(downloads)+r'([^\s)]+)',readme))=={p['name'] for p in files.values()}|{manifest_name}, 'README release links')

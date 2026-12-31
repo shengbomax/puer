@@ -4,22 +4,26 @@
 
 普尔查是一款 AI 辅助的公开信息检索与分析工作台。检索网页、GitHub 项目和学术文献，打开原文核对引用，再导出带来源的 Word 报告。AI 服务按需接入。
 
-[官网与功能介绍](https://puer.shengbomax.top/)　·　[下载与安装教程](https://shengbomax.top/puer/)　·　[GitHub 发布页](https://github.com/shengbomax/wudengcha/releases/tag/0.6.4)　·　[SHA-256](https://github.com/shengbomax/wudengcha/releases/download/0.6.4/Puer-0.6.4-SHA256SUMS.txt)
+[官网与功能介绍](https://puer.shengbomax.top/)　·　[下载与安装教程](https://shengbomax.top/puer/)　·　[GitHub 发布页](https://github.com/shengbomax/puer/releases/tag/0.6.4)　·　[SHA-256](https://github.com/shengbomax/puer/releases/download/0.6.4/Puer-0.6.4-SHA256SUMS.txt)
 
 | 电脑与系统 | 安装包 | 帮助 |
 | --- | --- | --- |
-| Mac，Apple 芯片或 Intel，macOS 14 及以上 | [通用 DMG](https://github.com/shengbomax/wudengcha/releases/download/0.6.4/Puer-0.6.4-macOS-universal2.dmg) | [Mac 安装教程](https://shengbomax.top/puer/mac/) |
-| Windows 10 / 11，Intel 或 AMD 64 位 | [x64 EXE](https://github.com/shengbomax/wudengcha/releases/download/0.6.4/Puer-0.6.4-Windows-x64.exe) | [查看系统类型](https://shengbomax.top/puer/windows/) |
-| Windows on Arm，64 位 | [ARM64 EXE](https://github.com/shengbomax/wudengcha/releases/download/0.6.4/Puer-0.6.4-Windows-arm64.exe) | [Windows 安装教程](https://shengbomax.top/puer/windows/) |
-| 32 位 Windows 10，旧设备兼容版 | [x86 EXE](https://github.com/shengbomax/wudengcha/releases/download/0.6.4/Puer-0.6.4-Windows-x86.exe) | [兼容限制](Docs/Build.md) |
-| Linux x86_64 | [DEB](https://github.com/shengbomax/wudengcha/releases/download/0.6.4/Puer-0.6.4-Linux-x64.deb) · [RPM](https://github.com/shengbomax/wudengcha/releases/download/0.6.4/Puer-0.6.4-Linux-x64.rpm) · [tar.xz](https://github.com/shengbomax/wudengcha/releases/download/0.6.4/Puer-0.6.4-Linux-x64.tar.xz) | [Linux 安装教程](https://shengbomax.top/puer/linux/) |
-| Linux aarch64 | [DEB](https://github.com/shengbomax/wudengcha/releases/download/0.6.4/Puer-0.6.4-Linux-arm64.deb) · [RPM](https://github.com/shengbomax/wudengcha/releases/download/0.6.4/Puer-0.6.4-Linux-arm64.rpm) · [tar.xz](https://github.com/shengbomax/wudengcha/releases/download/0.6.4/Puer-0.6.4-Linux-arm64.tar.xz) | [Linux 安装教程](https://shengbomax.top/puer/linux/) |
+| Mac，Apple 芯片或 Intel，macOS 14 及以上 | [通用 DMG](https://github.com/shengbomax/puer/releases/download/0.6.4/Puer-0.6.4-macOS-universal2.dmg) | [Mac 安装教程](https://shengbomax.top/puer/mac/) |
+| Windows 10 / 11，Intel 或 AMD 64 位 | [x64 EXE](https://github.com/shengbomax/puer/releases/download/0.6.4/Puer-0.6.4-Windows-x64.exe) | [查看系统类型](https://shengbomax.top/puer/windows/) |
+| Windows on Arm，64 位 | [ARM64 EXE](https://github.com/shengbomax/puer/releases/download/0.6.4/Puer-0.6.4-Windows-arm64.exe) | [Windows 安装教程](https://shengbomax.top/puer/windows/) |
+| 32 位 Windows 10，旧设备兼容版 | [x86 EXE](https://github.com/shengbomax/puer/releases/download/0.6.4/Puer-0.6.4-Windows-x86.exe) | [兼容限制](Docs/Build.md) |
+| Linux x86_64 | [DEB](https://github.com/shengbomax/puer/releases/download/0.6.4/Puer-0.6.4-Linux-x64.deb) · [RPM](https://github.com/shengbomax/puer/releases/download/0.6.4/Puer-0.6.4-Linux-x64.rpm) · [tar.xz](https://github.com/shengbomax/puer/releases/download/0.6.4/Puer-0.6.4-Linux-x64.tar.xz) | [Linux 安装教程](https://shengbomax.top/puer/linux/) |
+| Linux aarch64 | [DEB](https://github.com/shengbomax/puer/releases/download/0.6.4/Puer-0.6.4-Linux-arm64.deb) · [RPM](https://github.com/shengbomax/puer/releases/download/0.6.4/Puer-0.6.4-Linux-arm64.rpm) · [tar.xz](https://github.com/shengbomax/puer/releases/download/0.6.4/Puer-0.6.4-Linux-arm64.tar.xz) | [Linux 安装教程](https://shengbomax.top/puer/linux/) |
 
 下载无需登录。浏览器下载中断时，请保持[官网下载页](https://shengbomax.top/puer/)打开，按提示继续。首次安装请选择上表中的普尔查安装包。发布页另列的兼容附件专供旧版自动升级使用。
 
 **源码与构建**　[Mac 工程](普尔查.xcodeproj) · [Swift 源码](Sources/) · [Windows 和 Linux 共享客户端](Windows/) · [Linux 打包](Linux/) · [从源码构建与核验](Docs/Build.md)
 
-仓库展示桌面用户端、测试和构建说明。账号后台与运维服务独立部署。开发构建默认使用离线账号示例，可直接体验访客检索。正式客户端可使用邮箱登录。仓库地址保留原名称，以便旧版继续检查更新。
+仓库展示桌面用户端、测试和构建说明。账号后台与运维服务独立部署。开发构建默认使用离线账号示例，可直接体验访客检索。正式客户端可使用邮箱登录。
+
+## 旧版升级
+
+[普尔查主仓库](https://github.com/shengbomax/puer)提供源码和正式版下载。本版仍可从原入口检查更新。使用 Git 时，请执行 `git remote set-url origin https://github.com/shengbomax/puer.git`。若当前版本没有更新按钮，请在上表选择对应系统和架构，核对校验值后安装。升级前建议先导出重要项目，无需删除原有数据。
 
 ## 本版更新
 
