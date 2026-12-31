@@ -1,11 +1,11 @@
-name: 普尔查 0.6.5 · 验证 Mac 通用版（Intel 与 Apple 芯片）
+name: 普尔查 0.6.4 · 验证 Mac 通用版（Intel 与 Apple 芯片）
 on:
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 jobs:
   desktop:
-    if: github.repository == 'shengbomax/puer' && github.ref == 'refs/heads/main' && github.actor == 'shengbomax' && github.triggering_actor == 'shengbomax'
+    if: github.repository == 'shengbomax/puer' && github.ref == 'refs/heads/main'
     strategy:
       fail-fast: false
       matrix:
@@ -17,19 +17,17 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     env:
-      IMAGE: Puer-0.6.5-macOS-universal2.dmg
-      VERSION: '0.6.5'
-      SHA256: cdb7c12ce25b84c9aa9c2aa740ca9655d6865723ca8210a3947da73e83d78f2d
+      IMAGE: Puer-0.6.4-macOS-universal2.dmg
+      VERSION: '0.6.4'
+      SHA256: 0aa773dcc2d8ea3b0b71b10c82d8813f1a9070462b642ad54fa68e3f33d58b08
       CPU: ${{ matrix.cpu }}
     steps:
-      # GitHub 仅对有推送权限的身份开放未发布附件。只读固定文件，无仓库签出。
-      - name: 读取指定候选包，先核对摘要再挂载
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: 从公开发布页下载并核对通用安装包
         run: |
           set -euo pipefail
           [[ "$(uname -m)" == "$CPU" ]]
-          gh api -H 'Accept: application/octet-stream' "repos/$GITHUB_REPOSITORY/releases/assets/978372927" > "$IMAGE"
+          base="https://github.com/$GITHUB_REPOSITORY/releases/download/$VERSION"
+          curl --fail --silent --show-error --location --proto '=https' --retry 3 "$base/$IMAGE" -o "$IMAGE"
           echo "$SHA256  $IMAGE" | shasum -a 256 -c -
       - name: 只读挂载，核对应用名称、版本、签名和两种处理器架构
         run: |
@@ -42,7 +40,7 @@ jobs:
           trap 'hdiutil detach -quiet "$mount"' EXIT
           app="$mount/普尔查.app"
           codesign --verify --all-architectures --strict --deep "$app"
-          [[ "$(plutil -extract CFBundleVersion raw -o - "$app/Contents/Info.plist")" == 16 ]]
+          [[ "$(plutil -extract CFBundleVersion raw -o - "$app/Contents/Info.plist")" == 15 ]]
           [[ "$(plutil -extract CFBundleShortVersionString raw -o - "$app/Contents/Info.plist")" == "$VERSION" ]]
           [[ -z "$(find "$app" \( -iname '*admin*' -o -name '*.sql' -o -name '*.sqlite*' -o -name '.env*' \) -print)" ]]
           plist="$app/Contents/Info.plist"
