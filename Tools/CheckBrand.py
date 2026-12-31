@@ -11,7 +11,7 @@ def normalize(body):
     return re.sub(r'\\u([0-9a-fA-F]{4})',lambda m:chr(int(m[1],16)),v).replace('\u200b','').replace('\ufeff','')
 def legacy_ok(path,line):
     # Only erase the technical literals in their specific contexts, never a whole line.
-    value=re.sub(r'(?<![A-Za-z0-9_-])shengbomax/wudengcha(?![A-Za-z0-9_-])','',line)
+    value=line
     if path in {'Info.plist','普尔查.xcodeproj/project.pbxproj','build.sh','Sources/AccountPreview.swift','Sources/Language.swift','Sources/ResearchController.swift','Sources/Support.swift','Tests/PuerChecks.swift','Tests/Integration/Live.swift','Tests/Integration/Welcome.swift','Tests/Integration/check_services.py'}:
         value=value.replace('app.wudengcha.mac','')
     if path=='Windows/package.json':
