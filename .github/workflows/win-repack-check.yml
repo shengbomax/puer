@@ -1,4 +1,4 @@
-name: 普尔查 0.6.5 · 核对 GitHub 与两个官网的版本
+name: 普尔查 0.6.6 · 核对 GitHub 与两个官网的版本
 on:
   workflow_dispatch:
 permissions:
