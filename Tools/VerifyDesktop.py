@@ -37,7 +37,12 @@ objects = plistlib.loads(project.read_bytes())['objects']
 phase, = [o for o in objects.values() if o['isa']=='PBXSourcesBuildPhase']
 compiled = [objects[objects[key]['fileRef']]['path'] for key in phase['files']]
 sources = [p.name for folder in ('Sources','Tests') for p in (root/folder).glob('*.swift')]
-require(sorted(compiled) == sorted(sources), 'Xcode source membership')
+import runpy
+compiler=runpy.run_path(str(root/'Tools/BuildScripts.py'))
+build, = [o for o in objects.values() if o['isa']=='PBXShellScriptBuildPhase']
+require(build['inputPaths']==['$(SRCROOT)/'+f for f in ['Tools/BuildScripts.py']+compiler['INPUTS']], 'compiled script inputs')
+require(build['outputPaths']==['$(DERIVED_FILE_DIR)/PuerScripts.swift'] and 'enum PuerScripts' in compiler['generate'](), 'compiled script output')
+require(sorted(compiled) == sorted(sources+['PuerScripts.swift']), 'Xcode source membership')
 for f in ('README.md','Docs/Account.md','Docs/Build.md','Docs/Validation.md','Linux/README.md'):
     require(version in read(f).splitlines()[0], 'document headline ' + f)
 for f in [root/'README.md',*(root/'Docs').glob('*.md'),root/'Linux/README.md']:
@@ -71,8 +76,17 @@ for name, targets in [('win-repack-check',[]),('mac-desktop',['mac']),('windows'
         require(files[key]['sha256'] in body, f+' digest '+key)
     require(not re.search(r'Puer-(?!'+re.escape(version)+r'-)\d+\.\d+',body), f+' stale release')
 require('CFBundleExecutable' in read('.github/workflows/mac-desktop.yml'), 'Mac executable metadata')
+# Review only a checked-out client using a system installation of Git.
+def git_tool():
+    if os.name=='nt':
+        for name in (r'C:\Program Files\Git\cmd\git.exe', r'C:\Program Files (x86)\Git\cmd\git.exe'):
+            if Path(name).is_file(): return name
+        raise SystemExit('Git for Windows required in Program Files')
+    for name in ('/usr/bin/git','/opt/homebrew/bin/git','/usr/local/bin/git'):
+        if Path(name).is_file(): return name
+    raise SystemExit('Git is required')
 if (root/'.git').exists():
-    tracked = subprocess.check_output(['git','ls-files','-z'],cwd=root).decode().split('\0')
+    tracked = subprocess.check_output([git_tool(),'ls-files','-z'],cwd=root).decode().split('\0')
     for name in filter(None,tracked):
         require(not re.search(r'(^|/)(?:admin|cloud/migrations|\.env[^/]*|node_modules|public\.json|xcuserdata|dist)(/|$)|\.(?:sql|db|sqlite|pem|p12|key|exe|dmg|deb|rpm)$', name, re.I), 'private or generated file '+name)
 print('PASS Puer',version,'·',len(files),'downloads ·',len(compiled),'Swift files · project, documentation and workflows')
@@ -105,8 +119,19 @@ require("packageName('"+version+"',host)" in read('Windows/platform.cjs'),'updat
 tracked_workflows = {p.relative_to(root).as_posix() for p in (root/'.github/workflows').iterdir()
                      if p.suffix.lower() in ('.yml','.yaml')}
 require(tracked_workflows == set(workflow_names), 'review workflow coverage')
+require('uses: $/.github/workflows/verify-download.yml' in read('.github/workflows/windows.yml'), 'same-commit workflow')
+driver=json.loads(read('.github/browser/package.json'))
+lock=json.loads(read('.github/browser/package-lock.json'))['packages']
+require(driver.get('private') is True and set(lock)=={'','node_modules/playwright-core'}, 'isolated browser driver')
+package=lock['node_modules/playwright-core']
+pin=package['version']
+require(re.fullmatch(r'[0-9]+[.][0-9]+[.][0-9]+',pin) and
+        lock['']['dependencies']==driver['dependencies']=={'playwright-core':pin} and
+        package['resolved']=='https://registry.npmjs.org/playwright-core/-/playwright-core-'+pin+'.tgz' and
+        re.fullmatch(r'sha512-[A-Za-z0-9+/]{86}==',package['integrity']), 'pinned browser driver integrity')
+require(read('.github/workflows/verify-download.yml').count('npm ci --prefix $driver --no-audit --no-fund --ignore-scripts')==2,
+        'reproducible browser installation')
 require('[[ "$executable" == "普尔查" ]]' in mac_check,'Mac executable name')
-import runpy
 errors=runpy.run_path(str(root/'Tools/CheckBrand.py'))['audit'](root)
 require(not errors, 'client naming or compatibility '+str(errors[:8]))
 print('PASS Puer desktop names, version labels and compatibility identifiers')
@@ -114,7 +139,7 @@ print('PASS release links, read-only workflows, platform matrix, correct guide a
 
 def verify_tag():
     def git(*args):
-        return subprocess.check_output(['git',*args],cwd=root,stderr=subprocess.DEVNULL)
+        return subprocess.check_output([git_tool(),*args],cwd=root,stderr=subprocess.DEVNULL)
     try:
         ref='refs/tags/'+version
         head=git('rev-parse','HEAD').decode().strip()
@@ -144,6 +169,9 @@ def online(website, audit):
     api='https://api.github.com/repos/'+repo
     def get(url, pdf=False):
         target=urlsplit(url)
+        require(target.scheme=='https' and target.netloc in {
+            'api.github.com','github.com','shengbomax.top','puer.shengbomax.top'
+        } and not target.fragment and not any(c in url for c in ('\\','\r','\n','\t')), 'untrusted verification URL')
         limit=6_000_000 if pdf else 2_000_000
         for attempt in range(4):
             try:
