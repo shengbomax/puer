@@ -97,6 +97,31 @@ function quality(core,desk,word){
       rejected(()=>core.restore({...restored,schema:999}),'schema version')
     }
   }
+  {
+    const p=project()
+    sample(p)
+    apply(p,'_archive',{pending:true})
+    const fromDisk=()=>JSON.parse(JSON.stringify(p))
+    const restored=core.restore(fromDisk(),true)
+    assert(!restored.claims[0].confirmed&&restored.claims[0].decisions[0].rev===1,'decision history')
+    for(const invalid of [0,-1,1.5,2,'1','invalid id',null,{},[]]){
+      const altered=fromDisk()
+      altered.claims[0].decisions.push({...altered.claims[0].decisions[0],rev:invalid})
+      rejected(()=>core.restore(altered,true),'nonexistent revision')
+      rejected(()=>core.validate(altered),'stored revision')
+    }
+    for(const name of ['refs','materials']){
+      const altered=fromDisk()
+      altered.reports[0][name]=''
+      rejected(()=>core.restore(altered,true),'invalid report collection')
+    }
+    for(const invalid of [0,2,'1',null]){
+      const altered=fromDisk()
+      altered.reports[0].accepted[0].numbers=[invalid]
+      rejected(()=>core.restore(altered,true),'report reference')
+    }
+    assert(core.restore(fromDisk(),true).reports[0].accepted[0].numbers[0]===1,'valid archived report')
+  }
   assert(stats.facts===24&&stats.traps===12&&stats.exchange===10,'claims and import')
   return stats
 }

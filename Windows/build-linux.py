@@ -9,13 +9,15 @@ os.environ['PATH']='/usr/bin:/bin'
 def require(condition,message):
  if not condition:raise RuntimeError(message)
 version=json.loads((root/'package.json').read_text())['version']
-require(version=='0.6.7' and platform.system()=='Linux','Unexpected package version or operating system')
+require(version=='0.6.8' and platform.system()=='Linux','Unexpected package version or operating system')
 target={'x86_64':('x64','amd64','x86_64',62),'aarch64':('arm64','arm64','aarch64',183)}
 arch,debarch,rpmarch,machine=target[platform.machine()]
 require(os.environ['PUER_ARCH']==arch,'Incompatible target architecture')
 dist=root/'dist'
+require(dist.resolve()==dist and dist.is_dir(),'Invalid build directory')
 base=dist/f'Puer-{version}-Linux-{arch}'
 unpacked,=[f for f in dist.glob('linux*unpacked') if f.is_dir()]
+require(unpacked.resolve()==unpacked,'Unexpected build path')
 exe=unpacked/'puer'
 require(exe.is_file() and (unpacked/'resources/app.asar').is_file(),'Missing Electron payload')
 with exe.open('rb') as f:header=f.read(20)
@@ -24,7 +26,7 @@ require(not any(p.is_symlink() or p.name.startswith('.env') for p in unpacked.rg
 def run(tool,*args,cwd=root):
  require(tool in ('/usr/bin/tar','/usr/bin/desktop-file-validate','/usr/bin/convert',
                   '/usr/bin/rpmbuild','/usr/bin/dpkg-deb'),'Unexpected packaging program')
- sp.run([tool,*(str(v) for v in args)],cwd=cwd,check=True)
+ sp.run([tool,*(str(v) for v in args)],cwd=cwd,check=True,timeout=300,stdin=sp.DEVNULL)
 def put(where,content,mode=0o644):
  where.parent.mkdir(parents=True,exist_ok=True)
  where.write_text(content);where.chmod(mode)
@@ -36,12 +38,15 @@ def digest(path):
  return h.digest()
 def snapshot(path):
  return {p.relative_to(path).as_posix():digest(p) for p in path.rglob('*') if p.is_file() and p.name!='puer-format'}
+for kind in ('rpm','deb','tar.xz'):
+ path=Path(bundle(kind))
+ require(not path.exists() and not path.is_symlink(),'Expected new package outputs')
 src=snapshot(unpacked)
 def compare(where,kind):
  require(snapshot(where)==src and (where/'resources/puer-format').read_text().strip()==kind,'Repacked payload mismatch')
  require(os.access(where/'puer',os.X_OK),'Missing execute permission')
  print('PASS payload and format',kind,arch,len(src),flush=True)
-with TemporaryDirectory(prefix='puer-linux-') as td:
+with TemporaryDirectory(prefix='puer-linux-',dir='/tmp') as td:
  tmp=Path(td);stage=tmp/'tree';app=stage/'opt/puer-client'
  shutil.copytree(unpacked,app)
  for p in stage.rglob('*'):
@@ -104,14 +109,14 @@ cp -a "{stage}/." "%{{buildroot}}/"
 """)
  run('/usr/bin/rpmbuild','-bb','--define','_topdir '+str(rpmdir),spec)
  rpm,=(rpmdir/'RPMS').rglob('*.rpm')
- require(sp.check_output(['/usr/bin/rpm','-qp','--queryformat','%{ARCH}',rpm]).decode()==rpmarch,'Incorrect RPM architecture')
+ require(sp.check_output(['/usr/bin/rpm','-qp','--queryformat','%{ARCH}',rpm],timeout=60).decode()==rpmarch,'Incorrect RPM architecture')
  shutil.copyfile(rpm,bundle('rpm'))
  rpmunpack=tmp/'rpm';rpmunpack.mkdir()
  with sp.Popen(['/usr/bin/rpm2cpio',bundle('rpm')],stdout=sp.PIPE) as proc:
-  sp.run(['/usr/bin/cpio','-idm','--quiet','--no-absolute-filenames'],cwd=rpmunpack,stdin=proc.stdout,check=True)
-  require(proc.wait()==0,'RPM extraction failed')
+  sp.run(['/usr/bin/cpio','-idm','--quiet','--no-absolute-filenames'],cwd=rpmunpack,stdin=proc.stdout,check=True,timeout=180)
+  require(proc.wait(timeout=60)==0,'RPM extraction failed')
  compare(rpmunpack/'opt/puer-client','rpm')
- perms=sp.check_output(['/usr/bin/rpm','-qplv',bundle('rpm')]).decode().splitlines()
+ perms=sp.check_output(['/usr/bin/rpm','-qplv',bundle('rpm')],timeout=60).decode().splitlines()
  require(any(l.startswith('-rwsr-xr-x') and l.endswith('/opt/puer-client/chrome-sandbox') for l in perms),'Invalid sandbox owner or mode')
  put(marker,'deb\n')
  put(stage/'DEBIAN/control',f"""Package: puer-client
@@ -130,5 +135,5 @@ Description: Puer public research desktop
  run('/usr/bin/dpkg-deb','--root-owner-group','-Zxz','-z3','--build',stage,bundle('deb'))
  run('/usr/bin/dpkg-deb','-x',bundle('deb'),tmp/'deb')
  compare(tmp/'deb/opt/puer-client','deb')
- require(sp.check_output(['/usr/bin/dpkg-deb','--field',bundle('deb'),'Architecture']).decode().strip()==debarch,'Incorrect DEB architecture')
+ require(sp.check_output(['/usr/bin/dpkg-deb','--field',bundle('deb'),'Architecture'],timeout=60).decode().strip()==debarch,'Incorrect DEB architecture')
  print('PASS Linux packages',arch,flush=True)

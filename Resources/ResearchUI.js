@@ -1,10 +1,10 @@
 /* Local research workspace. No remote resources, page scripts or HTML imports. */
 'use strict'
-const $=id=>document.getElementById(id)
+const byId=id=>document.getElementById(id)
 const all=selector=>Array.from(document.querySelectorAll(selector))
 const e=value=>String(value??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')
-const val=id=>$(id)?.value.trim()||''
-const tick=id=>$(id)?.checked===true
+const val=id=>byId(id)?.value.trim()||''
+const tick=id=>byId(id)?.checked===true
 const when=time=>time?String(time).slice(0,16).replace('T',' ')+' UTC':'尚未检查'
 const date=time=>String(time||'').slice(0,10)
 const find=(arr,id)=>arr.find(o=>o.id===id)
@@ -31,14 +31,14 @@ const symbols={
   spark:'M12 2L14 9L21 12L14 14L12 21L10 14L3 12L10 9ZM20 3V7M18 5H22',
   close:'M5 5L19 19M5 19L19 5',clock:'M21 12A9 9 0 1 1 3 12A9 9 0 0 1 21 12ZM12 6V12L16 15'
 }
-const icon=key=>symbols[key]?`<svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="${symbols[key]}"/></svg>`:''
-const btn=(action,label,kind='',id='',glyph='',disabled=false)=>`<button data-do="${e(action)}" data-id="${e(id)}" class="${kind}" ${disabled?'disabled':''}>${icon(glyph)}${e(label)}</button>`
+const icon=key=>symbols[key]?`<svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="${e(symbols[key])}"/></svg>`:''
+const btn=(action,label,kind='',id='',glyph='',disabled=false)=>`<button data-do="${e(action)}" data-id="${e(id)}" class="${e(kind)}" ${disabled?'disabled':''}>${icon(glyph)}${e(label)}</button>`
 const options=(items,selected)=>Object.entries(Array.isArray(items)?Object.fromEntries(items.map(v=>[v,v])):items)
   .map(([k,v])=>`<option value="${e(k)}" ${selected===k?'selected':''}>${e(v)}</option>`).join('')
-const textField=(id,label,value='',hint='',cap=120)=>`<label>${e(label)}<input id="${id}" value="${e(value)}" placeholder="${e(hint)}" maxlength="${cap}" autocomplete="off"></label>`
-const textArea=(id,label,value='',hint='',cap=480)=>`<label>${e(label)}<textarea id="${id}" rows="3" maxlength="${cap}" placeholder="${e(hint)}">${e(value)}</textarea></label>`
-const check=(id,label,checked=false)=>`<label class="check"><input type="checkbox" id="${id}" ${checked?'checked':''}>${e(label)}</label>`
-const drop=(id,label,items,selected)=>`<label>${e(label)}<select id="${id}">${options(items,selected)}</select></label>`
+const textField=(id,label,value='',hint='',cap=120)=>`<label>${e(label)}<input id="${e(id)}" value="${e(value)}" placeholder="${e(hint)}" maxlength="${e(cap)}" autocomplete="off"></label>`
+const textArea=(id,label,value='',hint='',cap=480)=>`<label>${e(label)}<textarea id="${e(id)}" rows="3" maxlength="${e(cap)}" placeholder="${e(hint)}">${e(value)}</textarea></label>`
+const check=(id,label,checked=false)=>`<label class="check"><input type="checkbox" id="${e(id)}" ${checked?'checked':''}>${e(label)}</label>`
+const drop=(id,label,items,selected)=>`<label>${e(label)}<select id="${e(id)}">${options(items,selected)}</select></label>`
 const title=(glyph,label)=>`<h3 class="eyebrow">${icon(glyph)} ${e(label)}</h3>`
 const line='<hr class="rule">'
 const disabledHint='请返回检索，从公开结果右侧选中文本，再点「原文核对」。'
@@ -55,20 +55,20 @@ const call=async(action,data={})=>{
   return response.value
 }
 function note(message){
-  const area=$('message')
+  const area=byId('message')
   clearTimeout(timer)
-  ;($('dialog').open?$('dialog'):document.body).append(area)
+  ;(byId('dialog').open?byId('dialog'):document.body).append(area)
   area.hidden=false;area.textContent=message;timer=setTimeout(()=>{area.hidden=true},5200)
 }
 function close(){
-  const box=$('dialog')
-  document.body.append($('message'));$('message').hidden=true
+  const box=byId('dialog')
+  document.body.append(byId('message'));byId('message').hidden=true
   if(box.open)box.close()
 }
 function modal(name,body,buttons='',wide=false){
-  const box=$('dialog')
-  document.body.append($('message'))
-  $('message').hidden=true
+  const box=byId('dialog')
+  document.body.append(byId('message'))
+  byId('message').hidden=true
   box.className=wide?'wide':''
   PuerMarkup.render(box,`<div class="dialogBar"><h2 id="dialogTitle">${e(name)}</h2><button data-do="close" aria-label="关闭" class="subtle">${icon('close')}</button></div>
     <div class="stack dialogBody">${body}</div>${buttons?'<div class="dialogFoot actions end">'+buttons+'</div>':''}`)
@@ -87,13 +87,13 @@ async function refresh(){
 }
 let cleanup
 function navigation(){
-  if(window.PuerLocale && !$('langToggle')) {
+  if(window.PuerLocale && !byId('langToggle')) {
     const toggle=document.createElement('button')
     toggle.id='langToggle'
     toggle.className='small'
     toggle.dataset.language=''
     toggle.textContent=window.PuerLocale.code==='en'?'中文':'English'
-    $('connection').after(toggle)
+    byId('connection').after(toggle)
     toggle.onclick=async()=>{
       const code=window.PuerLocale.code==='en'?'zh':'en'
       try{await call('language',{code});window.PuerLocale.select(code)}
@@ -101,12 +101,12 @@ function navigation(){
     }
   }
   if(vm.localPreview)document.querySelector('.ver').textContent=document.querySelector('.ver').textContent+' 本机测试'
-  $('connection').textContent=vm.provider?'已连接 '+vm.provider:'手动核对'
+  byId('connection').textContent=vm.provider?'已连接 '+vm.provider:'手动核对'
   const privateView=vm.route==='identity'
   const pages=privateView?{identity:'手机与 IP',privacy:'本机资料自查'}:names
   document.querySelector('header .section').textContent=privateView?'个人隐私查询':'研究工作台'
-  $('tabs').setAttribute('aria-label',privateView?'个人隐私查询':'研究项目')
-  PuerMarkup.render($('tabs'),Object.entries(pages).map(([id,label])=>`<button data-do="tab" data-id="${id}" class="${tab===id?'on':''}" aria-pressed="${tab===id}">${label}${Array.isArray(p[id])?'<span class="count">'+(id==='subscriptions'&&vm.summary.alerts?'● '+vm.summary.alerts:p[id].length)+'</span>':''}</button>`).join(''))
+  byId('tabs').setAttribute('aria-label',privateView?'个人隐私查询':'研究项目')
+  PuerMarkup.render(byId('tabs'),Object.entries(pages).map(([id,label])=>`<button data-do="tab" data-id="${e(id)}" class="${tab===id?'on':''}" aria-pressed="${tab===id}">${label}${Array.isArray(p[id])?'<span class="count">'+(id==='subscriptions'&&vm.summary.alerts?'● '+vm.summary.alerts:p[id].length)+'</span>':''}</button>`).join(''))
 }
 function teardown(){
   cleanup?.()
@@ -115,23 +115,23 @@ function teardown(){
 function render(){
   teardown()
   navigation()
-  const main=$('main')
+  const main=byId('main')
   main.replaceChildren()
   if(tab==='identity'){
-    $('connection').textContent=vm.provider?'已选择 '+vm.provider:'未接入 AI'
-    PuerMarkup.render($('footer'),'<span>'+(vm.recordLookups?'离开后清空临时结果，保留脱敏备案':'离开本页会清空查询和报告')+'</span><span>流程参考 GhostTrack · 仅限本人</span>')
+    byId('connection').textContent=vm.provider?'已选择 '+vm.provider:'未接入 AI'
+    PuerMarkup.render(byId('footer'),'<span>'+(vm.recordLookups?'离开后清空临时结果，保留脱敏备案':'离开本页会清空查询和报告')+'</span><span>流程参考 GhostTrack · 仅限本人</span>')
     cleanup=ResearchIdentity.mount(main,vm.codes,vm.provider||'',vm.recordLookups===true,vm.cloudAccounts===true)
     return
   }
   if(tab==='privacy'){
-    $('connection').textContent='仅本机'
-    PuerMarkup.render($('footer'),'<span>离开本页会清空本次自查信息</span><span><span>当前项目</span>　'+projectLabel(p)+'</span>')
+    byId('connection').textContent='仅本机'
+    PuerMarkup.render(byId('footer'),'<span>离开本页会清空本次自查信息</span><span><span>当前项目</span>　'+projectLabel(p)+'</span>')
     cleanup=ResearchPrivacy.mount(main,p,vm.codes,vm.directory)
     return
   }
   if(tab==='scholar'){
-    $('connection').textContent='公开索引'
-    PuerMarkup.render($('footer'),'<span>书目仅供回查，双源收录不代表两份独立证据。</span><span class="truncate">'+projectLabel(p)+'<span>'+(p.id?' · 添加后自动保存':' · 添加后请到资料页保存')+'</span></span>')
+    byId('connection').textContent='公开索引'
+    PuerMarkup.render(byId('footer'),'<span>书目仅供回查，双源收录不代表两份独立证据。</span><span class="truncate">'+projectLabel(p)+'<span>'+(p.id?' · 添加后自动保存':' · 添加后请到资料页保存')+'</span></span>')
     cleanup=ResearchLiterature.mount(main,async()=>{
       await loadState()
       if(tab==='scholar')navigation()
@@ -145,16 +145,16 @@ function render(){
     case 'subscriptions':view=watchesView();break
     default:tab='sources';view=sourcesView()
   }
-  PuerMarkup.render($('main'),`<section class="titlebar">
+  PuerMarkup.render(byId('main'),`<section class="titlebar">
     <div class="fill"><div class="row"><h1 class="truncate" ${p.id?'translate="no"':''} title="${e(p.objective||p.name)}">${projectLabel(p)}</h1>${btn('name',p.id?'编辑':'保存为项目','inline small','','save')}</div>
     <div class="stats"><span>${p.sources.length} 份资料</span>·<span>${p.quotes.length} 个选段</span>·<b>${vm.summary.confirmed} 条可采用</b>·<span>${vm.summary.pending} 条待处理</span></div></div>
     <div class="actions">${btn('manage','项目库','','','files')}${btn('batch',picked.size?'选段分析 '+picked.size:'选段分析','','','spark')}${btn('report','预览报告','gold','','file')}</div>
     </section>
     <div class="workspace"><aside>${view[0]}</aside><section><div class="panel">${view[1]}</div></section><section><div class="panel">${view[2]}</div></section></div>`)
-  PuerMarkup.render($('footer'),`<div class="row">${icon(p.id?'save':'clock')} ${p.id?'已保存在本机':'临时研究，退出前请保存'}<span class="sep"></span>${btn('connections','来源状态','inline')}${btn('rounds','检索记录 '+p.rounds.length,'inline')}${btn('history','历史报告 '+p.reports.length,'inline')}</div>
+  PuerMarkup.render(byId('footer'),`<div class="row">${icon(p.id?'save':'clock')} ${p.id?'已保存在本机':'临时研究，退出前请保存'}<span class="sep"></span>${btn('connections','来源状态','inline')}${btn('rounds','检索记录 '+p.rounds.length,'inline')}${btn('history','历史报告 '+p.reports.length,'inline')}</div>
   <div class="row">${p.objective?'<span translate="no" class="truncate">'+e(p.objective.slice(0,44))+'</span>':''}${btn('library','查找与复用','inline','','search')}</div>`)
-  if($('narrow'))$('narrow').oninput=()=>{let term=val('narrow').toLowerCase();all('.list .item').forEach(el=>{el.hidden=!el.textContent.toLowerCase().includes(term)})}
-  $('main').querySelector('.active')?.scrollIntoView({block:'nearest'})
+  if(byId('narrow'))byId('narrow').oninput=()=>{let term=val('narrow').toLowerCase();all('.list .item').forEach(el=>{el.hidden=!el.textContent.toLowerCase().includes(term)})}
+  byId('main').querySelector('.active')?.scrollIntoView({block:'nearest'})
 }
 function projectLabel(project){
   return project.id||project.name!=='临时研究'?'<span translate="no">'+e(project.name)+'</span>':e(project.name)
@@ -173,7 +173,7 @@ const quoteBody=q=>`<blockquote><span class="context">${e(q.prefix)}</span><span
 function quoteCard(q,relation='',actions=true){
   const src=find(p.sources,q.source)
   const duplicate=vm.duplicates.some(g=>g.includes(q.id))
-  return `<article class="evidence"><div class="between"><b>${e(src.site)}</b><small>${e(q.id)} · v${q.version} · ${e(date(q.when))}</small></div>
+  return `<article class="evidence"><div class="between"><b>${e(src.site)}</b><small>${e(q.id)} · v${e(q.version)} · ${e(date(q.when))}</small></div>
     <div class="row wrap">${relation?status(relation):''}${q.state!=='current'?status(q.superseded?'历史选段':'待复核'):''}${!q.remote?'<small>仅本机</small>':''}${duplicate?'<small class="warn">疑似转载 · 独立性未知</small>':''}</div>
     ${quoteBody(q)}${q.checkFailed?'<span class="warn">最近检查受阻，上次成功 '+e(when(q.lastCheck))+'</span>':''}
     ${sourceLink(src)}
@@ -204,12 +204,12 @@ function claimsView(){
   if(!c)return [left,empty('edit','先写一句能核对的话','每条结论分别关联原文。即使没有接入 AI，也可以手动完成核对。',btn('newClaim','新建结论','primary')),
     p.quotes.length?title('book','最近的摘录')+quoteCard(p.quotes[p.quotes.length-1]):empty('book','请先选择依据',disabledHint,btn('tab','查看资料','gold','sources'))]
   const v=latest(c),state=vm.states[c.id]
-  const versions=c.versions.slice().reverse().map(x=>`<div class="entry"><small>第 ${x.rev} 版 · ${e(when(x.when))} · ${x.ai?'AI 初稿':'人工撰写'}</small>
+  const versions=c.versions.slice().reverse().map(x=>`<div class="entry"><small>第 ${e(x.rev)} 版 · ${e(when(x.when))} · ${x.ai?'AI 初稿':'人工撰写'}</small>
     <p translate="no">${e(x.text)}</p><div class="caption">${e(x.reason||'初始版本')} · ${e(x.links.map(l=>l.quote+' '+l.relation).join('、'))}</div></div>`).join('')
-  const decisions=c.decisions.slice().reverse().map(x=>`<small>${e(when(x.when))} · v${x.rev} · ${e(x.status)}</small><br>`).join('')
+  const decisions=c.decisions.slice().reverse().map(x=>`<small>${e(when(x.when))} · v${e(x.rev)} · ${e(x.status)}</small><br>`).join('')
   const feedback=c.recheck||v.blocked||({'曾确认 · 检查受阻':'上次确认于 '+when(c.decisions.at(-1)?.when)+'。暂时无法核实最新版，保留历史记录，恢复后再比对。',检查受阻:'暂时无法核实原文，请待来源恢复后再确认。',待确认:'请读完原句、时间和限制条件，再决定是否采用。',存在冲突:'请对照不同来源，修订结论或更正冲突关系。',依据不足:'还没有原文明确支持这句话。',可采用:'已经人工确认。修改这句话或换版后需要重新核对。'})[state]
   const mid=`<div class="between">${title('edit',c.id+' · '+(v.ai?'AI 初稿':'人工撰写'))}${status(state)}</div>
-    <h2 translate="no" class="claim">${e(v.text)}</h2><div class="caption">适用时间　${e(v.date||'未注明')}　·　第 ${v.rev} 版</div>
+    <h2 translate="no" class="claim">${e(v.text)}</h2><div class="caption">适用时间　${e(v.date||'未注明')}　·　第 ${e(v.rev)} 版</div>
     ${v.reason?'<p translate="no">'+e(v.reason)+'</p>':''}
     <div class="note ${v.blocked||c.recheck?'warn':''}">${e(feedback)}</div>
     <details><summary>查看修订与确认记录</summary>${versions}${decisions}</details>
@@ -265,7 +265,7 @@ function nameDialog(copy=false){
     textArea('objective','研究目标',p.objective,'这次要核实哪几个问题？',600)+
     `<p class="caption">${copy?'副本的订阅会暂停。':''}保存后，同一项目内的检索、摘录和决定会自动写入本机。可随时从项目库新建临时研究。</p>`,
     btn('close','取消')+btn(copy?'saveCopy':'saveName','保存项目','primary','','save'))
-  $('projectName').focus()
+  byId('projectName').focus()
 }
 function editClaim(id,initialQuote){
   if(!p.quotes.length&&!p.sources.length)throw Error('请先检索并保存至少一份资料。')
@@ -284,7 +284,7 @@ function editClaim(id,initialQuote){
     (c?'<p class="caption">过去的版本和确认记录将保留。本次修改需重新人工确认。</p>':'')+
     title('book','关联原文')+(rows||'<p>可以先记下问题，补齐原文前不会进入正式正文。</p>'),
     btn('close','取消')+btn('saveClaim','保存待核结论','primary',id||''),true)
-  $('claimText').focus()
+  byId('claimText').focus()
 }
 function relationDialog(id,source,quote){
   if(!p.sources.length)throw Error('请先检索或导入资料。')
@@ -311,7 +311,7 @@ function watchDialog(id,repo=false,resume=false){
     drop('watchFrequency','检查频率',freq,old?.frequency||'day')+
     '<p class="caption">只向上述目标请求公开内容，站点会收到你的网络地址。首次成功记录基线。后续仅在应用运行时检查并在这里提醒。不会把内容交给 AI。</p>',
     btn('close','取消')+btn(resume?'resumeApproved':repo?'watchRepoApproved':'watchQuoteApproved',resume?'同意并恢复':'同意并订阅','primary',id,'bell'))
-  if(resume&&$('pre'))$('pre').disabled=true
+  if(resume&&byId('pre'))byId('pre').disabled=true
 }
 function captureDialog(){
   const cap=vm.capture,s=find(p.sources,cap.source)
@@ -322,25 +322,25 @@ function captureDialog(){
     (Object.keys(prior).length?drop('replaceQuote','保存方式',{'':'新增独立选段',...Object.fromEntries(Object.entries(prior).map(([k,v])=>[k,'替换并保留旧版 · '+v]))}):'')+
     '<p class="caption">请核对上下文及否定词。只有在下一步主动选段并确认，才会向 AI 发送内容。</p>',
     btn('cancelSensitive','取消')+btn('keep','仅保存选段','primary','','save'),true)
-  if($('textSource')){
+  if(byId('textSource')){
     let token=0
     const update=async()=>{
-      const source=$('textSource'),n=++token
+      const source=byId('textSource'),n=++token
       if(!source)return
       const {selectionStart:start,selectionEnd:end}=source
       if(!end||end===start)return
       try{
         const q=await call('extract',{start,end})
-        if(n===token&&$('selectedText'))PuerMarkup.render($('selectedText'),quoteBody(q))
-      }catch(err){if($('selectedText'))$('selectedText').textContent=err.message}
+        if(n===token&&byId('selectedText'))PuerMarkup.render(byId('selectedText'),quoteBody(q))
+      }catch(err){if(byId('selectedText'))byId('selectedText').textContent=err.message}
     }
-    $('textSource').onselect=update
+    byId('textSource').onselect=update
   }
 }
 function batchDialog(){
   const items=p.quotes.filter(q=>q.remote&&q.state==='current'&&!q.superseded&&find(p.sources,q.source).origin==='public')
-  const list=items.map(q=>`<label class="check entry"><input type="checkbox" class="batch" value="${q.id}" ${picked.has(q.id)?'checked':''}>
-    <span><b>${q.id} · ${e(find(p.sources,q.source).site)}</b><br>${e(q.exact)}</span></label>`).join('')
+  const list=items.map(q=>`<label class="check entry"><input type="checkbox" class="batch" value="${e(q.id)}" ${picked.has(q.id)?'checked':''}>
+    <span><b>${e(q.id)} · ${e(find(p.sources,q.source).site)}</b><br>${e(q.exact)}</span></label>`).join('')
   modal('选择原文交给 AI',
     `<p>本次使用　<b class="gold">${e(vm.provider||'未连接')}</b></p>`+
     (!vm.provider?'<p class="note">先返回检索，选择「接入 AI」并完成验证，也可以继续手动撰写结论。</p>':'')+
@@ -350,9 +350,9 @@ function batchDialog(){
     btn('close','暂不发送')+btn('prepareAI',vm.presidio?'同意脱敏并预览':'预览发送内容','primary','','eye',!items.length||!vm.provider))
 }
 function reportDialog(report,historical=false){
-  const list=report.accepted.map((c,i)=>`<div class="entry"><h3>${c.unavailable?'<span class="warn">历史结论，检查受阻</span> ':''}${i+1}　${e(c.text)} ${c.numbers.map(n=>btn('ref','['+n+']','inline',String(n))).join('')}</h3><small>${e(c.date||'适用时间未注明')} · ${e(c.id)} 第 ${c.rev} 版 · 确认于 ${e(when(c.confirmed))}</small></div>`).join('')
+  const list=report.accepted.map((c,i)=>`<div class="entry"><h3>${c.unavailable?'<span class="warn">历史结论，检查受阻</span> ':''}${i+1}　${e(c.text)} ${c.numbers.map(n=>btn('ref','['+n+']','inline',String(n))).join('')}</h3><small>${e(c.date||'适用时间未注明')} · ${e(c.id)} 第 ${e(c.rev)} 版 · 确认于 ${e(when(c.confirmed))}</small></div>`).join('')
   const refs=report.refs.map((r,i)=>`<div class="evidence" id="ref${i+1}"><b>[${i+1}]　${e(r.title)}</b>
-    <blockquote>${e(r.exact)}</blockquote>${btn('external',r.url,'inline link',r.source,'open')}<small>${e(r.quote)} 第 ${r.version} 版 · 摘于 ${e(when(r.when))}
+    <blockquote>${e(r.exact)}</blockquote>${btn('external',r.url,'inline link',r.source,'open')}<small>${e(r.quote)} 第 ${e(r.version)} 版 · 摘于 ${e(when(r.when))}
     ${r.unavailable?' · 最近检查受阻，上次成功 '+e(when(r.lastCheck)):''}</small></div>`).join('')
   const materials=report.materials.map(m=>`<div class="entry"><b translate="no">${e(m.title)}</b>${m.bibliography?'<p class="caption">'+e(m.bibliography)+'</p>':''}<br>${btn('external',m.url,'inline',m.source,'open')}</div>`).join('')
   modal(historical?'历史报告 · '+date(report.when):list?'可采用报告':'资料清单',
@@ -362,12 +362,12 @@ function reportDialog(report,historical=false){
     (historical?'':check('pending','另附未决问题，与正式正文分开',!!report.questions.length))+
     report.questions.map(q=>`<div class="entry">${status(q.status)}　${e(q.text)}</div>`).join(''),
     btn('close','返回')+btn('exportWord','导出 Word','primary',historical?report.id:'','file',!!report.imported||!(list||materials)),true)
-  if($('pending'))$('pending').onchange=async()=>reportDialog(await call('preview',{pending:tick('pending')}))
+  if(byId('pending'))byId('pending').onchange=async()=>reportDialog(await call('preview',{pending:tick('pending')}))
 }
 async function manage(archive=false){
   const projects=archive?await call('archived'):vm.projects
   const entries=projects.map(o=>`<div class="entry between"><div class="fill"><h3><span translate="no">${e(o.name)}</span> ${p.id===o.id?'<small class="good">当前</small>':''}</h3>
-    ${o.broken?'':`<p class="caption">${o.sources} 份资料　·　${o.confirmed} 条可采用　·　${o.pending} 条待处理　${o.alerts?' · '+o.alerts+' 条提醒':''}</p><small>更新于 ${e(when(o.updated))}</small>`}</div>
+    ${o.broken?'':`<p class="caption">${e(o.sources)} 份资料　·　${e(o.confirmed)} 条可采用　·　${e(o.pending)} 条待处理　${o.alerts?' · '+e(o.alerts)+' 条提醒':''}</p><small>更新于 ${e(when(o.updated))}</small>`}</div>
     <div class="actions">${archive?btn('unarchive','恢复项目','small',o.id):
     (p.id===o.id?'':btn('archiveProject','归档','subtle small',o.id))+btn('recover','上一版','small',o.id)+(o.broken||p.id===o.id?'':btn('open','打开','gold',o.id))}</div></div>`).join('')
   modal(archive?'已归档项目':'本机项目库',
@@ -399,8 +399,8 @@ async function libraryDialog(){
 }
 async function searchLibrary(){
   const rows=await call('library',{keyword:val('keyword'),org:val('org'),state:val('reviewFilter'),project:val('projectFilter'),site:val('site'),date:val('foundDate')})
-  if(!$('matches'))return
-  PuerMarkup.render($('matches'),rows.map(r=>`<div class="entry between"><div class="fill"><b translate="no">${e(r.title)}</b><div class="caption">${e(r.name)} · ${r.excerpts} 个选段 · ${e(r.review)}</div><small>${e(r.url)}</small></div>
+  if(!byId('matches'))return
+  PuerMarkup.render(byId('matches'),rows.map(r=>`<div class="entry between"><div class="fill"><b translate="no">${e(r.title)}</b><div class="caption">${e(r.name)} · ${e(r.excerpts)} 个选段 · ${e(r.review)}</div><small>${e(r.url)}</small></div>
     ${r.project===p.id?btn('source','查看','',r.id):btn('reuse','复用到当前项目','gold',r.project+'/'+r.id)}</div>`).join('')||'<p class="muted">没有符合条件的已保存资料。</p>')
 }
 function importDialog(result){
@@ -421,7 +421,7 @@ function rounds(){
   modal('已确认的检索记录',list||'<p>暂无检索记录。</p>',btn('close','返回'))
 }
 function historyDialog(){
-  modal('历史报告',p.reports.slice().reverse().map(h=>`<button class="item" data-do="past" data-id="${h.id}"><b translate="no">${e(h.name)}</b><span>${h.accepted.length} 条结论 · ${h.refs.length} 个引用 · ${e(when(h.when))}${h.imported?' · 导入':''}</span></button>`).join('')||
+  modal('历史报告',p.reports.slice().reverse().map(h=>`<button class="item" data-do="past" data-id="${e(h.id)}"><b translate="no">${e(h.name)}</b><span>${h.accepted.length} 条结论 · ${h.refs.length} 个引用 · ${e(when(h.when))}${h.imported?' · 导入':''}</span></button>`).join('')||
     '<p>导出 Word 时保留项目内的版本快照。后续修改不会改写旧报告。</p>',btn('close','返回'))
 }
 async function execute(action,id){
@@ -444,7 +444,7 @@ async function execute(action,id){
     case 'source':return go('sources',id)
     case 'exit':teardown();return call('exit')
     case 'close':
-      if($('textSource')||$('dialog').querySelector('[data-do=sendAI],[data-do=keep],[data-do=mergeCSV],[data-do=importNow]'))await call('cancel')
+      if(byId('textSource')||byId('dialog').querySelector('[data-do=sendAI],[data-do=keep],[data-do=mergeCSV],[data-do=importNow]'))await call('cancel')
       close();return
     case 'cancelSensitive':await call('cancel');close();return
     case 'external':case 'revisit':return call(action,{id})
@@ -479,7 +479,7 @@ async function execute(action,id){
       return
     case 'annotate':return commit('annotate',{id,note:val('note'),review:val('review')},'资料标记已保存。')
     case 'keep':{
-      const source=$('textSource')
+      const source=byId('textSource')
       const qid=await commit('keep',{replaces:val('replaceQuote'),start:source?.selectionStart,end:source?.selectionEnd},'已保存原文。','sources',vm.capture.source)
       picked.add(qid);render();return
     }
@@ -526,7 +526,7 @@ async function execute(action,id){
       const ids=all('.batch:checked').map(x=>x.value)
       picked=new Set(ids)
       const data=await call('prepareAI',{ids,presidio:!!vm.presidio})
-      return modal('预览本次发送',`<p>将交给 <b class="gold">${e(data.provider)}</b>，共 ${data.count} 个选段。</p>
+      return modal('预览本次发送',`<p>将交给 <b class="gold">${e(data.provider)}</b>，共 ${e(data.count)} 个选段。</p>
       <pre>${e(data.prompt)}</pre><p class="caption">只同意这一次，可能消耗云端额度。关闭后不会继续发送，已发送的内容无法从本机撤回。</p>`,
       btn('cancelSensitive','取消')+btn('sendAI','同意并生成初稿','primary','','spark'),true)
     }
@@ -538,7 +538,7 @@ async function execute(action,id){
     }
     case 'report':return reportDialog(await call('preview'))
     case 'past':return reportDialog(await call('preview',{id}),true)
-    case 'ref':$('ref'+id)?.scrollIntoView({behavior:'smooth'});return
+    case 'ref':byId('ref'+id)?.scrollIntoView({behavior:'smooth'});return
     case 'exportWord':{
       const ok=await call('exportWord',{id,pending:tick('pending'),revision:vm.revision})
       if(ok){close();await refresh();note('已导出 Word 文档。')}
@@ -563,11 +563,11 @@ document.addEventListener('click',event=>{
   const button=event.target.closest('button[data-do]')
   if(button&&!button.disabled)run(button.dataset.do,button.dataset.id||'')
 })
-$('dialog').addEventListener('cancel',event=>{event.preventDefault();run('close')})
+byId('dialog').addEventListener('cancel',event=>{event.preventDefault();run('close')})
 document.addEventListener('keydown',event=>{
-  if(event.isComposing||$('connections').open)return
-  if(event.key==='Escape'&&!$('dialog').open){event.preventDefault();run('exit')}
-  if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='s'&&!$('dialog').open){event.preventDefault();if(tab!=='privacy'&&tab!=='identity'&&tab!=='scholar')run('name')}
+  if(event.isComposing||byId('connections').open)return
+  if(event.key==='Escape'&&!byId('dialog').open){event.preventDefault();run('exit')}
+  if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='s'&&!byId('dialog').open){event.preventDefault();if(tab!=='privacy'&&tab!=='identity'&&tab!=='scholar')run('name')}
   if(event.key==='Enter'&&event.target.id==='keyword'){event.preventDefault();run('searchLib')}
 })
 window.addEventListener('pagehide',teardown)
@@ -582,4 +582,4 @@ async function start(){
   else if(vm.route==='claims'){tab='claims';render()}
   document.body.dataset.ready='true'
 }
-start().catch(err=>{note(err.message);$('main').textContent='项目未载入，请返回检索再试一次。'})
+start().catch(err=>{note(err.message);byId('main').textContent='项目未载入，请返回检索再试一次。'})

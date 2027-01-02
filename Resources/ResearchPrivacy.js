@@ -213,7 +213,7 @@ const ResearchPrivacy=(()=>{
     const rank=id=>first.includes(id)?first.indexOf(id):first.length
     return Object.keys(codes).filter(id=>/^[A-Z]{2}$/.test(id)&&/^\d{1,3}$/.test(codes[id]))
       .map(id=>({id,label:labels.of(id)||id})).sort((a,b)=>rank(a.id)-rank(b.id)||a.label.localeCompare(b.label,locale))
-      .map(({id,label})=>`<option value="${id}">+${e(codes[id])}　${e(label)}</option>`).join('')
+      .map(({id,label})=>`<option value="${e(id)}">+${e(codes[id])}　${e(label)}</option>`).join('')
   }
   function tasks(priority){
     const items=[
@@ -231,9 +231,9 @@ const ResearchPrivacy=(()=>{
     const matched=results.filter(r=>r.count).length
     const scope=[file?'本机文件':'',pasted?'粘贴文本':'',sources?sources+' 份项目资料':''].filter(Boolean).join('、')
     return `<h2>${matched?'有 '+matched+' 项信息需要核对':'所选资料中未找到匹配'}</h2>
-      <p class="caption">已检查${scope}。同一处重复出现只计一次，同名或相同数字可能属于他人。未命中也无法排除其他地方存在泄露。</p>
+      <p class="caption">已检查${e(scope)}。同一处重复出现只计一次，同名或相同数字可能属于他人。未命中也无法排除其他地方存在泄露。</p>
       ${priority.count?`<section id="privacyPriority">
-        <h3 class="warn">${icon('warn')} 优先核对　${priority.count} 行同时出现多项信息</h3>
+        <h3 class="warn">${icon('warn')} 优先核对　${e(priority.count)} 行同时出现多项信息</h3>
         <p class="caption">请先确认这些信息是否属于你，再移除不需要公开的内容。出现在同一行无法证明属于同一人。</p>
         <details open><summary>查看位置${priority.count>priority.locations.length?'（仅列前 50 行）':''}</summary>
           <ul>${priority.locations.map(({label,keys})=>`<li>${e(label)}　${keys.map(key=>fields[key][0]).join('、')}</li>`).join('')}</ul>
@@ -242,7 +242,7 @@ const ResearchPrivacy=(()=>{
       ${matched?tasks(priority):''}
       ${results.map(({key,masked,count,locations})=>`<article class="privacyFinding">
         <div class="between"><strong>${fields[key][0]}　${e(masked)}</strong>
-        <span class="${count?'warn':'muted'}">${count?count+' 处匹配':'未匹配'}</span></div>
+        <span class="${count?'warn':'muted'}">${count?e(count)+' 处匹配':'未匹配'}</span></div>
         ${count?`<p class="caption">${fields[key][1]}</p>
         <details open><summary>核对位置${count>locations.length?'（仅列前 50 处）':''}</summary>
         <ul>${locations.map(s=>'<li>'+e(s)+'</li>').join('')}</ul></details>`:''}
@@ -300,7 +300,7 @@ const ResearchPrivacy=(()=>{
             <label>IPv4 地址<input id="privacyIP" autocomplete="off" spellcheck="false" placeholder="192.0.2.10" maxlength="15"></label>
           </div>
           <hr class="rule">
-          <label class="check" ${count?'':'hidden'}><input id="privacyUseProject" type="checkbox" ${count?'':'disabled'}>核对当前项目的 ${count} 份资料</label>
+          <label class="check" ${count?'':'hidden'}><input id="privacyUseProject" type="checkbox" ${count?'':'disabled'}>核对当前项目的 ${e(count)} 份资料</label>
           <small>${count?'只检查标题、摘要、网址和已存原文选段。':'可粘贴文字或选择一份本人有权处理的文件。'}</small>
           <label>粘贴文本<textarea id="privacyPaste" rows="3" autocomplete="off" autocapitalize="off" spellcheck="false"
             placeholder="粘贴准备发布的简历、个人简介或日志片段，最多 50,000 字符"></textarea></label>

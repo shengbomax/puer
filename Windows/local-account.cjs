@@ -167,7 +167,7 @@ function localAccount({directory,parent,enter,leave,study,unsaved,notify,suspend
        event.senderFrame?.url!==entry)return {ok:false,error:'无法处理请求，请重试。'}
     pending=true
     try{return await handle(request)}
-    catch(e){return {ok:false,error:'账号服务暂不可用，请重试。'}}
+    catch{return {ok:false,error:'账号服务暂不可用，请重试。'}}
     finally{pending=false}
   })
   return {

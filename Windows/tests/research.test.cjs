@@ -23,6 +23,60 @@ test('Shared R01–R16 including navigation, evidence versions and blocked model
 test('Fixed offline sets for identity, relationships, monitoring, import, supported statements and traps',()=>{
   assert.deepEqual(quality(core,desk,word),{merge:20,distinct:20,relations:10,reordered:10,detected:10,noise:10,failures:10,paused:10,facts:24,traps:12,exchange:10})
 })
+test('Import requires genuine revision numbers and preserves the previous workspace',()=>{
+  const p=core.fresh()
+  core.apply(p,'revise',{text:'Independent check',date:'2026-12-31',links:[]})
+  const decision={status:'待复核',rev:1,when:'2027-01-01T00:00:00Z'}
+  const [claim]=p.claims
+  claim.decisions.push(decision)
+  const before=JSON.stringify(p)
+  for(const invalid of [undefined,null,'invalid id','1',0,-1,2,1.1,true,{},[]]){
+    const imported=JSON.parse(before)
+    const [{decisions:[record]}]=imported.claims
+    if(invalid===undefined)delete record.rev
+    else record.rev=invalid
+    assert.throws(()=>core.restore(imported,true))
+    assert.equal(JSON.stringify(p),before)
+  }
+  const restored=core.restore(JSON.parse(before),true)
+  const [restoredClaim]=restored.claims
+  assert.deepEqual(restoredClaim.decisions,[decision])
+  assert.equal(JSON.stringify(p),before)
+})
+test('Report references must identify existing material and revisions',()=>{
+  const [sample]=require('../../Tests/Fixtures/MacProjects.json')
+  const before=JSON.stringify(sample)
+  assert.doesNotThrow(()=>core.restore(JSON.parse(before),true))
+  const desk=openDesk(':memory:')
+  try{
+    desk.handle('record',{rows:[entry('https://example.org/demo')]})
+    const old=desk.handle('state')
+    for(const change of [
+      report=>{report.refs={}},
+      report=>{report.materials=null},
+      (report,row)=>{row.numbers=[0]},
+      (report,row)=>{row.numbers=[report.refs.length+1]},
+      (report,row)=>{row.numbers=['1']},
+      (report,row)=>{row.rev=0},
+      (report,row)=>{row.rev='1'},
+      (report,row)=>{row.rev=Number.MAX_SAFE_INTEGER}
+    ]){
+      const imported=JSON.parse(before)
+      const [report]=imported.reports
+      const [accepted]=report.accepted
+      change(report,accepted)
+      assert.throws(()=>core.restore(imported,true))
+      assert.throws(()=>desk.handle('loadFile',{text:JSON.stringify(imported)}))
+      assert.deepEqual(desk.handle('state'),old)
+    }
+    assert.equal(JSON.stringify(sample),before)
+  }finally{desk.close()}
+})
+test('Masking treats punctuation literally and checks separated digits',()=>{
+  assert.equal(core.mask('test [a]+. test',['[a]+.']),'test 【已遮盖】 test')
+  assert.equal(core.mask('unchanged',['.*']),'unchanged')
+  assert.equal(core.mask('test 12 34-56',['123456']),'test 【已遮盖】')
+})
 test('App adapters R01–R09 source keys, legacy marks, trusted work, outgoing fields and references',async()=>{
   const a=input(1),q=c.normalizedQuery({words:[a.word]})
   const rows=c.combine(a.urls.map((url,i)=>entry(url,a.engines[i])),q)

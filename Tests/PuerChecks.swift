@@ -246,7 +246,7 @@ private func sampleHits(_ request:SearchRequest) -> [WebHit] {
 }
 
 @MainActor func checkPuer() async {
-    precondition(AppRelease.current==AppRelease(version:"0.6.7",build:18) && Bundle.main.bundleIdentifier=="top.shengbomax.puer.mac")
+    precondition(AppRelease.current==AppRelease(version:"0.6.8",build:19) && Bundle.main.bundleIdentifier=="top.shengbomax.puer.mac")
     precondition(AppRelease.current.newer(than:.init(version:"0.4",build:4)))
     precondition(AppRelease.current.newer(than:.init(version:"0.5",build:6)))
     let reader = PageReader(URL(string:"https://example.org")!)

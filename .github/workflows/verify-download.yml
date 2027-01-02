@@ -1,4 +1,4 @@
-name: 普尔查 0.6.7 · 官网下载与安装复测
+name: 普尔查 0.6.8 · 官网下载与安装复测
 on:
   workflow_call:
     inputs:
@@ -56,8 +56,8 @@ jobs:
         run: |
           set -eu
           [[ "$INPUT_SOURCE" == release || "$INPUT_SOURCE" == website ]]
-          [[ "$EXPECTED_WINDOWS" == "94d4c3651756576795cac5dc6931f50d4b9251d69059219e4da65b602c513cd3" ]]
-          [[ "$EXPECTED_MAC" == "7b74b77d7ce375d04258f5a455a34de1d5ac3fb3bc089e9dffc5f6aa268db7a4" ]]
+          [[ "$EXPECTED_WINDOWS" == "078363ef4b0c7278fe56361ec230c9d57363a822192846707d7c0e0a39f21e30" ]]
+          [[ "$EXPECTED_MAC" == "bd88b11f4460fad6d10961a45f1e5c30929c0a19603d4861d8ff93f6fc38ed1b" ]]
   verify:
     needs: check
     if: github.repository == 'shengbomax/puer' && github.ref == 'refs/heads/main'
@@ -81,13 +81,7 @@ jobs:
           package-manager-cache: false
       - name: Install pinned browser driver outside the repository
         if: inputs.source == 'website'
-        run: |
-          $driver = Join-Path $env:RUNNER_TEMP 'puer-driver'
-          New-Item -ItemType Directory -Path $driver | Out-Null
-          Copy-Item -LiteralPath '..\.github\browser\package.json', '..\.github\browser\package-lock.json' -Destination $driver
-          npm ci --prefix $driver --no-audit --no-fund --ignore-scripts
-          if ($LASTEXITCODE -ne 0) { throw 'Browser driver installation failed' }
-          "NODE_PATH=$(Join-Path $driver 'node_modules')" >> $env:GITHUB_ENV
+        run: ./tests/browser.ps1 -Stage Driver
       - name: Check the release manifest and public downloads without credentials
         env:
           TEST_BROWSER: ${{ matrix.browser }}
@@ -98,15 +92,11 @@ jobs:
       - name: Validate the browser file before handoff
         env:
           EXPECTED: ${{ inputs.windows_sha256 }}
-        run: |
-          $file = Get-Item 'dist/Puer-0.6.7-Windows-x64.exe'
-          if ((Get-FileHash $file.FullName -Algorithm SHA256).Hash -ne $env:EXPECTED) { throw 'Bad transfer input' }
-          $marked = Get-Item -LiteralPath $file.FullName -Stream Zone.Identifier -ErrorAction SilentlyContinue
-          Write-Output "Verified browser file for handoff. Internet zone metadata present: $([bool]$marked)"
+        run: ./tests/browser.ps1 -Stage Handoff
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: verified-installer-${{ matrix.browser }}
-          path: Windows/dist/Puer-0.6.7-Windows-x64.exe
+          path: Windows/dist/Puer-0.6.8-Windows-x64.exe
           if-no-files-found: error
           compression-level: 0
           retention-days: 1
@@ -132,13 +122,7 @@ jobs:
           node-version: '24'
           package-manager-cache: false
       - name: Install pinned browser driver outside the repository
-        run: |
-          $driver = Join-Path $env:RUNNER_TEMP 'puer-driver'
-          New-Item -ItemType Directory -Path $driver | Out-Null
-          Copy-Item -LiteralPath '..\.github\browser\package.json', '..\.github\browser\package-lock.json' -Destination $driver
-          npm ci --prefix $driver --no-audit --no-fund --ignore-scripts
-          if ($LASTEXITCODE -ne 0) { throw 'Browser driver installation failed' }
-          "NODE_PATH=$(Join-Path $driver 'node_modules')" >> $env:GITHUB_ENV
+        run: ./tests/browser.ps1 -Stage Driver
       - name: 实际点击其他 Windows 和 Linux 安装包并核对完整摘要
         env:
           DOWNLOAD_SOURCE: desktop
@@ -191,11 +175,7 @@ jobs:
       - name: Check browser file on a fresh desktop before installation
         env:
           EXPECTED: ${{ inputs.windows_sha256 }}
-        run: |
-          $file = Get-Item 'dist/Puer-0.6.7-Windows-x64.exe'
-          $hash = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash
-          if ($hash -ne $env:EXPECTED) { throw 'Unexpected installation input' }
-          Write-Output "PASS SHA256 after handoff $hash"
+        run: ./tests/browser.ps1 -Stage BeforeInstall
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: '24'
@@ -208,20 +188,4 @@ jobs:
         timeout-minutes: 6
         run: ./tests/installed.ps1
       - name: Verify normal startup, main window and close
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $target = Join-Path $env:RUNNER_TEMP 'PuerInstall'
-          $exe = Get-ChildItem -LiteralPath $target -File -Filter '*.exe' | Where-Object { $_.Name -notmatch '^Uninstall' } | Select-Object -First 1
-          $app = Start-Process -FilePath $exe.FullName -PassThru
-          for ($i = 0; $i -lt 60; $i++) {
-            Start-Sleep -Milliseconds 500
-            $app.Refresh()
-            if ($app.HasExited) { throw "Early exit $($app.ExitCode)" }
-            if ($app.MainWindowHandle -ne 0 -and $app.MainWindowTitle -like '*普尔查*' -and $app.Responding) { break }
-          }
-          Start-Sleep -Seconds 4
-          $app.Refresh()
-          if ($app.HasExited -or $app.MainWindowHandle -eq 0 -or !$app.Responding -or $app.MainWindowTitle -notlike '*普尔查*') { throw 'No responsive desktop window' }
-          Write-Output "PASS normal startup and responsive window $($app.MainWindowTitle)"
-          if (!$app.CloseMainWindow() -or !$app.WaitForExit(20000) -or $app.ExitCode -ne 0) { throw 'Normal close failed' }
-          Write-Output "PASS normal exit, Windows $([System.Environment]::OSVersion.Version)"
+        run: ./tests/browser.ps1 -Stage Launch

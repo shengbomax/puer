@@ -47,7 +47,7 @@ func checkUpgradePaths() async {
         precondition(!LocalUpgrade.validExecutable(invalid))
     }
     precondition(!LocalUpgrade.validExecutable(["CFBundleExecutable":"普尔查"]))
-    for version in ["0.6.7","0.7.0","1.0.1"] {
+    for version in ["0.6.8","0.7.0","1.0.1"] {
         let ending="universal2"
         let candidates=["universal","universal2"].map { variant -> [String:Any] in
             let file="Puer-\(version)-macOS-\(variant).dmg"

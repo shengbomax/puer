@@ -2,7 +2,7 @@
 from pathlib import Path
 import html, json, plistlib, re, sys, unicodedata
 PRODUCT = '普尔查'
-FORMER = re.compile(r'[雾霧][灯燈][查査]?|[归歸]一查|普[洱而]查|wu[ _-]?deng[ _-]?cha|gui[ _-]?yi[ _-]?cha|(?<![a-z0-9])w[d]c[-_.]|早期工程[仅只]供查阅|公开仓库中[仅]?保留的早期|源码[不未]随安装包',re.I)
+FORMER = re.compile(pattern=r'[雾霧][灯燈][查査]?|[归歸]一查|普[洱而]查|wu[ _-]?deng[ _-]?cha|gui[ _-]?yi[ _-]?cha|(?<![a-z0-9])w[d]c[-_.]|早期工程[仅只]供查阅|公开仓库中[仅]?保留的早期|源码[不未]随安装包',flags=re.IGNORECASE)
 TEXT = {'.cjs','.js','.ts','.mjs','.yml','.yaml','.html','.css','.swift','.ps1','.py','.txt','.md','.sh','.pairs','.json','.plist','.pbxproj','.nsh','.strings','.xml','.desktop'}
 PUBLIC = {'Sources','Tests','Accounts','Service','Localization','Linux','Windows','Tools','Docs','Resources','普尔查.xcodeproj','.github'}
 SKIP={'node_modules','.build','.git','xcuserdata','dist','__pycache__','assets','local-ui'}

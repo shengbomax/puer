@@ -14,8 +14,10 @@ assets = meta['packages']
 base = 'https://github.com/shengbomax/puer/releases/download/'+version+'/'
 class CheckedRedirect(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if any(ord(c)<33 or ord(c)==127 or c=='\\' for c in newurl):
+            raise ValueError('Invalid release redirect')
         url = urlparse(newurl)
-        if url.scheme != 'https' or url.netloc not in ('release-assets.githubusercontent.com','objects.githubusercontent.com','github-releases.githubusercontent.com'):
+        if url.fragment or url.scheme != 'https' or url.netloc not in ('release-assets.githubusercontent.com','objects.githubusercontent.com','github-releases.githubusercontent.com'):
             raise ValueError('Unexpected release host')
         return super().redirect_request(req,fp,code,msg,headers,newurl)
 opener = build_opener(CheckedRedirect)
@@ -28,7 +30,10 @@ def fetch(file, target=None, info=None):
                 target=target.with_name('retry-'+str(attempt))
             with opener.open(Request(base+file, headers={'User-Agent':'Puer-Desktop-Check/'+version,'Accept-Encoding':'identity'}),timeout=90) as reply:
                 if reply.status != 200: raise ValueError('Unexpected response')
-                if info is None: return reply.read(65536).decode('utf8')
+                if info is None:
+                    manifest=reply.read(65537)
+                    if len(manifest)>65536: raise ValueError('Manifest size exceeded')
+                    return manifest.decode('utf8')
                 digest = hashlib.sha256()
                 count = 0
                 with (target.open('xb') if target is not None else nullcontext(None)) as f:

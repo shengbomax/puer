@@ -1,9 +1,9 @@
 'use strict'
 ;(() => {
-  const $ = id => document.getElementById(id)
+  const byId = id => document.getElementById(id)
   const esc = input => String(input??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[x])
-  const value = id => $(id)?.value || ''
-  const version='0.6.7'
+  const value = id => byId(id)?.value || ''
+  const version='0.6.8'
   const lang=window.PuerLocale?'<button type="button" class="small language" data-action="language" data-language>English</button>':''
   const time = ms => !ms ? '尚无记录' : new Date(ms).toLocaleString(window.PuerLocale?.code==='en'?'en-US':'zh-CN',{month:'long',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})
   const icons = {
@@ -22,8 +22,8 @@
     refresh:'M20 10A8 8 0 0 0 5 8L3 11M3 5V11H9M4 14A8 8 0 0 0 19 16L21 13M21 19V13H15',
     book:'M3 4Q8 3 12 5Q17 3 21 4V20Q17 19 12 21Q8 19 3 20ZM12 5V21'
   }
-  const icon = (name, cls='') => icons[name]?`<svg aria-hidden="true" class="ic ${cls}" viewBox="0 0 24 24"><path d="${icons[name]}"/></svg>`:''
-  const btn = (action,label,style='',symbol='',id='') => `<button type="button" class="${style}" data-action="${action}" data-id="${esc(id)}">${icon(symbol)}${esc(label)}</button>`
+  const icon = (name, cls='') => icons[name]?`<svg aria-hidden="true" class="ic ${esc(cls)}" viewBox="0 0 24 24"><path d="${icons[name]}"/></svg>`:''
+  const btn = (action,label,style='',symbol='',id='') => `<button type="button" class="${esc(style)}" data-action="${esc(action)}" data-id="${esc(id)}">${icon(symbol)}${esc(label)}</button>`
   const submit = label => `<button type="submit" class="ts-button primary">${esc(label)}</button>`
   const errorArea = '<p class="error" role="alert" aria-live="assertive"></p>'
   const hint = '15 至 64 位，含大小写英文字母、数字和符号。'
@@ -33,13 +33,13 @@
   const labels={watches:'我的订阅',notices:'提醒收件箱',security:'账号与安全'}
   function clearNote() {
     clearTimeout(messageTimer)
-    $('notice').hidden=true
+    byId('notice').hidden=true
   }
   function note(text) {
     clearNote()
-    $('notice').textContent=text
-    $('notice').hidden=false
-    messageTimer=setTimeout(()=>$('notice').hidden=true,4300)
+    byId('notice').textContent=text
+    byId('notice').hidden=false
+    messageTimer=setTimeout(()=>byId('notice').hidden=true,4300)
   }
   async function api(action,data={}) {
     const req={action,data}
@@ -56,7 +56,7 @@
   function report(err) {
     if (err.code==='cancelled') return
     const text=/^[\u3400-\u9fff]/.test(err.message) ? err.message : '云端账号服务暂不可用，请检查网络后重试。'
-    const error=($('dialog').open?$('dialog'):$('root')).querySelector('.error')
+    const error=(byId('dialog').open?byId('dialog'):byId('root')).querySelector('.error')
     if (error) {error.textContent=text;error.scrollIntoView({block:'nearest'})}
     else note(text)
   }
@@ -64,7 +64,7 @@
     if (busy) return
     busy=true
     const active=document.activeElement
-    const region=$('dialog').open?$('dialog'):$('root')
+    const region=byId('dialog').open?byId('dialog'):byId('root')
     const buttons=[...region.querySelectorAll('button:not(:disabled)')]
     for (const el of buttons) el.disabled=true
     region.setAttribute('aria-busy','true')
@@ -74,7 +74,7 @@
     try {await work()} catch(err) {report(err)}
     finally {
       clearTimeout(delay)
-      if ($('notice').textContent===(window.PuerLocale?.translate('正在处理，请稍候…')||'正在处理，请稍候…')) $('notice').hidden=true
+      if (byId('notice').textContent===(window.PuerLocale?.translate('正在处理，请稍候…')||'正在处理，请稍候…')) byId('notice').hidden=true
       for (const el of buttons) if (el.isConnected) el.disabled=false
       region.removeAttribute('aria-busy')
       busy=false
@@ -86,9 +86,9 @@
   function secretField(id,label,placeholder,options={}) {
     const current=id==='current'||(id==='password'&&mode==='login'&&!profile)
     const auto=current?'current-password':'new-password'
-    return `<div class="field"><div class="between"><label class="label" for="${id}">${label}</label>${options.forgot?btn('reset','忘记密码？','link'):''}</div>
-      <div class="inputBox">${icon('lock')}<input id="${id}" name="${id}" type="password" placeholder="${placeholder}" maxlength="256" autocomplete="${auto}" spellcheck="false" required>
-        <button type="button" class="soft" data-action="reveal" data-id="${id}" aria-label="显示${label}" aria-pressed="false">${icon('eye')}</button></div>
+    return `<div class="field"><div class="between"><label class="label" for="${esc(id)}">${esc(label)}</label>${options.forgot?btn('reset','忘记密码？','link'):''}</div>
+      <div class="inputBox">${icon('lock')}<input id="${esc(id)}" name="${esc(id)}" type="password" placeholder="${esc(placeholder)}" maxlength="256" autocomplete="${auto}" spellcheck="false" required>
+        <button type="button" class="soft" data-action="reveal" data-id="${esc(id)}" aria-label="显示${esc(label)}" aria-pressed="false">${icon('eye')}</button></div>
       ${options.hint?'<small>'+hint+'</small>':''}</div>`
   }
   const passwords=()=>secretField('password','设置密码','请输入新密码',{hint:true})+
@@ -104,7 +104,7 @@
         ${btn('send-code',codeRequested?'重新获取':'获取验证码')}</div>
       <div id="mailbox" class="mailNote between" role="status" ${codeRequested?'':'hidden'}>
         <span class="caption">请查收验证邮件，验证码 10 分钟内有效。</span></div></div>`
-    PuerMarkup.render($('root'),`<section class="auth">
+    PuerMarkup.render(byId('root'),`<section class="auth">
       <div class="scene"><div class="brand"><strong>普尔查</strong><span>puer</span></div>
         <p class="motto">从零散线索中，<br>找到值得相信的出处。</p></div>
       <div class="panel ${login?'':'compact'}">
@@ -124,23 +124,23 @@
         </div>
         <footer>${login?'本机会保持登录。访客仅可检索公开关键词，不能查询电话和 IP。':reset?'修改密码后，其他设备需要重新登录。':'邮箱和登录设备存于云端。电话及 IP 查询另行征求同意。项目保存在本机。'}</footer>
       </div></section>`)
-    $('email').addEventListener('input',()=>{
+    byId('email').addEventListener('input',()=>{
       if (!codeRequested) return
       codeRequested=false
-      const submit=$('authForm')?.querySelector('[type=submit]')
+      const submit=byId('authForm')?.querySelector('[type=submit]')
       if(submit)submit.textContent='发送邮箱验证码'
-      if ($('mailbox')) {
-        $('mailbox').hidden=true
-        $('code').value=''
+      if (byId('mailbox')) {
+        byId('mailbox').hidden=true
+        byId('code').value=''
         document.querySelector('[data-action="send-code"]').textContent='获取验证码'
       }
     })
-    $(email&&login?'password':'email').focus({preventScroll:true})
+    byId(email&&login?'password':'email').focus({preventScroll:true})
     if (message) note(message)
     document.body.dataset.ready='true'
   }
   function address() {
-    const field=$('email')
+    const field=byId('email')
     if (!field.value.trim()||!field.validity.valid||!field.value.trim().split('@').pop().includes('.')) {
       field.focus()
       throw Error('请输入完整的邮箱地址。')
@@ -150,47 +150,47 @@
   function newPassword() {
     const text=value('password').normalize('NFC')
     if (!/^[!-~]{15,64}$/.test(text)||!/[a-z]/.test(text)||!/[A-Z]/.test(text)||!/[0-9]/.test(text)||!/[^A-Za-z0-9]/.test(text)) {
-      $('password').focus()
+      byId('password').focus()
       throw Error('请用 15 至 64 位大小写英文字母、数字和符号组合，不含空格。')
     }
-    if (text!==value('repeat').normalize('NFC')) { $('repeat').focus();throw Error('两次密码不一致。') }
+    if (text!==value('repeat').normalize('NFC')) { byId('repeat').focus();throw Error('两次密码不一致。') }
     return text
   }
   async function authenticate() {
     email=address()
     if (mode==='login') {
-      if (!value('password')) {$('password').focus();throw Error('请输入密码。')}
+      if (!value('password')) {byId('password').focus();throw Error('请输入密码。')}
       await api('login',{email,password:value('password')})
     } else if (mode==='register') {
       if (!codeRequested) return sendCode()
-      if (!/^\d{6}$/.test(value('code'))) {$('code').focus();throw Error('请填写邮箱中的 6 位验证码。')}
+      if (!/^\d{6}$/.test(value('code'))) {byId('code').focus();throw Error('请填写邮箱中的 6 位验证码。')}
       await api('register',{email,password:newPassword(),code:value('code')})
     } else {
       if (!codeRequested) return sendCode()
-      if (!/^\d{6}$/.test(value('code'))) {$('code').focus();throw Error('请填写邮箱中的 6 位验证码。')}
+      if (!/^\d{6}$/.test(value('code'))) {byId('code').focus();throw Error('请填写邮箱中的 6 位验证码。')}
       await api('reset',{email,code:value('code'),password:newPassword()})
       codeRequested=false
       return authScreen('login','密码已重设，其他设备已退出。请用新密码登录。')
     }
-    $('authForm').reset()
+    byId('authForm').reset()
     document.body.dataset.entered='true'
   }
   async function sendCode() {
     email=address()
     codeRequested=false
-    $('mailbox').hidden=true
-    $('code').value=''
+    byId('mailbox').hidden=true
+    byId('code').value=''
     if(mode==='register')await api('registration-code',{email,password:newPassword()})
     else await api('reset-code',{email})
-    if ($('email').value.trim()!==email) return
+    if (byId('email').value.trim()!==email) return
     codeRequested=true
-    $('mailbox').hidden=false
-    $('authForm').querySelector('[type=submit]').textContent=mode==='register'?'注册并登录':'重设密码'
+    byId('mailbox').hidden=false
+    byId('authForm').querySelector('[type=submit]').textContent=mode==='register'?'注册并登录':'重设密码'
     document.querySelector('[data-action="send-code"]').textContent='重新获取'
-    $('code').focus()
+    byId('code').focus()
   }
   function reveal(button) {
-    const field=$(button.dataset.id)
+    const field=byId(button.dataset.id)
     const show=field.type==='password'
     field.type=show?'text':'password'
     button.setAttribute('aria-pressed',String(show))
@@ -199,25 +199,25 @@
     field.focus()
   }
   function closeDialog() {
-    if ($('dialog').open) $('dialog').close()
-    $('dialog').replaceChildren()
+    if (byId('dialog').open) byId('dialog').close()
+    byId('dialog').replaceChildren()
     currentAction=''; currentID=''
     if (lastControl?.isConnected) lastControl.focus({preventScroll:true})
   }
   function dialog(action,title,body,apply,style='primary',id='') {
     clearNote()
     currentAction=action;currentID=id
-    const d=$('dialog')
+    const d=byId('dialog')
     PuerMarkup.render(d,`<header class="between"><h2 id="dialogTitle">${esc(title)}</h2>
       <button type="button" aria-label="关闭" class="soft" data-action="dismiss">${icon('close')}</button>
       </header><form id="dialogForm" class="stack dialogForm" novalidate>
       ${body}${errorArea}<footer>${btn('dismiss',apply?'取消':'完成','soft')}
-      ${apply?`<button class="${style}" type="submit">${esc(apply)}</button>`:''}</footer></form>`)
+      ${apply?`<button class="${esc(style)}" type="submit">${esc(apply)}</button>`:''}</footer></form>`)
     if (!d.open) d.showModal()
     d.scrollTop=0
     d.querySelector('input,select')?.focus()
   }
-  function confirm(label) {
+  function confirmationField(label) {
     return `<label class="confirmation"><input id="confirm" type="checkbox" required><span>${esc(label)}</span></label>`
   }
   function subscriptionForm(repo) {
@@ -227,21 +227,21 @@
       <select id="repo">${options.map(r=>`<option value="${esc(r)}" ${repo===r?'selected':''}>${r===demoRepo?'演示仓库 · 完全离线':esc(r)}</option>`).join('')}</select></label>
       <p id="destination" class="caption"></p>
       <p>订阅、版本摘要和提醒仅保存在这台电脑。第一次成功检查后，本机会保留公开说明片段，供你核对。</p>
-      ${confirm('同意记录当前状态，并在本机服务运行时每天检查一次。')}`,'确认订阅')
+      ${confirmationField('同意记录当前状态，并在本机服务运行时每天检查一次。')}`,'确认订阅')
     const explain=()=>{
-      $('confirm').checked=false
-      $('destination').textContent=value('repo')===demoRepo?
+      byId('confirm').checked=false
+      byId('destination').textContent=value('repo')===demoRepo?
         '使用虚构的发布记录，先建立基线，再模拟发布新版本和修改旧版说明。':
         '只向 api.github.com 查询 '+value('repo')+' 的最近 100 条发布记录，忽略草稿和预发布版本。GitHub 可见请求的网络出口。'
     }
-    $('repo').onchange=explain
+    byId('repo').onchange=explain
     explain()
   }
   function watchEntry(w) {
     const demo=w.repo===demoRepo, id=w.id
     const status=(!w.active?'dim':w.lastOK&&w.lastOK===w.lastTry?'good':'danger')
     return `<article class="entry"><div class="between"><h3>${esc(demo?'演示仓库':w.repo)}</h3>
-      <span class="${status}">${esc(w.status)}</span></div>
+      <span class="${esc(status)}">${esc(w.status)}</span></div>
       <p class="caption">${demo?'离线示例　':'GitHub　'}${w.latest?'最新版本 '+esc(w.latest)+'　':''}${w.lastTry?'上次检查 '+time(w.lastTry):'尚未检查'}</p>
       ${w.active&&w.nextTry?`<small>下次检查　${time(w.nextTry)}${w.lastOK!==w.lastTry?'　上次成功 '+time(w.lastOK):''}</small>`:''}
       <div class="actions">
@@ -256,7 +256,7 @@
       <p>选择一个公开 GitHub 仓库。先记下当前版本，发布新版本或修改旧版说明时，再把变化放进收件箱。</p>
       <div class="actions">${btn('add','添加订阅','primary','plus')}${btn('example','试用离线示例')}</div>
       <p class="caption">每个账号最多 3 个仓库。关闭应用后暂停检查，下次打开时补查。</p></div>`
-    return `<div class="between"><p class="caption">已订阅 ${box.watches.length} / ${box.maximum}　每天检查一次</p>
+    return `<div class="between"><p class="caption">已订阅 ${box.watches.length} / ${esc(box.maximum)}　每天检查一次</p>
       <div class="actions">${btn('refresh','刷新','small soft','refresh')}
         ${box.watches.length<box.maximum?btn('add','添加订阅','small primary','plus'):''}</div></div>
       ${box.watches.map(watchEntry).join('')}
@@ -266,7 +266,7 @@
     if (!box.notices.length) return `<div class="empty">${icon('box','large')}<h2>还没有变更提醒</h2>
       <p>第一次检查只记录当前版本。出现新的正式版本，或发布说明被修改后，你会在这里看到差异。</p>
       ${btn('watches','查看订阅','primary','bell')}</div>`
-    return `<div class="between"><div class="caption">未读 ${box.unread} 条　最近 ${box.notices.length} 条记录</div>
+    return `<div class="between"><div class="caption">未读 ${esc(box.unread)} 条　最近 ${box.notices.length} 条记录</div>
       <div class="actions">${btn('refresh','刷新','small soft','refresh')}${box.unread?btn('mark','全部已读','small','check','all'):''}</div></div>
       ${box.notices.map(n=>`<article class="entry"><div class="between">
         <h3 class="${!n.readAt?'unread':''}">${esc(n.kind)}　${esc(n.tag)}</h3>
@@ -295,17 +295,17 @@
       ${setting('注销账号','删除云端账号、设备登录和脱敏备案。项目仍在本地，注销前请先导出。','close-account','注销账号',true)}`
   }
   function render(preserve=false) {
-    const old=preserve?$('body')?.scrollTop:0
-    PuerMarkup.render($('root'),`<section class="account">
+    const old=preserve?byId('body')?.scrollTop:0
+    PuerMarkup.render(byId('root'),`<section class="account">
       <aside class="sidebar"><div class="who"><img src="Detective.png" alt="">
         <div><h2>普尔查账号</h2><p>${esc(profile.email)}</p></div></div>
         <nav class="tabs" aria-label="账号中心">
-          ${Object.entries(labels).map(([key,name])=>`<button type="button" data-action="${key}" ${key===view?'aria-current="page"':''}>
-            ${icon({watches:'bell',notices:'box',security:'shield'}[key])}${name}${key==='notices'&&box.unread?'<b>'+box.unread+'</b>':''}</button>`).join('')}
+          ${Object.entries(labels).map(([key,name])=>`<button type="button" data-action="${esc(key)}" ${key===view?'aria-current="page"':''}>
+            ${icon({watches:'bell',notices:'box',security:'shield'}[key])}${esc(name)}${key==='notices'&&box.unread?'<b>'+esc(box.unread)+'</b>':''}</button>`).join('')}
         </nav><footer class="caption">云端账号　${version}</footer>${lang}${btn('logout','退出登录','logout','exit')}</aside>
       <section class="content"><header class="between"><h1 tabindex="-1">${labels[view]}</h1>${btn('back','返回检索','soft','back')}</header>
       <div id="body">${view==='notices'?noticeView():view==='security'?securityView():watchView()}</div></section></section>`)
-    $('body').scrollTop=old||0
+    byId('body').scrollTop=old||0
     document.body.dataset.ready='true'
   }
   async function refresh(next=view) {
@@ -326,7 +326,7 @@
     switch (action) {
       case 'logout':return dialog(action,'退出当前账号？','<p>已保存的项目留在此账号的独立目录中。临时检索、未保存的清单和 AI 连接会关闭。</p>','退出登录')
       case 'close-account':return dialog(action,'永久注销这个账号？',`<p>将移除 ${esc(profile.email)} 的云端账号、所有设备登录、脱敏备案和本机订阅。已保存的本机项目文件保留，但重新注册无法打开它们。</p>
-        <p class="danger">请先导出需要保留的项目。此操作无法撤销。</p>${current}${confirm('我已备份需要的项目，确认注销。')}`,'确认注销','danger')
+        <p class="danger">请先导出需要保留的项目。此操作无法撤销。</p>${current}${confirmationField('我已备份需要的项目，确认注销。')}`,'确认注销','danger')
       case 'change-password':return dialog(action,'修改登录密码',current+passwords()+'<p class="caption">修改后，其他设备需要重新登录。</p>','保存新密码')
       case 'revoke':return dialog(action,'撤销这台设备的登录？','<p>该设备需重新登录才能使用账号服务。已保存的本机文件不受影响。</p>','确认撤销','danger',id)
       case 'clear-watches':return dialog(action,'清除全部订阅和提醒？','<p>所有账号订阅都将停止，同时移除提醒和摘要。本机项目会保留。</p>','确认清除','danger')
@@ -339,8 +339,8 @@
   }
   async function applyDialog() {
     const action=currentAction,id=currentID
-    if ($('confirm')&&!$('confirm').checked) throw Error('请阅读并勾选确认项。')
-    if ($('current')&&!value('current')) {$('current').focus();throw Error('请输入当前密码。')}
+    if (byId('confirm')&&!byId('confirm').checked) throw Error('请阅读并勾选确认项。')
+    if (byId('current')&&!value('current')) {byId('current').focus();throw Error('请输入当前密码。')}
     const current=value('current')
     if (action==='review') {
       await api('review',{id})
@@ -403,22 +403,22 @@
     const control=event.target.closest('button[data-action]')
     if (!control||busy) return
     if (control.dataset.action==='reveal') return reveal(control)
-    if (!$('dialog').open) lastControl=control
+    if (!byId('dialog').open) lastControl=control
     perform(()=>dispatch(control))
   })
   document.addEventListener('submit',event=>{
     event.preventDefault()
     perform(event.target.id==='authForm'?authenticate:applyDialog)
   })
-  $('dialog').addEventListener('cancel',event=>{event.preventDefault();if (!busy) closeDialog()})
+  byId('dialog').addEventListener('cancel',event=>{event.preventDefault();if (!busy) closeDialog()})
   document.addEventListener('keydown',event=>{
-    if (event.key!=='Escape'||busy||$('dialog').open) return
+    if (event.key!=='Escape'||busy||byId('dialog').open) return
     if (profile) perform(()=>api('back'))
     else if (mode!=='login') {codeRequested=false;authScreen('login');perform(()=>api('discard-code'))}
     else if (inGuest) perform(()=>api('back'))
   })
   function offline(info={}) {
-    PuerMarkup.render($('root'),`<section class="starting stack"><h1>暂时无法打开账号服务</h1>
+    PuerMarkup.render(byId('root'),`<section class="starting stack"><h1>暂时无法打开账号服务</h1>
       <p>已保存的项目会保留。可以稍后重试。</p><div class="actions">${lang}${btn('retry','重新连接','primary')}
       ${info.signedIn?btn('logout','退出登录'):btn('guest','以访客身份使用')}
       ${info.hasWorkspace?btn('back','返回工作台'):''}</div></section>`)

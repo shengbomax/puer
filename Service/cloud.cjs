@@ -141,10 +141,10 @@ function createCloud({config,device,directory,vault,send,now=Date.now,source}){
       loaded=true
     }
     if(!ticket)return false
-    if(!profile)await confirm()
+    if(!profile)await confirmSession()
     return true
   }
-  async function confirm(){
+  async function confirmSession(){
     profile=validate(await rpc('profile'))
     checked=now()
     return {profile}
@@ -160,7 +160,7 @@ function createCloud({config,device,directory,vault,send,now=Date.now,source}){
     db.prepare("INSERT OR IGNORE INTO users(id,email,password,created,email_proof) VALUES(?,?,'',?,'verified')").run(profile.id,profile.id,profile.created)
   }
   async function watchAction(op,data){
-    if(now()-checked>45000)await confirm()
+    if(now()-checked>45000)await confirmSession()
     localWatches()
     const id=profile.id
     if(op==='inbox'&&!ticking)ticking=watch.tick(id).catch(()=>{}).finally(()=>{ticking=null})
@@ -227,7 +227,7 @@ function createCloud({config,device,directory,vault,send,now=Date.now,source}){
       await auth('reset',{email,new_password:next,verification_token})
       return {reset:true}
     }
-    if(action==='profile')return confirm()
+    if(action==='profile')return confirmSession()
     if(watches.has(action))return watchAction(action,data)
     if(action==='devices'){
       const result=await rpc('devices')
