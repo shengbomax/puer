@@ -7,15 +7,15 @@ root=Path(__file__).resolve().parents[1]
 def require(value,reason):
  if not value:raise RuntimeError(reason)
 require(os.getuid()!=0 and arch==os.environ['PUER_ARCH'],'Linux verification failed')
-require((Path('/opt/puer/chrome-sandbox').stat().st_mode&0o4777)==0o4755,'Linux verification failed')
-require(Path('/opt/puer/chrome-sandbox').stat().st_uid==0,'Linux verification failed')
+require((Path('/opt/puer-client/chrome-sandbox').stat().st_mode&0o4777)==0o4755,'Linux verification failed')
+require(Path('/opt/puer-client/chrome-sandbox').stat().st_uid==0,'Linux verification failed')
 def desktop_check(file):
  lines=file.read_text().splitlines()
- for entry in ('Name=普尔查','Name[zh_CN]=普尔查','Name[en]=Puer','StartupWMClass=普尔查','Exec=/opt/puer/puer','Icon=top.shengbomax.puer'):
+ for entry in ('Name=普尔查','Name[zh_CN]=普尔查','Name[en]=Puer','StartupWMClass=top.shengbomax.puer.client','Exec=/opt/puer-client/puer','Icon=top.shengbomax.puer.client'):
   require(lines.count(entry)==1,entry)
  sp.run(['/usr/bin/desktop-file-validate',str(file)],check=True)
  print('PASS Linux menu, icon, executable and display names',flush=True)
-desktop_check(Path('/usr/share/applications/top.shengbomax.puer.desktop'))
+desktop_check(Path('/usr/share/applications/top.shengbomax.puer.client.desktop'))
 checks=set('public-markup first-run skip keyword-only multi-term preview-intent save-to-list simulated-deepseek report update-intent renderer-isolation packaged-resources five-default-sources masked-preview studio-isolation project-save selection-capture report-anchors project-reopen provider-icons antigravity-login-guide gemini-api-option antigravity-recheck simulated-antigravity simulated-antigravity-report two-query-modes phone-consent ip-chain private-report private-revoke privacy-local privacy-mixed-row privacy-dedup privacy-file privacy-revoke privacy-project-isolation scholar-offline privacy-comparison owner-report progressive-results retry-source connection-timeline no-legacy-ip-request process-counters'.split())
 accounts=set('cloud-start isolated-account no-local-code register bilingual-account guest-capabilities guest-ipc bilingual-home no-guest-project keyring-roundtrip'.split())
 def verify(exe,form,flag,marker,expected):
@@ -29,7 +29,7 @@ def runcheck(exe,form,flag,marker,expected,temp):
   record,=temp.glob(f'PuerAccountQA-*/{marker}-{p.pid}.json')
   require(record.resolve()==record and record.is_file() and record.stat().st_size<65536,'Invalid UI proof')
   proof=json.loads(record.read_text())
-  require(proof['arch']==arch and proof['platform']=='linux' and proof['format']==form and proof['version']=='0.6.6','Linux verification failed')
+  require(proof['arch']==arch and proof['platform']=='linux' and proof['format']==form and proof['version']=='0.6.7','Linux verification failed')
   require(expected.issubset(proof['checks']),expected.difference(proof['checks']))
   print('PASS Linux',arch,form,flag,len(proof['checks']),flush=True)
 def check(exe,form):
@@ -38,14 +38,14 @@ def check(exe,form):
          and binary.is_absolute() and binary.resolve()==binary and os.access(binary,os.X_OK),'Invalid application path')
  verify(exe,form,'--verify-ui','Puer-verification',checks)
  verify(exe,form,'--verify-cloud-ui','Puer-account',accounts)
-check('/opt/puer/puer','deb')
+check('/opt/puer-client/puer','deb')
 require(sp.run(['/usr/bin/unshare','-Ur','/usr/bin/true']).returncode==0,'This runner lacks unprivileged namespaces')
 with tempfile.TemporaryDirectory(prefix='puer-archives-',dir='/tmp') as scratch:
  folder=Path(scratch)
- sp.run(['/bin/tar','-xJf',root/f'dist/Puer-0.6.6-Linux-{arch}.tar.xz','-C',folder],check=True)
- check(folder/'puer/puer','tar.xz')
- with sp.Popen(['/usr/bin/rpm2cpio',root/f'dist/Puer-0.6.6-Linux-{arch}.rpm'],stdout=sp.PIPE) as proc:
+ sp.run(['/bin/tar','-xJf',root/f'dist/Puer-0.6.7-Linux-{arch}.tar.xz','-C',folder],check=True)
+ check(folder/'puer-client/puer','tar.xz')
+ with sp.Popen(['/usr/bin/rpm2cpio',root/f'dist/Puer-0.6.7-Linux-{arch}.rpm'],stdout=sp.PIPE) as proc:
   sp.run(['/usr/bin/cpio','-idm','--quiet','--no-absolute-filenames'],cwd=folder,stdin=proc.stdout,check=True)
   require(proc.wait()==0,'Linux verification failed')
- desktop_check(folder/'usr/share/applications/top.shengbomax.puer.desktop')
- check(folder/'opt/puer/puer','rpm')
+ desktop_check(folder/'usr/share/applications/top.shengbomax.puer.client.desktop')
+ check(folder/'opt/puer-client/puer','rpm')

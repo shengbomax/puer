@@ -4,7 +4,7 @@ import WebKit
 // Optional release QA only. No saved user configuration, project database, API key,
 // live AI call, result-page bypass or background retry of a challenge.
 @MainActor func publicCheck(_ mode:String,folder:URL)async throws {
-    precondition(Bundle.main.bundleIdentifier=="app.wudengcha.mac.qa")
+    precondition(Bundle.main.bundleIdentifier=="top.shengbomax.puer.mac.qa")
     switch mode {
     case "--google-once":
         try FileManager.default.createDirectory(at:folder,withIntermediateDirectories:true)

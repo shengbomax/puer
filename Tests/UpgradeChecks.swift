@@ -28,23 +28,27 @@ func checkUpgradePaths() async {
         let raw:[String:Any]=["tag_name":tag,"draft":draft,"prerelease":preview,"assets":Array(repeating:asset,count:count)]
         return try? PublishedUpdate.parse(JSONSerialization.data(withJSONObject:raw))
     }
-    let v05Name="Wudengcha-0.5-macOS-arm64.dmg"
-    let v05:[String:Any]=["tag_name":"0.5","draft":false,"prerelease":false,"assets":[
-        ["name":v05Name,"browser_download_url":"https://github.com/shengbomax/puer/releases/download/0.5/"+v05Name,
+    // A different package name must never be accepted even if its hash is valid.
+    let foreignName="Other-0.10-macOS-universal2.dmg"
+    let foreign:[String:Any]=["tag_name":"0.10","draft":false,"prerelease":false,"assets":[
+        ["name":foreignName,"browser_download_url":PublishedUpdate.page.absoluteString+"/download/0.10/"+foreignName,
          "state":"uploaded","digest":"sha256:"+digest,"size":3] as [String:Any]]]
-    let offer=try! PublishedUpdate.parse(JSONSerialization.data(withJSONObject:v05))
-    for older in ["0.3","0.4","0.4.1"]{precondition(offer.isNewer(than:.init(version:older,build:5)))}
-    precondition(!offer.isNewer(than:.init(version:"0.5",build:6)))
+    precondition((try? PublishedUpdate.parse(JSONSerialization.data(withJSONObject:foreign)))==nil)
     let names=["CFBundleExecutable":"普尔查","CFBundleDisplayName":"普尔查","CFBundleName":"普尔查"]
     precondition(LocalUpgrade.validExecutable(names))
-    precondition(LocalUpgrade.validExecutable(["CFBundleExecutable":LocalUpgrade.legacyExecutable]))
+    for key in names.keys {
+        var invalid=names
+        invalid[key]="Other"
+        precondition(!LocalUpgrade.validExecutable(invalid))
+    }
     for bad in ["", "puer", "../普尔查", "普尔查 ", "普尔查/Other", "Other"] {
         var invalid=names
         invalid["CFBundleExecutable"]=bad
         precondition(!LocalUpgrade.validExecutable(invalid))
     }
     precondition(!LocalUpgrade.validExecutable(["CFBundleExecutable":"普尔查"]))
-    for (version,ending) in [("0.6.2","universal"),("0.6.3","universal"),("0.6.4","universal2"),("0.6.5","universal2"),("0.6.6","universal2"),("0.7.0","universal2")] {
+    for version in ["0.6.7","0.7.0","1.0.1"] {
+        let ending="universal2"
         let candidates=["universal","universal2"].map { variant -> [String:Any] in
             let file="Puer-\(version)-macOS-\(variant).dmg"
             return ["name":file,"browser_download_url":PublishedUpdate.page.absoluteString+"/download/"+version+"/"+file,
@@ -54,7 +58,7 @@ func checkUpgradePaths() async {
         let chosen=try! PublishedUpdate.parse(JSONSerialization.data(withJSONObject:release))
         precondition(chosen.address.lastPathComponent=="Puer-\(version)-macOS-\(ending).dmg")
     }
-    print("OK Puer application name, historical update paths and strict package selection")
+    print("OK Puer application name, isolated update paths and strict package selection")
     let result=sample()!
     precondition(result.version=="0.10" && result.isNewer(than:.init(version:"0.9",build:55)))
     precondition(!result.isNewer(than:.init(version:"0.10.0",build:1)))

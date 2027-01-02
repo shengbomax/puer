@@ -14,6 +14,8 @@ version, files = record['version'], record['packages']
 require(re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', version), 'invalid release version')
 info = plistlib.loads((root / 'Info.plist').read_bytes())
 require(info['CFBundleDisplayName'] == info['CFBundleName'] == '普尔查', 'app display name')
+require(info['CFBundleIdentifier']=='top.shengbomax.puer.mac','Mac application identity')
+require('== top.shengbomax.puer.mac ]]' in read('.github/workflows/mac-desktop.yml'),'Mac workflow identity')
 require(info['CFBundleShortVersionString'] == version and int(info['CFBundleVersion']) == record['macBuild'], 'Mac build')
 for f in ['Windows/package.json','Windows/package-lock.json','Windows/compat/package-lock.json']:
     package = json.loads(read(f))
@@ -30,7 +32,7 @@ localized = [line for line in read('Localization/Account.pairs').splitlines() if
 require(len(localized)==1 and all(part.endswith(version) for part in localized[0].split('|')) and
         len(localized[0].split('|'))==2, 'account language versions')
 require('applicationNameForUserAgent = AppRelease.current.webAgent' in read('Sources/Preview.swift'), 'web preview identity')
-require(not re.search(r'(?:Puer|Wudengcha)(?:-Mac)?/\d', ''.join(f.read_text() for f in (root/'Sources').glob('*.swift'))), 'hardcoded Swift user agent')
+require(not re.search(r'Puer(?:-Mac)?/\d', ''.join(f.read_text() for f in (root/'Sources').glob('*.swift'))), 'hardcoded Swift user agent')
 project = root / '普尔查.xcodeproj/project.pbxproj'
 require(project.is_file() and len(list(root.glob('*.xcodeproj/project.pbxproj')))==1, 'project name')
 objects = plistlib.loads(project.read_bytes())['objects']
@@ -67,11 +69,11 @@ for name, targets in [('win-repack-check',[]),('mac-desktop',['mac']),('windows'
     f = '.github/workflows/'+name+'.yml'
     body = read(f)
     title = body.splitlines()[0].removeprefix('name: ').strip()
-    require(title.startswith('普尔查 '+version+' · ') and not re.search('雾灯查|归一查',body), f+' title')
+    require(title.startswith('普尔查 '+version+' · ') and not re.search('雾[灯]查|归[一]查',body), f+' title')
     workflow_names[f] = title
     require(set(re.findall(r'普尔查 (\d+[.]\d+[.]\d+) ·', body))=={version}, f+' release identity')
     require(not re.search(r'(?m)^\s*contents:\s*write\b|PUER_DRAFT_|\bsecrets[.\[]', body), f+' must be read-only')
-    require(not re.search('wudengcha-(?:driver|install)|wudengchainstall', body, re.I), f+' stale staging path')
+    require(not re.search('wu[d]engcha-(?:driver|install)|wu[d]engchainstall', body, re.I), f+' stale staging path')
     for key in targets:
         require(files[key]['sha256'] in body, f+' digest '+key)
     require(not re.search(r'Puer-(?!'+re.escape(version)+r'-)\d+\.\d+',body), f+' stale release')
@@ -115,6 +117,12 @@ require('cpu: arm64' in mac_check and 'cpu: x86_64' in mac_check, 'both Mac runn
 require('Puer-'+version+'-Windows-$cpu.exe' in read('Windows/tests/installed.ps1'),'Windows installer version')
 require("proof['version']=='"+version+"'" in read('Windows/tests/linux-accept.py'),'Linux runtime version')
 require("'/download/"+version+"/'" in read('Windows/tests/download.cjs'),'download verification version')
+for f in [*workflow_names,'Windows/tests/download.cjs','Windows/tests/installed.ps1','Windows/tests/linux-accept.py']:
+    normalized=read(f).replace('[.]','.').replace(r'\.','.')
+    if f=='Windows/tests/download.cjs':normalized=normalized.replace("latest('0.0.0',","latest('synthetic',")
+    for name in re.findall(r'(?<![.0-9])0[.]\d+[.]\d+(?![.0-9])',normalized):
+        require(name==version, f+' stale version or escaped release pattern')
+require('item.name===packageName(version,target)' in read('Windows/tests/download.cjs'),'browser targets must use current package names')
 require("packageName('"+version+"',host)" in read('Windows/platform.cjs'),'update display version')
 tracked_workflows = {p.relative_to(root).as_posix() for p in (root/'.github/workflows').iterdir()
                      if p.suffix.lower() in ('.yml','.yaml')}
@@ -133,8 +141,8 @@ require(read('.github/workflows/verify-download.yml').count('npm ci --prefix $dr
         'reproducible browser installation')
 require('[[ "$executable" == "普尔查" ]]' in mac_check,'Mac executable name')
 errors=runpy.run_path(str(root/'Tools/CheckBrand.py'))['audit'](root)
-require(not errors, 'client naming or compatibility '+str(errors[:8]))
-print('PASS Puer desktop names, version labels and compatibility identifiers')
+require(not errors, 'client name or identity '+str(errors[:8]))
+print('PASS Puer desktop names, version labels and independent application identifiers')
 print('PASS release links, read-only workflows, platform matrix, correct guide and build pins')
 
 def verify_tag():
@@ -209,21 +217,16 @@ def online(website, audit):
     require(not release['draft'] and not release['prerelease'] and release['tag_name']==version and version in release['name'], 'latest public release')
     assets={a['name']:a for a in release['assets']}
     regular={p['name']:p for p in files.values()}
-    compat_win='Wudengcha-'+version+'-Windows-x64.exe'
-    compat_mac='Wudengcha-'+version+'-macOS-arm64.dmg'
-    compat_universal='Puer-'+version+'-macOS-universal.dmg'
-    require(len(assets)==len(release['assets']) and set(assets)==set(regular)|{compat_win,compat_mac,compat_universal,manifest_name,'SHA256SUMS.txt'},'release attachments')
+    require(len(assets)==len(release['assets']) and set(assets)==set(regular)|{manifest_name},'release attachments')
     for name,item in assets.items():
         require(item['state']=='uploaded' and item['browser_download_url']==downloads+name and re.fullmatch('sha256:[0-9a-f]{64}',item['digest']),name)
         if name in regular:
             require(item['digest']=='sha256:'+regular[name]['sha256'] and item['size']==regular[name]['size'],name+' metadata')
-    require(len({assets[n]['digest'] for n in (files['mac']['name'],compat_universal,compat_mac)})==3, 'Mac installer variants')
-    require(assets[compat_win]['digest']==assets[files['windows']['name']]['digest'],'Windows compatibility installer')
+    require(len(set(item['digest'] for item in assets.values()))==len(assets),'duplicate release attachments')
     manifest=''.join(item['sha256']+'  '+item['name']+'\n' for item in files.values())
     require(get(downloads+manifest_name)==manifest, 'release checksum file')
-    full=get(downloads+'SHA256SUMS.txt').splitlines()
-    require(len(full)==len(regular)+3 and set(full)=={assets[n]['digest'][7:]+'  '+n for n in list(regular)+[compat_win,compat_mac,compat_universal]}, 'compatibility checksum file')
-    print('PASS public repository, current release, all assets and compatibility files')
+    require(assets[manifest_name]['digest']=='sha256:'+hashlib.sha256(manifest.encode()).hexdigest(),'checksum file digest')
+    print('PASS public repository, current release, 10 desktop installers and SHA-256 manifest')
     if audit:
         require(json.loads(get(api+'/commits/main'))['sha']==verify_tag(), 'audit must use the published main commit')
         menu=json.loads(get(api+'/actions/workflows?per_page=100'))
@@ -249,7 +252,7 @@ def online(website, audit):
     require(get(home+'files/SHA256SUMS.txt')==manifest,'website checksum file')
     for target in ('','mac','windows','linux'):
         raw=get(home+(target+'/' if target else ''))
-        require('普尔查' in raw and version in raw and not re.search('不支持 Intel|雾灯查|归一查',raw), 'website version '+target)
+        require('普尔查' in raw and version in raw and not re.search('不支持 Intel|雾[灯]查|归[一]查',raw), 'website version '+target)
         require(not re.search(r'(?<![0-9.])0[.]\d+[.]\d+\b',raw.replace(version,'')), 'stale page version '+target)
         page=Page()
         page.feed(raw)

@@ -56,25 +56,27 @@ import Foundation
         try await check("guest menu restricted") {!(NSApp.mainMenu?.items.first?.submenu?.items.contains{$0.title.contains("AI 连接")} ?? true)}
         try await check("sensitive search filter") {["１２７。０。０。１","202 555 0123","2001:db8::1","192%25252e0%25252e2%25252e1","202\u{200b}5550123","IP address lookup","我的 IP"].allSatisfy(LocalClues.restrictedGuestQuery)}
         try await check("independent project directories") {!FileManager.default.fileExists(atPath:app.projects.path)}
-        stage="legacy SQLite backup"
-        let source=directory.appendingPathComponent("Fixture.sqlite")
-        let target=directory.appendingPathComponent("New/Projects/library.sqlite")
-        let marker=directory.appendingPathComponent("legacy-copied")
+        stage="separate application storage"
+        let oldFile=directory.appendingPathComponent("Fixture.sqlite")
         var sample:OpaquePointer?
-        guard sqlite3_open(source.path,&sample)==SQLITE_OK,
-            sqlite3_exec(sample,"CREATE TABLE projects(id TEXT PRIMARY KEY,body TEXT NOT NULL,previous TEXT,archived INTEGER DEFAULT 0);INSERT INTO projects VALUES('old','synthetic',NULL,0);",nil,nil,nil)==SQLITE_OK else {throw AIError("fixture")}
+        guard sqlite3_open(oldFile.path,&sample)==SQLITE_OK,
+              sqlite3_exec(sample,"CREATE TABLE projects(id TEXT PRIMARY KEY,body TEXT NOT NULL);INSERT INTO projects VALUES('other','synthetic');",nil,nil,nil)==SQLITE_OK else {throw AIError("fixture")}
         sqlite3_close(sample)
-        let original=try Data(contentsOf:source)
-        try LegacyLibrary.copy(source,target,marker)
-        try await check("local legacy snapshot preserves original") {
-            guard let old=try? Data(contentsOf:source), old==original else{return false}
-            var db:OpaquePointer?,st:OpaquePointer?
-            defer{sqlite3_finalize(st);sqlite3_close(db)}
-            return sqlite3_open_v2(target.path,&db,SQLITE_OPEN_READONLY,nil)==SQLITE_OK &&
-              sqlite3_prepare_v2(db,"SELECT 1 FROM projects WHERE body='synthetic'",-1,&st,nil)==SQLITE_OK && sqlite3_step(st)==SQLITE_ROW
+        let original=try Data(contentsOf:oldFile)
+        let accounts=ClientStorage.accounts(in: directory)
+        let file=ClientStorage.workspace(in: directory)
+        try await check("isolated account and project locations") {
+            accounts.path.hasSuffix("/Puer/Client/Accounts") &&
+            file.path.hasSuffix("/Puer/Client/Workspace/research-v3.sqlite") &&
+            !FileManager.default.fileExists(atPath:file.path) &&
+            !FileManager.default.fileExists(atPath:accounts.path)
         }
-        try await check("local legacy snapshot cannot be reassigned") {
-            !LegacyLibrary.eligible(source,directory.appendingPathComponent("another.sqlite"),marker)
+        try FileManager.default.createDirectory(at:accounts,withIntermediateDirectories:true)
+        try Data("this installation".utf8).write(to:accounts.appendingPathComponent("probe"),options:.withoutOverwriting)
+        try await check("no project import or changes to other installations") {
+            (try? Data(contentsOf:oldFile))==original &&
+            !FileManager.default.fileExists(atPath:file.path) &&
+            !FileManager.default.fileExists(atPath:app.projects.path)
         }
         app.stop()
         print("PASS Puer cloud account desktop UI")

@@ -104,7 +104,7 @@ test('SQLite persistence, corrupt import isolation, revision lock, and built Wor
     const b=openDesk(db)
     b.desktop('open',{id})
     assert.equal(b.handle('state').name,'sample edited')
-    assert.throws(()=>b.handle('loadFile',{text:'{"format":"wudengcha.research"'}))
+    assert.throws(()=>b.handle('loadFile',{text:'{"format":"puer.research"'}))
     assert.equal(b.handle('state').sources,1)
     b.desktop('recover',{id})
     assert.equal(b.handle('state').name,'sample · 已恢复')

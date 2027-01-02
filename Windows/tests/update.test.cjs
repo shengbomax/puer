@@ -13,22 +13,26 @@ const name='Puer-0.10-Windows-x64.exe'
 const url=update.releases+'/download/0.10/'+name
 const asset={name,browser_download_url:url,state:'uploaded',size:3,digest:'sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'}
 const feed={tag_name:'0.10',draft:false,prerelease:false,assets:[asset]}
-const patchName='Puer-0.6.6-Windows-x64.exe'
-const patchURL=update.releases+'/download/0.6.6/'+patchName
-const patchFeed={...feed,tag_name:'0.6.6',assets:[{...asset,name:patchName,browser_download_url:patchURL}]}
-test('Earlier editions recognize the 0.6.6 Windows patch without a downgrade or repeat prompt',async()=>{
+const patchName='Puer-0.6.7-Windows-x64.exe'
+const patchURL=update.releases+'/download/0.6.7/'+patchName
+const patchFeed={...feed,tag_name:'0.6.7',assets:[{...asset,name:patchName,browser_download_url:patchURL}]}
+test('Puer Windows release metadata selects the right installer and prevents downgrades',async()=>{
   const pkg=require('../package.json'),lock=require('../package-lock.json')
   assert.equal(pkg.version,patchFeed.tag_name)
   assert.equal(packageName(pkg.version,win),patchName)
   assert.equal(lock.version,pkg.version)
   assert.equal(lock.packages[''].version,pkg.version)
-  for(const installed of ['0.3','0.4','0.4.0','0.4.1','0.5','0.5.0','0.5.1','0.5.2','0.6.0','0.6.1','0.6.2','0.6.3','0.6.4','0.6.5']){
+  const [major,minor,patch]=pkg.version.split('.').map(Number)
+  const earlier=['0.0','0.0.1']
+  if(minor>0)earlier.push([major,minor-1,42].join('.'))
+  if(patch>0)earlier.push([major,minor,patch-1].join('.'))
+  for(const installed of earlier){
     const info=await latest(installed,undefined,async()=>JSON.stringify(patchFeed))
     assert.deepEqual(info,{available:true,version:patchFeed.tag_name,name:patchName,url:patchURL,size:asset.size,hash:asset.digest.slice(7)})
   }
   assert.equal(parseRelease(patchFeed,pkg.version).available,false)
   assert.equal(parseRelease({...patchFeed,tag_name:'0.4'},pkg.version).available,false)
-  assert.throws(()=>parseRelease({...patchFeed,assets:[{...asset,name:'Wudengcha-0.4-Windows-x64.exe'}]},'0.4'))
+  assert.throws(()=>parseRelease({...patchFeed,assets:[{...asset,name:'Other-0.6.7-Windows-x64.exe'}]},'0.4'))
 })
 test('Stable release metadata fixed to Windows x64',async()=>{
   const version=await latest('0.9.0',undefined,async target=>{assert.equal(target,'https://api.github.com/repos/shengbomax/puer/releases/latest');return JSON.stringify(feed)})
@@ -49,7 +53,7 @@ test('Fail closed on untrusted redirect targets',()=>{
 })
 // Staging uses three synthetic text bytes on every host.
 test('Windows staging rejects corrupt, short, long and redirected bodies',async()=>{
-  const root=await fs.mkdtemp(path.join(os.tmpdir(),'wdc-test-'))
+  const root=await fs.mkdtemp(path.join(os.tmpdir(),'puer-test-'))
   const info=parseRelease(patchFeed,'0.4')
   const run=fn=>update.download(info,root,new AbortController().signal,()=>{},fn,win)
   try{
@@ -66,25 +70,25 @@ test('Windows staging rejects corrupt, short, long and redirected bodies',async(
 const hosts=[win,...['arm64','ia32'].map(arch=>({...win,arch})),
   ...['x64','arm64'].flatMap(arch=>['deb','rpm','tar.xz'].map(format=>({os:'linux',arch,format})))]
 const assets=hosts.map(host=>{
-  const name=packageName('0.6.6',host)
-  return {...asset,name,browser_download_url:update.releases+'/download/0.6.6/'+name}
+  const name=packageName('0.6.7',host)
+  return {...asset,name,browser_download_url:update.releases+'/download/0.6.7/'+name}
 })
 test('Platform routing is one-to-one, including Windows x86 and Linux package formats',()=>{
   assert.equal(update.releases,'https://github.com/shengbomax/puer/releases')
   assert.equal(new Set(assets.map(x=>x.name)).size,9)
-  assert.equal(assets[2].name,'Puer-0.6.6-Windows-x86.exe')
+  assert.equal(assets[2].name,'Puer-0.6.7-Windows-x86.exe')
   for(const [i,host] of hosts.entries()){
-    const result=update.parseRelease({...patchFeed,assets},'0.6.1',host)
+    const result=update.parseRelease({...patchFeed,assets},'0.0.1',host)
     assert.equal(result.name,assets[i].name)
     const moved=assets.map(item=>({...item,browser_download_url:item.browser_download_url.replace('/puer/','/puer-other/')}))
-    assert.throws(()=>update.parseRelease({...patchFeed,assets:moved},'0.6.1',host))
-    assert.throws(()=>update.parseRelease({...patchFeed,assets:assets.filter((_,j)=>i!==j)},'0.6.1',host))
-    assert.throws(()=>update.parseRelease({...patchFeed,assets:[...assets,assets[i]]},'0.6.1',host))
+    assert.throws(()=>update.parseRelease({...patchFeed,assets:moved},'0.0.1',host))
+    assert.throws(()=>update.parseRelease({...patchFeed,assets:assets.filter((_,j)=>i!==j)},'0.0.1',host))
+    assert.throws(()=>update.parseRelease({...patchFeed,assets:[...assets,assets[i]]},'0.0.1',host))
   }
-  for(const bad of [{...win,arch:'arm'},{...win,format:'deb'},{...hosts[4],format:'../evil'}])assert.throws(()=>packageName('0.6.6',bad))
+  for(const bad of [{...win,arch:'arm'},{...win,format:'deb'},{...hosts[4],format:'../evil'}])assert.throws(()=>packageName('0.6.7',bad))
 })
 test('A download for a different architecture cannot reach the network',async()=>{
-  const info=update.parseRelease({...patchFeed,assets},'0.6.1',win)
+  const info=update.parseRelease({...patchFeed,assets},'0.0.1',win)
   let attempted=false
   await assert.rejects(update.download(info,os.tmpdir(),new AbortController().signal,()=>{},()=>{attempted=true},hosts[1]))
   assert.equal(attempted,false)

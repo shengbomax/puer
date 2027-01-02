@@ -22,7 +22,7 @@ const online=app.isPackaged&&!testing||!app.isPackaged&&process.argv.includes('-
 const {permission,localeStore}=require('./membership.cjs')
 let accounts=null
 if(development) {
-  const profile=path.join(app.getPath('appData'),'Puer-Development')
+  const profile=path.join(app.getPath('appData'),'Puer-Client-Development')
   fs.mkdirSync(profile,{recursive:true,mode:0o700})
   app.setPath('appData',profile)
   app.setPath('userData',profile)
@@ -34,15 +34,16 @@ if(testing||verifyingAccounts) {
   for(const key of ['appData','userData','sessionData'])app.setPath(key,isolated)
   app.disableHardwareAcceleration()
 }
-// Keep the existing Electron profile and SQLite library when the product name changes.
-if(!testing && !development && process.platform==='win32'){
-  const legacy=path.join(app.getPath('appData'),'雾灯查')
-  if(fs.existsSync(legacy)&&!fs.existsSync(path.join(app.getPath('userData'),'research-v3.sqlite'))){
-    app.setPath('userData',legacy)
-    app.setPath('sessionData',legacy)
-  }
+// QA and source previews are isolated before any directory is selected.
+const {clientProfile}=require('./client-profile.cjs')
+const storage=online?clientProfile(app.getPath('appData')):null
+if(storage){
+  app.setPath('userData',storage.profile)
+  app.setPath('sessionData',storage.profile)
 }
-const accountRoot=online?path.join(app.getPath('appData'),'PuerDesktop'):app.getPath('userData')
+if(app.isPackaged&&process.platform==='win32')app.setAppUserModelId('top.shengbomax.puer.client')
+if(app.isPackaged&&linux)app.setDesktopName('top.shengbomax.puer.client.desktop')
+const accountRoot=storage?.accounts||app.getPath('userData')
 const locale=localeStore(accountRoot)
 function changeLanguage(code){
   locale.set(code)
@@ -805,7 +806,7 @@ else {
     Menu.setApplicationMenu(null)
     accounts=require('./local-account.cjs').localAccount({
       directory:accountRoot,online,locale,changeLanguage,
-      legacy:online&&!verifyingAccounts?path.join(app.getPath('userData'),'research-v3.sqlite'):null,parent:()=>main,enter:createWindow,study:()=>studio,notify,
+      parent:()=>main,enter:createWindow,study:()=>studio,notify,
       unsaved:()=>{
         const project=studio?.session.desktop('view').project
         return library.dirty||!!lastReport||!!pageData||

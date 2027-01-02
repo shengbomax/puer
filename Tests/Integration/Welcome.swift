@@ -4,8 +4,8 @@ import SwiftUI
 /// Exercise a real first window and the native sheet without touching the installed app's defaults.
 @MainActor func checkFirstWindow() {
     let app=NSApplication.shared
-    precondition(Bundle.main.bundleIdentifier=="app.wudengcha.mac.qa")
-    let name="wudengcha.welcome.01"
+    precondition(Bundle.main.bundleIdentifier=="top.shengbomax.puer.mac.qa")
+    let name="puer.welcome.01"
     UserDefaults.standard.set(false,forKey:name)
     app.setActivationPolicy(.accessory)
     let window=NSWindow(contentRect:NSRect(x:0,y:0,width:950,height:640),

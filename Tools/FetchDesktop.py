@@ -71,8 +71,4 @@ def main():
             staged=Path(folder)/'installer'
             complete=fetch(file['name'],staged,file)
             os.link(complete,output)
-        if name=='windows':
-            older='Wudengcha-'+version+'-Windows-x64.exe'
-            # Compare compatibility bytes in the stream without creating a second executable.
-            fetch(older,info=file)
 if __name__=='__main__': main()

@@ -25,7 +25,7 @@ final class AppLanguage: ObservableObject {
     let translations = table("Interface")
     private init() {
         let id=Bundle.main.bundleIdentifier ?? ""
-        let local=["top.shengbomax.puer.local","top.shengbomax.puer.admin.local","app.wudengcha.mac"].contains(id)
+        let local=["top.shengbomax.puer.local","top.shengbomax.puer.admin.local","top.shengbomax.puer.mac"].contains(id)
         let qa=CommandLine.arguments.contains("--verify-accounts") || CommandLine.arguments.contains("--verify")
         preferences=local && !qa ? .standard:nil
         code=preferences?.string(forKey:"PuerDisplayLanguage")=="en" ? "en":"zh"

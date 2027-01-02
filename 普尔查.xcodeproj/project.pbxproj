@@ -780,7 +780,7 @@
 				<key>INFOPLIST_FILE</key>
 				<string>Info.plist</string>
 				<key>PRODUCT_BUNDLE_IDENTIFIER</key>
-				<string>app.wudengcha.mac</string>
+				<string>top.shengbomax.puer.mac</string>
 				<key>PRODUCT_NAME</key>
 				<string>普尔查</string>
 			</dict>
@@ -929,7 +929,7 @@
 				<key>INFOPLIST_FILE</key>
 				<string>Info.plist</string>
 				<key>PRODUCT_BUNDLE_IDENTIFIER</key>
-				<string>app.wudengcha.mac</string>
+				<string>top.shengbomax.puer.mac</string>
 				<key>PRODUCT_NAME</key>
 				<string>普尔查</string>
 			</dict>
@@ -1623,7 +1623,7 @@
 			<key>lastKnownFileType</key>
 			<string>sourcecode.swift</string>
 			<key>path</key>
-			<string>LegacyLibrary.swift</string>
+			<string>ClientStorage.swift</string>
 			<key>sourceTree</key>
 			<string>&lt;group&gt;</string>
 		</dict>

@@ -8,10 +8,7 @@ import SQLite3
 final class ResearchStore {
     private var db: OpaquePointer?
     private let url: URL
-    static var location: URL {
-        FileManager.default.urls(for:.applicationSupportDirectory,in:.userDomainMask)[0]
-            .appendingPathComponent("雾灯查",isDirectory:true).appendingPathComponent("research-v3.sqlite")
-    }
+    static var location: URL { ClientStorage.workspace(in: ClientStorage.support) }
     init(url:URL) { self.url=url }
     deinit { if let db { sqlite3_close(db) } }
     private func ensure() throws {

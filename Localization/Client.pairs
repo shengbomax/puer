@@ -835,8 +835,5 @@ AI 没有返回可用的检索词。可重试，或直接用本机筛选。|AI r
 普尔查 · 访客|Puer · Guest
 验证邮箱后，可在 Mac、Windows 和 Linux 登录同一账号。按 ⌘U 管理设备或退出。项目保存在本机。访客仅可检索公开关键词。可从应用菜单检查更新。|Verify your email to sign in on Mac, Windows and Linux. Press ⌘U to manage devices or sign out. Projects stay local. Guests can search public keywords only. Check for updates from the app menu.
 云端账号服务暂不可用，请重试或使用访客检索。|Account service unavailable. Try again or search as a guest.
-要将旧版项目复制到当前账号吗？|Copy earlier projects to this account?
-请确认这台 Mac 上的旧版项目属于你。原件保留，副本仅存于本机，不会上传。跳过后可以在首次保存项目前重新登录再选。|Continue only if the projects on this computer are yours. The original stays in place and the copy stays on this computer. If you skip, sign in again before saving a project to reconsider.
 暂不复制|Skip for now
 仅在本机复制|Copy locally
-未能复制旧版项目。旧版项目仍在原处。|Copy failed. The original projects are still in place.

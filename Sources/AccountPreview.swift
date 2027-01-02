@@ -7,7 +7,7 @@ import Darwin
 enum AccountBuild {
     static let local = Bundle.main.bundleIdentifier == "top.shengbomax.puer.local" &&
         Bundle.main.object(forInfoDictionaryKey:"PuerLocalPreview") as? Bool == true
-    static let cloud = Bundle.main.bundleIdentifier == "app.wudengcha.mac" &&
+    static let cloud = Bundle.main.bundleIdentifier == "top.shengbomax.puer.mac" &&
         Bundle.main.object(forInfoDictionaryKey:"PuerCloudAccounts") as? Bool == true
     static let enabled = local || cloud
     static func title(guest:Bool=false)->String {
@@ -16,8 +16,11 @@ enum AccountBuild {
     }
     static var active: Bool {enabled && !CommandLine.arguments.contains("--verify")}
     static var root: URL {
-        FileManager.default.urls(for:.applicationSupportDirectory,in:.userDomainMask)[0]
-            .appendingPathComponent(Bundle.main.object(forInfoDictionaryKey:"PuerFixture") as? Bool == true ? "Puer-Development" : (cloud ? "普尔查/Cloud":"普尔查本地测试"),isDirectory:true)
+        let base = ClientStorage.support
+        if Bundle.main.object(forInfoDictionaryKey:"PuerFixture") as? Bool == true {
+            return base.appendingPathComponent("Puer-Client-Development",isDirectory:true)
+        }
+        return cloud ? ClientStorage.accounts(in: base) : base.appendingPathComponent("Puer-Client-Preview",isDirectory:true)
     }
     static let unavailable = cloud ? "云端账号服务暂不可用，请重试或使用访客检索。" : "本机账号服务暂时不可用。请重试或仅在本机使用。"
     @MainActor static func localize(_ config:WKWebViewConfiguration,_ resource:String) {
@@ -190,7 +193,6 @@ private final class AccountProcess: @unchecked Sendable {
         owner.model.stopWorkspace?()
         research=nil
         signingIn=false;member=user
-        if AccountBuild.cloud,user != nil {LegacyLibrary.offer(destination:projects,root:root)}
         let desk=Desk()
         desk.accounts=self
         desk.accountLabel=email
