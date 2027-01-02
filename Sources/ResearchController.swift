@@ -41,7 +41,7 @@ import UniformTypeIdentifiers
     private var scholarTasks=[String:Task<[[String:Any]],Never>]()
     private var scholarID=""
     var scholarFixture:(([[String:String]]) async -> [[String:Any]])?
-    var isQA:Bool {CommandLine.arguments.contains("--verify") || Bundle.main.bundleIdentifier=="app.wudengcha.mac.qa"}
+    var isQA:Bool {CommandLine.arguments.contains("--verify") || Bundle.main.bundleIdentifier=="top.shengbomax.puer.mac.qa"}
     init(runtime:ResearchRuntime?=nil){
         self.runtime=runtime
         if let runtime {checker=ProjectChecker(runtime)}

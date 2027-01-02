@@ -166,7 +166,7 @@ const ResearchCore = (() => {
     const offset=doc.indexOf(exact,start)
     return {exact,prefix:Array.from(doc.slice(Math.max(0,offset-130),offset)).slice(-64).join(''),suffix:chars(doc.slice(offset+exact.length,offset+exact.length+130),64),start:offset,end:offset+exact.length}
   }
-  const fresh=()=>({format:'wudengcha.research',schema,rule,seq:0,id:'',name:'临时研究',objective:'',created:time(),updated:time(),
+  const fresh=()=>({format:'puer.research',schema,rule,seq:0,id:'',name:'临时研究',objective:'',created:time(),updated:time(),
     rounds:[],sources:[],quotes:[],claims:[],relations:[],subscriptions:[],changes:[],reports:[],imports:[]})
   const isEngine=k=>Object.prototype.hasOwnProperty.call(titles,k)
   const current=c=>c.versions[c.versions.length-1]
@@ -502,7 +502,7 @@ const ResearchCore = (() => {
   const guid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i
   function validate(p){
     const ok=x=>requireValue(x,'项目数据不完整或包含不兼容的记录，当前项目未变更。')
-    requireValue(p?.format==='wudengcha.research'&&p.schema===schema,'请选择兼容的普尔查项目文件。')
+    requireValue(p?.format==='puer.research'&&p.schema===schema,'请选择兼容的普尔查项目文件。')
     ok(typeof p.name==='string'&&typeof p.objective==='string'&&(!p.id||guid.test(p.id))&&Number.isSafeInteger(p.seq)&&p.seq>=0&&p.seq<1e9)
     ok(Array.isArray(p.imports))
     const known=new Set()

@@ -5,7 +5,7 @@ const path=require('node:path')
 const {pathToFileURL}=require('node:url')
 const {sessionStore,monitorSessions}=require('./membership.cjs')
 
-function localAccount({directory,parent,enter,leave,study,unsaved,notify,suspend,resume,online=false,locale,changeLanguage,legacy}) {
+function localAccount({directory,parent,enter,leave,study,unsaved,notify,suspend,resume,online=false,locale,changeLanguage}) {
   const file=path.join(__dirname,'account','Account.html')
   const entry=pathToFileURL(file).href
   let active=null, member=null, expired=false, changing=false, pending=false, lockedOwner=null
@@ -77,17 +77,6 @@ function localAccount({directory,parent,enter,leave,study,unsaved,notify,suspend
         close();member=profile;expired=false;lockedOwner=null
         resume()
         return
-      }
-      if(online&&legacy){
-        const target=path.join(directory,'Projects',profile.id,'research-v3.sqlite')
-        const en=locale.code==='en'
-        const warn=()=>dialog.showMessageBoxSync(active,{type:'warning',message:en?'The original library is still in place. Copy failed.':'旧库仍保留在原位置，本次未能复制项目。'})
-        await require('./legacy.cjs').offerLegacy({source:legacy,target,folder:directory,
-          ask:()=>dialog.showMessageBoxSync(active,{type:'question',title:en?'Local project library':'本机旧版项目',
-            message:en?'Copy the previous local project library to this account?':'要把旧版项目复制到本次登录的账号吗？',
-            detail:en?'Only continue if the projects belong to you. Files stay on this computer and the original is preserved.':'请确认旧项目属于你。副本仅保存在此电脑，原件保留，不上传到云端。稍后可在首次保存项目前重新登录再选。',
-            buttons:en?['Skip','Copy locally']:['暂不复制','仅在本机复制'],defaultId:0,cancelId:0,noLink:true})===1
-        }).catch(warn)
       }
       close();await leave()
       member=profile;expired=false;lockedOwner=null;enter()

@@ -159,7 +159,7 @@ struct AIConnection: Codable, Equatable {
             !shortcut.hasPrefix("-") && shortcut.count < 180
         }
     }
-    static let key="wudengcha.cloud.connection.v1"
+    static let key="puer.cloud.connection.v1"
     static func current() -> AIConnection {
         if !AccountBuild.active,let data=UserDefaults.standard.data(forKey:key),let item=try? JSONDecoder().decode(Self.self,from:data) {
             return item

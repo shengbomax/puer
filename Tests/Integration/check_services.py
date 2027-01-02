@@ -113,7 +113,7 @@ def main():
         binary = app / "Contents/MacOS/QA"
         binary.parent.mkdir(parents=True)
         info = plistlib.loads(Path("Info.plist").read_bytes())
-        info.update(CFBundleIdentifier="app.wudengcha.mac.qa", CFBundleExecutable="QA",
+        info.update(CFBundleIdentifier="top.shengbomax.puer.mac.qa", CFBundleExecutable="QA",
                     CFBundleName="QA", CFBundleDisplayName="QA")
         (app / "Contents/Info.plist").write_bytes(plistlib.dumps(info))
         subprocess.run(["/usr/bin/ditto","Resources",str(app / "Contents/Resources")],check=True)

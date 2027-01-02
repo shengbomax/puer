@@ -1,4 +1,4 @@
-# 从源码构建普尔查 0.6.6
+# 从源码构建普尔查 0.6.7
 
 [返回下载入口](../README.md) · [验证范围](Validation.md) · [安装包清单](desktop.json)
 
@@ -6,7 +6,7 @@
 
 ## 已有本地仓库
 
-原来的下载入口继续服务旧版更新器。已有的 Git 工作副本请先确认远端所指的仓库，再将主仓远端改到新地址。以下命令适用于使用 HTTPS 且远端名为 origin 的工作副本。
+请先确认远端地址。以下命令适用于使用 HTTPS 且远端名为 origin 的工作副本。
 
     git remote get-url origin
     git remote set-url origin https://github.com/shengbomax/puer.git
@@ -26,7 +26,7 @@ exe="$(plutil -extract CFBundleExecutable raw -o - "$app/Contents/Info.plist")"
 "$app/Contents/MacOS/$exe" --verify --background-check
 ```
 
-再次构建请指定另一个空目录。新装版的应用、主程序和菜单均使用「普尔查」。保留已有应用标识与早期项目路径，供现有用户继续使用。旧版更新器通过兼容包升级。手动安装使用文件名带 universal2 的通用版。
+再次构建请指定另一个空目录。主程序和菜单均为「普尔查」，应用标识为 `top.shengbomax.puer.mac`。手动安装使用 `universal2` 通用版。
 
 ## Windows
 
@@ -52,15 +52,15 @@ node build-desktop.cjs x64
 从[官网](https://shengbomax.top/puer/)或[发布页](https://github.com/shengbomax/puer/releases)取得安装包和同版校验文件。在下载目录运行适用于系统的命令。将输出的 64 位摘要逐字与同名文件的校验值核对，不一致时停止安装。
 
 ```sh
-shasum -a 256 Puer-0.6.6-macOS-universal2.dmg
+shasum -a 256 Puer-0.6.7-macOS-universal2.dmg
 ```
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\Puer-0.6.6-Windows-x64.exe
+Get-FileHash -Algorithm SHA256 -LiteralPath .\Puer-0.6.7-Windows-x64.exe
 ```
 
 ```sh
-sha256sum Puer-0.6.6-Linux-x64.deb
+sha256sum Puer-0.6.7-Linux-x64.deb
 ```
 
 ARM64、x86、RPM 或便携版请改用实际文件名。Mac 使用本机临时签名，未经 Apple 公证。Windows 安装包未做代码签名。不要关闭系统防护。哈希可以检查文件是否与清单一致。
@@ -73,7 +73,7 @@ ARM64、x86、RPM 或便携版请改用实际文件名。Mac 使用本机临时�
 
 ## 名称检查
 
-运行 `python3 Tools/CheckBrand.py` 可独立核对 Mac 主程序、Xcode 构建配置、Windows 与 Linux 的包名、语言文件、AI 验证短句和说明。更新清单和安装包都使用 `shengbomax/puer`。旧版应用标识、项目格式与数据目录保持兼容。新装和升级还需要检查打包后的名称及快捷方式。
+运行 `python3 Tools/CheckBrand.py`，逐项核对主程序、Xcode 构建配置、Windows 与 Linux 包名、语言文件、AI 验证短句和说明。所有正式下载和检查更新请求均指向 `shengbomax/puer`。桌面用户端使用独立的凭据、项目与应用标识。
 
 ### 在 Mac 上运行离线集成检查
 
@@ -89,14 +89,22 @@ python3 Tests/Integration/check_services.py --research research
 
 ## 发布一致性
 
-以 [桌面安装包清单](desktop.json) 为准。Mac 主程序的文件名由应用元数据读取，保留旧客户端依赖的内部标识与更新别名。公开展示名称、安装教程、版本和普通下载统一使用普尔查。
+以[桌面安装包清单](desktop.json)为准。文件清单包含 Mac 通用版、三种 Windows 架构和两种 Linux 架构各三种格式。发布附件仅包含这 10 个安装包和一份校验清单。
 
 - 发布前运行 `python3 Tools/VerifyDesktop.py`，离线核对版本、工程成员、当前文档、工作流和 10 份安装包的目标架构。
-- 发布到 GitHub 后运行 `python3 Tools/VerifyDesktop.py --published`，检查默认分支、About、Latest、校验文件和旧版升级兼容包。
+- 发布到 GitHub 后运行 `python3 Tools/VerifyDesktop.py --published`，检查默认分支、About、Latest、10 个正式安装包和校验文件。
 - 两个官网入口更新后运行 `python3 Tools/VerifyDesktop.py --website`，比对官网页面、教程、脚本版本、下载链接和分段清单。此检查只读取网页和元数据。
 - 在完整的主分支检出中运行 `python3 Tools/VerifyDesktop.py --audit`，或手动运行 [核对 GitHub 与两个官网的版本](../.github/workflows/win-repack-check.yml)。它会检查两个网站和三份安装指南 PDF，核对 GitHub 当前启用的工作流名称，并比对主分支与最新发布标签的客户端代码和安装包清单。检查不改动发行版。
 - 在 GitHub Actions 中选择 [下载入口验证](../.github/workflows/windows.yml) 的 `website` 模式。云端浏览器会从公开页面下载真实文件，核对全部安装包，并在独立的 Windows 桌面安装 x64 版。其他 Windows 架构和 Linux 版可分别运行 [Windows 各架构](../.github/workflows/distribute.yml) 的 `release` 模式和 [Linux 桌面验证](../.github/workflows/linux.yml)。[Mac 验证](../.github/workflows/mac-desktop.yml) 在两种处理器上分别运行。
 
-## 旧版更新入口
+## 应用标识和数据目录
 
-旧客户端只接受原仓库名下的下载地址，无法依靠仓库跳转升级。维护兼容入口时，保留早期发行版和旧文件名。向两个仓库发布同一版本的同一批附件，分别从各自的 `releases/latest` 核对文件名、大小与 SHA-256。检查旧版可以发现更新，安装后相同版本不会再提示升级。请保留兼容入口的名称。
+| 范围 | 本版使用的标识 |
+| --- | --- |
+| Mac 应用与登录服务 | `top.shengbomax.puer.mac` 和 `top.shengbomax.puer.mac.session` |
+| Windows 应用 ID 与 Linux 桌面 ID | `top.shengbomax.puer.client` |
+| 桌面包名 | `puer-client` |
+| Linux 系统包启动命令 | `/opt/puer-client/puer` |
+| 本机项目格式 | `puer.research` |
+
+Mac 在当前用户的 Application Support 下使用 `Puer/Client`。Windows 和 Linux 在系统应用数据目录中使用 `Puer/Client`，浏览器配置和账号文件分别放在 `Profile` 和 `Accounts` 下。应用不会自动查找或复制其他安装的项目。测试请使用临时目录和合成数据。

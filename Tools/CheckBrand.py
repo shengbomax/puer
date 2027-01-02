@@ -2,39 +2,13 @@
 from pathlib import Path
 import html, json, plistlib, re, sys, unicodedata
 PRODUCT = '普尔查'
-FORMER = re.compile(r'雾灯[查査]?|霧燈[查査]?|归一查|歸一查|普洱查|普而查|wu[ _-]?deng[ _-]?cha|gui[ _-]?yi[ _-]?cha|早期工程仅供查阅|公开仓库中保留的早期|源码不随安装包',re.I)
+FORMER = re.compile(r'[雾霧][灯燈][查査]?|[归歸]一查|普[洱而]查|wu[ _-]?deng[ _-]?cha|gui[ _-]?yi[ _-]?cha|(?<![a-z0-9])w[d]c[-_.]|早期工程[仅只]供查阅|公开仓库中[仅]?保留的早期|源码[不未]随安装包',re.I)
 TEXT = {'.cjs','.js','.ts','.mjs','.yml','.yaml','.html','.css','.swift','.ps1','.py','.txt','.md','.sh','.pairs','.json','.plist','.pbxproj','.nsh','.strings','.xml','.desktop'}
 PUBLIC = {'Sources','Tests','Accounts','Service','Localization','Linux','Windows','Tools','Docs','Resources','普尔查.xcodeproj','.github'}
 SKIP={'node_modules','.build','.git','xcuserdata','dist','__pycache__','assets','local-ui'}
 def normalize(body):
     v=unicodedata.normalize('NFKC',html.unescape(body))
     return re.sub(r'\\u([0-9a-fA-F]{4})',lambda m:chr(int(m[1],16)),v).replace(chr(0x200B),'').replace(chr(0xFEFF),'')
-def legacy_ok(path,line):
-    # Only erase the technical literals in their specific contexts, never a whole line.
-    value=line
-    if path in {'Info.plist','普尔查.xcodeproj/project.pbxproj','build.sh','Sources/AccountPreview.swift','Sources/Language.swift','Sources/ResearchController.swift','Sources/Support.swift','Tests/PuerChecks.swift','Tests/Integration/Live.swift','Tests/Integration/Welcome.swift','Tests/Integration/check_services.py'}:
-        value=value.replace('app.wudengcha.mac','')
-    if path=='Windows/package.json':
-        value=value.replace('"top.shengbomax.wudengcha"','')
-    if path in {'Resources/ResearchCore.js','Tests/Fixtures/Upgrade04.json','Tests/Fixtures/MacProjects.json','Windows/tests/research.test.cjs'}:
-        value=value.replace('wudengcha.research','')
-    if path=='Sources/AIConnector.swift':
-        value=value.replace('"wudengcha.cloud.connection.v1"','')
-    if path in {'Tests/Integration/Welcome.swift','Sources/SearchBrowser.swift'}:
-        value=value.replace('"wudengcha.welcome.01"','')
-    if path=='Sources/ResearchStore.swift':
-        value=value.replace('appendingPathComponent("雾灯查",isDirectory:true)','')
-    if path=='Windows/main.cjs':
-        value=value.replace("path.join(app.getPath('appData'),'雾灯查')",'')
-    if path=='Sources/OnlineUpdate.swift':
-        value=value.replace('volume.appendingPathComponent("雾灯查.app")','').replace('"Wudengcha-\\(tag)-macOS-arm64.dmg"','')
-    if path=='Sources/Support.swift':
-        value=value.replace('static let legacyExecutable = "雾灯查"','')
-    if path in {'Tests/UpgradeChecks.swift','Windows/tests/installed.ps1','Windows/tests/update.test.cjs','Tools/FetchDesktop.py'}:
-        value=re.sub(r"Wudengcha-(?=([0-9]+[.][0-9]+([.][0-9]+)?|['\"]\+version\+['\"])-(Windows-x64[.]exe|macOS-arm64[.]dmg))",'',value)
-    if path in {'Tools/VerifyDesktop.py','Windows/tests/download.cjs'}:
-        if re.search(r'not re[.]search\(|!/.+?/[gi]*[.]test\(|compat_(mac|win)=',line):return ''
-    return value
 def files(root):
     for f in root.iterdir():
         if f.is_symlink():continue
@@ -53,7 +27,7 @@ def audit(root):
     info=plistlib.loads((root/'Info.plist').read_bytes())
     for k in ('CFBundleExecutable','CFBundleDisplayName','CFBundleName'):
         check(info[k]==PRODUCT,'Info.plist '+k)
-    check(info['CFBundleIdentifier']=='app.wudengcha.mac','existing Mac installation identity')
+    check(info['CFBundleIdentifier']=='top.shengbomax.puer.mac','Mac application identity')
     objects=plistlib.loads((root/'普尔查.xcodeproj/project.pbxproj').read_bytes())['objects']
     build=[x['buildSettings'] for x in objects.values() if 'PRODUCT_BUNDLE_IDENTIFIER' in x.get('buildSettings',{})]
     check(len(build)==2,'Xcode build configurations')
@@ -61,15 +35,20 @@ def audit(root):
         check(b.get('PRODUCT_NAME')==PRODUCT and b.get('EXECUTABLE_NAME') in (PRODUCT,'$(PRODUCT_NAME)'),'Xcode executable')
         check(b.get('PRODUCT_BUNDLE_IDENTIFIER')==info['CFBundleIdentifier'],'Xcode compatibility')
     js=json.loads((root/'Windows/package.json').read_text())
-    check(js['productName']==PRODUCT and js['name']=='puer','Windows and Linux application names')
-    check(js['build']['appId']=='top.shengbomax.wudengcha','Windows upgrade identity')
+    check(js['productName']==PRODUCT and js['name']=='puer-client','Windows and Linux application names')
+    check(js['build']['appId']=='top.shengbomax.puer.client','Windows application identity')
     check(js['build']['linux']['executableName']=='puer','Linux command')
     for lock in ('package-lock.json','compat/package-lock.json'):
         data=json.loads((root/'Windows'/lock).read_text())
         for item in (data,data['packages']['']):
-            check(item['name']==js['name']=='puer' and item['version']==js['version'],lock)
+            check(item['name']==js['name']=='puer-client' and item['version']==js['version'],lock)
     desktop=(root/'Windows/build-linux.py').read_text()
-    check('Name=普尔查' in desktop and 'Name[zh_CN]=普尔查' in desktop and 'StartupWMClass=普尔查' in desktop,'Linux desktop integration')
+    check('Name=普尔查' in desktop and 'Name[zh_CN]=普尔查' in desktop and 'StartupWMClass=top.shengbomax.puer.client' in desktop,'Linux desktop integration')
+    check('Package: puer-client' in desktop and 'Name: puer-client' in desktop and 'top.shengbomax.puer.client.desktop' in desktop,'Linux package identity')
+    check('puer.research' in (root/'Resources/ResearchCore.js').read_text(),'Project identity')
+    check('puer.cloud.connection.v1' in (root/'Sources/AIConnector.swift').read_text(),'AI settings identity')
+    check('top.shengbomax.puer.mac.session' in (root/'Sources/CloudSession.swift').read_text(),'Session identity')
+    check('client-profile.cjs' in js['build']['files'] and 'legacy.cjs' not in js['build']['files'],'Profile isolation')
     check((root/'Tests/PuerChecks.swift').is_file(),'client verification source')
     check(js['version']==info['CFBundleShortVersionString'],'Mac and Windows version')
     prompt='PUER_OK'
@@ -78,7 +57,6 @@ def audit(root):
         check(body.count(prompt)>=(1 if f=='Sources/ReportSheet.swift'else 2),f+' test reply')
     for p in files(root):
         rel=p.relative_to(root).as_posix()
-        if rel=='Tools/CheckBrand.py':continue
         check(not FORMER.search(normalize(rel)),rel+' filename')
         body=normalize(p.read_text())
         if (rel.startswith(('Accounts/','Localization/','.github/workflows/')) or rel=='README.md' or
@@ -92,7 +70,7 @@ def audit(root):
             for found in re.findall(r'(?:普尔查|Puer(?:-(?:Mac|Windows|Linux|Desktop))?)[ /-]+(?:v)?(\d+\.\d+(?:\.\d+)?)(?=$|[^.0-9]|\.(?![0-9]))',line):
                 if rel.startswith(('Tests/','Windows/tests/','Tools/')) or rel=='Sources/OnlineUpdate.swift':continue
                 check(found==js['version'],rel+' old branded version at '+str(i))
-            check(not FORMER.search(legacy_ok(rel,line)),rel+' line '+str(i))
+            check(not FORMER.search(line),rel+' line '+str(i))
     return errors
 if __name__=='__main__':
     root=Path(__file__).resolve().parents[1]
@@ -103,4 +81,4 @@ if __name__=='__main__':
         for error in errors:print('CHECK',error)
         print('FAIL',len(errors),'name checks')
         sys.exit(1)
-    print('PASS public product names, executables, prompts and legacy compatibility')
+    print('PASS public product names, executables, prompts and independent identities')

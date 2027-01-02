@@ -35,11 +35,8 @@ enum Distribution {
 }
 
 struct LocalUpgrade: Equatable {
-    // Prior updaters require the old internal filename. Keep it only for compatibility.
-    static let legacyExecutable = "雾灯查"
     static func validExecutable(_ info:[String:Any]) -> Bool {
         guard let name=info["CFBundleExecutable"] as? String else {return false}
-        if name == legacyExecutable {return true}
         return name == "普尔查" && info["CFBundleName"] as? String == name
             && info["CFBundleDisplayName"] as? String == name
     }
@@ -53,7 +50,7 @@ struct LocalUpgrade: Equatable {
               (try app.resourceValues(forKeys:[.isSymbolicLinkKey])).isSymbolicLink != true,
               let data=files.contents(atPath:app.appendingPathComponent("Contents/Info.plist").path),
               let info=try PropertyListSerialization.propertyList(from:data,format:nil) as? [String:Any],
-              info["CFBundleIdentifier"] as? String == "app.wudengcha.mac",
+              info["CFBundleIdentifier"] as? String == "top.shengbomax.puer.mac",
               info["CFBundlePackageType"] as? String == "APPL",
               validExecutable(info),
               let version=info["CFBundleShortVersionString"] as? String,
@@ -74,7 +71,7 @@ struct LocalUpgrade: Equatable {
               SecStaticCodeCheckValidity(code,flags,nil)==errSecSuccess,
               SecCodeCopySigningInformation(code,SecCSFlags(rawValue:kSecCSSigningInformation),&dictionary)==errSecSuccess,
               let infoCode=dictionary as? [String:Any],
-              infoCode[kSecCodeInfoIdentifier as String] as? String == "app.wudengcha.mac",
+              infoCode[kSecCodeInfoIdentifier as String] as? String == "top.shengbomax.puer.mac",
               let signature=infoCode[kSecCodeInfoUnique as String] as? Data else {throw AIError("应用签名无效，不能安装。")}
         return LocalUpgrade(source:app,release:release,team:infoCode[kSecCodeInfoTeamIdentifier as String] as? String,
                             signature:signature)

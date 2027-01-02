@@ -1,7 +1,7 @@
 {
-  "name": "puer",
+  "name": "puer-client",
   "productName": "普尔查",
-  "version": "0.6.6",
+  "version": "0.6.7",
   "description": "邮箱账号、关键词检索、个人隐私查询与本机资料核对工作台",
   "author": "shengbomax",
   "homepage": "https://puer.shengbomax.top/",
@@ -30,7 +30,7 @@
     "flag-icons": "7.10.0"
   },
   "build": {
-    "appId": "top.shengbomax.wudengcha",
+    "appId": "top.shengbomax.puer.client",
     "asar": true,
     "files": [
       "index.html",
@@ -54,7 +54,7 @@
       "membership.cjs",
       "local-account.cjs",
       "account-preload.cjs",
-      "legacy.cjs",
+      "client-profile.cjs",
       "account/**",
       "service/*.cjs",
       "service/public.json",

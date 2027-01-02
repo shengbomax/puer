@@ -9,7 +9,7 @@ os.environ['PATH']='/usr/bin:/bin'
 def require(condition,message):
  if not condition:raise RuntimeError(message)
 version=json.loads((root/'package.json').read_text())['version']
-require(version=='0.6.6' and platform.system()=='Linux','Unexpected package version or operating system')
+require(version=='0.6.7' and platform.system()=='Linux','Unexpected package version or operating system')
 target={'x86_64':('x64','amd64','x86_64',62),'aarch64':('arm64','arm64','aarch64',183)}
 arch,debarch,rpmarch,machine=target[platform.machine()]
 require(os.environ['PUER_ARCH']==arch,'Incompatible target architecture')
@@ -42,7 +42,7 @@ def compare(where,kind):
  require(os.access(where/'puer',os.X_OK),'Missing execute permission')
  print('PASS payload and format',kind,arch,len(src),flush=True)
 with TemporaryDirectory(prefix='puer-linux-') as td:
- tmp=Path(td);stage=tmp/'tree';app=stage/'opt/puer'
+ tmp=Path(td);stage=tmp/'tree';app=stage/'opt/puer-client'
  shutil.copytree(unpacked,app)
  for p in stage.rglob('*'):
   if p.is_dir():p.chmod(0o755)
@@ -51,11 +51,11 @@ with TemporaryDirectory(prefix='puer-linux-') as td:
   if (app/name).exists():(app/name).chmod(0o755)
  marker=app/'resources/puer-format'
  put(marker,'tar.xz\n')
- run('/usr/bin/tar','--sort=name','--owner=0','--group=0','--numeric-owner','-cJf',bundle('tar.xz'),'-C',stage/'opt','puer')
+ run('/usr/bin/tar','--sort=name','--owner=0','--group=0','--numeric-owner','-cJf',bundle('tar.xz'),'-C',stage/'opt','puer-client')
  extract=tmp/'portable';extract.mkdir()
  run('/usr/bin/tar','-xJf',bundle('tar.xz'),'-C',extract)
- compare(extract/'puer','tar.xz')
- desktop=stage/'usr/share/applications/top.shengbomax.puer.desktop'
+ compare(extract/'puer-client','tar.xz')
+ desktop=stage/'usr/share/applications/top.shengbomax.puer.client.desktop'
  put(desktop,"""[Desktop Entry]
 Type=Application
 Name=普尔查
@@ -63,15 +63,15 @@ Name[zh_CN]=普尔查
 Name[en]=Puer
 Comment=Search public sources and verify citations
 Comment[zh_CN]=检索公开资料、核对原文并导出研究报告
-Exec=/opt/puer/puer
-TryExec=/opt/puer/puer
-Icon=top.shengbomax.puer
+Exec=/opt/puer-client/puer
+TryExec=/opt/puer-client/puer
+Icon=top.shengbomax.puer.client
 Terminal=false
 Categories=Office;Education;
-StartupWMClass=普尔查
+StartupWMClass=top.shengbomax.puer.client
 """)
  run('/usr/bin/desktop-file-validate',desktop)
- icon=stage/'usr/share/icons/hicolor/512x512/apps/top.shengbomax.puer.png'
+ icon=stage/'usr/share/icons/hicolor/512x512/apps/top.shengbomax.puer.client.png'
  icon.parent.mkdir(parents=True,exist_ok=True)
  run('/usr/bin/convert',root/'assets/Detective.png','-resize','512x512',icon)
  # The sandbox helper is root-owned only when installed by the system package manager.
@@ -80,7 +80,7 @@ StartupWMClass=普尔查
  put(marker,'rpm\n')
  rpmdir=tmp/'rpmbuild';rpmdir.mkdir()
  spec=tmp/'puer.spec'
- put(spec,f"""Name: puer-desktop
+ put(spec,f"""Name: puer-client
 Version: {version}
 Release: 1
 Summary: Puer public research desktop
@@ -98,9 +98,9 @@ mkdir -p "%{{buildroot}}"
 cp -a "{stage}/." "%{{buildroot}}/"
 %files
 %defattr(-,root,root,-)
-/opt/puer
-/usr/share/applications/top.shengbomax.puer.desktop
-/usr/share/icons/hicolor/512x512/apps/top.shengbomax.puer.png
+/opt/puer-client
+/usr/share/applications/top.shengbomax.puer.client.desktop
+/usr/share/icons/hicolor/512x512/apps/top.shengbomax.puer.client.png
 """)
  run('/usr/bin/rpmbuild','-bb','--define','_topdir '+str(rpmdir),spec)
  rpm,=(rpmdir/'RPMS').rglob('*.rpm')
@@ -110,11 +110,11 @@ cp -a "{stage}/." "%{{buildroot}}/"
  with sp.Popen(['/usr/bin/rpm2cpio',bundle('rpm')],stdout=sp.PIPE) as proc:
   sp.run(['/usr/bin/cpio','-idm','--quiet','--no-absolute-filenames'],cwd=rpmunpack,stdin=proc.stdout,check=True)
   require(proc.wait()==0,'RPM extraction failed')
- compare(rpmunpack/'opt/puer','rpm')
+ compare(rpmunpack/'opt/puer-client','rpm')
  perms=sp.check_output(['/usr/bin/rpm','-qplv',bundle('rpm')]).decode().splitlines()
- require(any(l.startswith('-rwsr-xr-x') and l.endswith('/opt/puer/chrome-sandbox') for l in perms),'Invalid sandbox owner or mode')
+ require(any(l.startswith('-rwsr-xr-x') and l.endswith('/opt/puer-client/chrome-sandbox') for l in perms),'Invalid sandbox owner or mode')
  put(marker,'deb\n')
- put(stage/'DEBIAN/control',f"""Package: puer-desktop
+ put(stage/'DEBIAN/control',f"""Package: puer-client
 Version: {version}
 Architecture: {debarch}
 Section: utils
@@ -129,6 +129,6 @@ Description: Puer public research desktop
 """)
  run('/usr/bin/dpkg-deb','--root-owner-group','-Zxz','-z3','--build',stage,bundle('deb'))
  run('/usr/bin/dpkg-deb','-x',bundle('deb'),tmp/'deb')
- compare(tmp/'deb/opt/puer','deb')
+ compare(tmp/'deb/opt/puer-client','deb')
  require(sp.check_output(['/usr/bin/dpkg-deb','--field',bundle('deb'),'Architecture']).decode().strip()==debarch,'Incorrect DEB architecture')
  print('PASS Linux packages',arch,flush=True)

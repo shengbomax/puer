@@ -3,7 +3,7 @@ $arch = $env:PUER_ARCH
 if ($arch -notin @('x64','ia32','arm64')) { throw 'Unexpected target CPU' }
 $cpu = @{x64='x64';ia32='x86';arm64='arm64'}[$arch]
 $machine = @{x64=0x8664;ia32=0x14c;arm64=0xaa64}[$arch]
-$installer = Get-Item -LiteralPath "dist/Puer-0.6.6-Windows-$cpu.exe"
+$installer = Get-Item -LiteralPath "dist/Puer-0.6.7-Windows-$cpu.exe"
 $target = Join-Path $env:RUNNER_TEMP 'PuerInstall'
 if (Test-Path $target) { throw 'Test installation directory already exists' }
 function Invoke-DesktopCheck([string] $Executable, [string] $Parameters, [int] $Seconds, [string] $ExpectedImage = "") {
@@ -39,41 +39,23 @@ function Invoke-DesktopCheck([string] $Executable, [string] $Parameters, [int] $
   Write-Host "Process exited successfully"
   return $child.Id
 }
-$mode = $env:PUER_FROM_065
+$mode = $env:PUER_INSTALL_MODE
 $normal = '/S /currentuser'
 $custom = "/S /currentuser /D=$target"
 $programsBase = Join-Path $env:LOCALAPPDATA 'Programs'
-$default = Join-Path $programsBase 'puer'
+$default = Join-Path $programsBase 'puer-client'
 if ($mode -in @('default','custom','fresh')) {
   if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted') { throw 'Use an isolated hosted runner' }
   if (Test-Path -LiteralPath $default) { throw 'Unexpected existing installation' }
-  if ($mode -eq 'fresh') { $target = $default }
+  if ($mode -ne 'custom') { $target = $default }
 }
-if ($mode -in @('default','custom')) {
-  $pinned = @{x64='45a8041463a4526002a15e503684886b4557f6d41262aa116006acbdeb97bb98';arm64='47e5cb093628fa14427be0815c96d0a09217817cfda847cce278a6168a6a22b6';x86='5877af201360b349bd1744a0518bad80c9dacdc84178fcf3805615713a3449de'}
-  $name = "Puer-0.6.5-Windows-$cpu.exe"
-  $old = Join-Path $env:RUNNER_TEMP $name
-  Invoke-WebRequest -Uri "https://github.com/shengbomax/puer/releases/download/0.6.5/$name" -OutFile $old -MaximumRetryCount 3 -RetryIntervalSec 4
-  if ((Get-FileHash -LiteralPath $old -Algorithm SHA256).Hash -ne $pinned[$cpu]) { throw 'Wrong 0.6.5 installer' }
-  $params = if ($mode -eq 'default') { $normal } else { $custom }
-  $null = Invoke-DesktopCheck $old $params 180
-  if ($mode -eq 'default') {
-    $matchesFound = @(Get-ChildItem -LiteralPath $programsBase -Directory | Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName '普尔查.exe') })
-    if ($matchesFound.Count -ne 1) { throw 'Expected one previous installation' }
-    $target = $matchesFound[0].FullName
-  }
-  $appFile = Get-Item -LiteralPath (Join-Path $target '普尔查.exe')
-  if ($appFile.VersionInfo.ProductVersion -notlike '0.6.5*') { throw 'Expected previous edition' }
-  Write-Host "PASS earlier $cpu installation, $mode directory"
-}
-# Intentionally omit /D on upgrades. The installer must find the existing directory.
-$parameters = if ($mode -in @('default','custom','fresh')) { $normal } else { $custom }
+$parameters = if ($mode -in @('default','fresh')) { $normal } else { $custom }
 $null = Invoke-DesktopCheck $installer.FullName $parameters 180
 $programs = @(Get-ChildItem -LiteralPath $target -File -Filter '*.exe' | Where-Object { $_.Name -notmatch '^Uninstall' })
 if ($programs.Count -ne 1) { throw 'Expected exactly one installed application' }
 $binary = $programs[0]
 if ($binary.Name -ne '普尔查.exe') { throw 'Expected the new application name' }
-if ($binary.VersionInfo.ProductVersion -notlike '0.6.6*' -or $binary.VersionInfo.ProductName -ne '普尔查') { throw 'Wrong Windows identity or version' }
+if ($binary.VersionInfo.ProductVersion -notlike '0.6.7*' -or $binary.VersionInfo.ProductName -ne '普尔查') { throw 'Wrong Windows identity or version' }
 if ($mode -in @('default','custom','fresh')) {
   if ($target -ne $default -and (Test-Path -LiteralPath (Join-Path $default '普尔查.exe'))) { throw 'Unexpected second installation' }
   $link = Join-Path ([Environment]::GetFolderPath('Programs')) '普尔查.lnk'
@@ -119,7 +101,7 @@ if ($mode -in @('default','fresh','custom')) {
   $processID = Invoke-DesktopCheck $binary.FullName '--verify-ui' 100
 }
 $proof = Read-Verification "Puer-verification-$processID.json"
-if ($proof.version -ne '0.6.6' -or $proof.arch -ne $arch -or $proof.platform -ne 'win32') { throw 'Wrong version or platform' }
+if ($proof.version -ne '0.6.7' -or $proof.arch -ne $arch -or $proof.platform -ne 'win32') { throw 'Wrong version or platform' }
 foreach ($name in @('public-markup','first-run','skip','keyword-only','multi-term','preview-intent','save-to-list','simulated-deepseek','report','update-intent','renderer-isolation','packaged-resources','five-default-sources','masked-preview','studio-isolation','project-save','selection-capture','report-anchors','project-reopen',
   'provider-icons','antigravity-login-guide','gemini-api-option','antigravity-recheck','simulated-antigravity','simulated-antigravity-report',
   'two-query-modes','phone-consent','ip-chain','private-report','private-revoke','privacy-local','privacy-mixed-row','privacy-dedup','privacy-file','privacy-revoke','privacy-project-isolation','scholar-offline',
@@ -129,7 +111,7 @@ foreach ($name in @('public-markup','first-run','skip','keyword-only','multi-ter
 }
 $accountPid = Invoke-DesktopCheck $binary.FullName '--verify-cloud-ui' 100
 $accountProof = Read-Verification "Puer-account-$accountPid.json"
-if ($accountProof.version -ne '0.6.6' -or $accountProof.arch -ne $arch -or $accountProof.platform -ne 'win32') { throw 'Account page version mismatch' }
+if ($accountProof.version -ne '0.6.7' -or $accountProof.arch -ne $arch -or $accountProof.platform -ne 'win32') { throw 'Account page version mismatch' }
 foreach ($name in @('cloud-start','isolated-account','no-local-code','register','bilingual-account','guest-capabilities','guest-ipc','bilingual-home','no-guest-project','dpapi-roundtrip')) {
   if ($name -notin $accountProof.checks) { throw "Missing test $name" }
   Write-Output "PASS installed $name"
@@ -145,7 +127,7 @@ finally { Pop-Location }
 if ($LASTEXITCODE -ne 0) { throw 'Installed resources check failed' }
 if ($env:GITHUB_ACTIONS -eq 'true' -and $env:PUER_VERIFY_UNINSTALL -eq '1') {
   # Only on the disposable hosted runner. Never operate on an existing profile.
-  $profileDir = Join-Path $env:APPDATA 'PuerDesktop'
+  $profileDir = Join-Path $env:APPDATA 'Puer\Client\Accounts'
   if (Test-Path -LiteralPath $profileDir) { throw 'Refusing to modify a preexisting profile' }
   $loginDir = Join-Path $profileDir 'Login'
   $projectsDir = Join-Path $profileDir 'Projects'
@@ -154,7 +136,9 @@ if ($env:GITHUB_ACTIONS -eq 'true' -and $env:PUER_VERIFY_UNINSTALL -eq '1') {
   $testProject = Join-Path $projectsDir 'preserve-me.txt'
   Set-Content -LiteralPath $testLogin -Value 'mock-dpapi-file'
   Set-Content -LiteralPath $testProject -Value 'local-only'
-  $null = Invoke-DesktopCheck $installer.FullName "/S /currentuser /D=$target" 180
+  $null = Invoke-DesktopCheck $installer.FullName $normal 180
+  if (-not (Test-Path -LiteralPath $binary.FullName)) { throw 'Reinstall changed the target location' }
+  if ($target -ne $default -and (Test-Path -LiteralPath $default)) { throw 'Unexpected duplicate installation' }
   if ((Get-Content -LiteralPath $testLogin -Raw).Trim() -ne 'mock-dpapi-file') { throw 'Reinstall erased the saved login' }
   Write-Output 'PASS Windows in-place reinstall preserves login'
   $uninstaller = @(Get-ChildItem -LiteralPath $target -File -Filter 'Uninstall*.exe')

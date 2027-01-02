@@ -12,3 +12,11 @@ Service/Node-LICENSE.txt whitespace=-space-before-tab
 *.png binary
 *.gif binary
 *.jpg binary
+
+# Keep client scripts and localization tables identical across Mac, Windows and Linux.
+*.cjs text eol=lf
+*.py text eol=lf
+*.pairs text eol=lf
+*.desktop text eol=lf
+*.woff2 binary
+*.ico binary

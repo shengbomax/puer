@@ -7,7 +7,7 @@ import Darwin
 /// record is scoped to this user's login keychain and the installed bundle.
 struct CloudSession {
     private let marker:URL
-    private let service="top.shengbomax.puer.desktop.session"
+    private let service="top.shengbomax.puer.mac.session"
     private let account:String
     private let installation:String
 

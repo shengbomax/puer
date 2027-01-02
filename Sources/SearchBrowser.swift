@@ -117,7 +117,7 @@ struct SearchBrowser: View {
     @State private var reportOpen=false
     @State private var aiOpen=false
     @State private var advancedAfterHub=false
-    @AppStorage("wudengcha.welcome.01") private var welcomed=false
+    @AppStorage("puer.welcome.01") private var welcomed=false
     @StateObject private var analysis=ReportSession()
     @StateObject private var research=ResearchController()
     @State private var inspectPlan=false
