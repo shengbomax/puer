@@ -1,67 +1,118 @@
-name: 普尔查 0.6.7 · 源码、版本与 Windows 各架构
+name: 普尔查 0.6.8 · 核对并转存本次桌面候选包
 on:
   workflow_dispatch:
     inputs:
-      operation:
-        description: 核对公开源码，或在一次性 Windows 桌面安装已发布的三个架构
-        type: choice
-        options: [source, release]
-        default: source
+      draft:
+        type: string
+        description: Existing draft number
         required: true
-permissions:
-  contents: read
+      batch:
+        type: choice
+        description: Accepted package group
+        options: [windows-x64, windows-arm64, windows-ia32, linux-x64, linux-arm64]
+        required: true
+      archive:
+        type: string
+        description: SHA-256 of hosted ZIP
+        required: true
+      files:
+        type: string
+        description: Names, sizes and SHA-256 values from the hosted acceptance checks
+        required: true
+permissions: {}
+concurrency:
+  group: stage-${{ inputs.draft }}-${{ inputs.batch }}
+  cancel-in-progress: false
 jobs:
-  source:
+  transfer:
+    if: github.repository == 'shengbomax/puer' && github.repository_id == '1513509369' && github.ref == 'refs/heads/release/0.6.8' && github.actor == 'shengbomax' && github.triggering_actor == 'shengbomax' && inputs.draft == '507292489'
     runs-on: ubuntu-24.04
-    if: github.repository == 'shengbomax/puer' && github.ref == 'refs/heads/main'
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
-        with:
-          node-version: '24'
-          package-manager-cache: false
-      - run: python3 Tools/VerifyDesktop.py
-      - name: 在独立工作区验证公开客户端
-        working-directory: Windows
-        run: |
-          npm ci --ignore-scripts --no-audit --no-fund
-          node prepare.cjs --fixture-ui
-          node --test ../Tests/Account/*.test.cjs ../Tests/*.test.cjs tests/*.test.cjs
-  windows:
-    needs: source
-    if: inputs.operation == 'release'
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        arch: [x64, arm64, ia32]
-    runs-on: ${{ matrix.arch == 'arm64' && 'windows-11-arm' || 'windows-2025' }}
+    timeout-minutes: 15
+    permissions:
+      contents: write
     env:
-      PUER_ARCH: ${{ matrix.arch }}
-      PUER_VERIFY_UNINSTALL: '1'
+      DRAFT: ${{ inputs.draft }}
+      GROUP: ${{ inputs.batch }}
+      FILES: ${{ inputs.files }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
-        with:
-          node-version: '24'
-          package-manager-cache: false
-      - name: 在云端验证 Windows 安装包和同版清单
+      - name: Verify the hosted archive and each accepted file without executing it
+        shell: python
         env:
-          RUNNER_ENVIRONMENT: ${{ runner.environment }}
-        run: python Tools/FetchDesktop.py
-      - name: 检查机器类型、签名状态、账号隔离和界面
-        working-directory: Windows
-        shell: pwsh
-        env:
-          PUER_INSTALL_MODE: custom
-          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+          TEMPORARY_DOWNLOAD: ${{ secrets[format('PUER_DRAFT_{0}_{1}',inputs.draft,inputs.batch == 'windows-x64' && 'WIN64' || inputs.batch == 'windows-arm64' && 'WINARM' || inputs.batch == 'windows-ia32' && 'WIN32' || inputs.batch == 'linux-x64' && 'LINUX64' || 'LINUXARM')] }}
+          ARCHIVE_SHA: ${{ inputs.archive }}
         run: |
-          npm ci --ignore-scripts --no-audit --no-fund
-          if ($LASTEXITCODE -ne 0) { throw 'Dependency validation failed' }
-          Get-AuthenticodeSignature dist/*.exe | Select-Object Status
-          ./tests/installed.ps1
+          import hashlib, http.client, json, os, re, shutil, sys, urllib.parse, zipfile
+          from pathlib import Path
+          def require(test):
+              if not test: raise ValueError()
+          def sha(path):
+              with path.open('rb') as f: return hashlib.file_digest(f,'sha256').hexdigest()
+          stage='input validation'
+          try:
+              require(re.fullmatch('[1-9][0-9]{1,14}',os.environ['DRAFT']))
+              require(re.fullmatch('[0-9a-f]{64}',os.environ['ARCHIVE_SHA']))
+              system,arch=os.environ['GROUP'].split('-')
+              require(system in ('windows','linux') and arch in (('x64','arm64','ia32') if system=='windows' else ('x64','arm64')))
+              cpu='x86' if arch=='ia32' else arch
+              exts=['exe'] if system=='windows' else ['deb','rpm','tar.xz']
+              names={f'Puer-0.6.8-{system.capitalize()}-{cpu}.{ext}' for ext in exts}
+              files=json.loads(os.environ['FILES'])
+              require(len(names)==len(files) and {x['name'] for x in files}==names)
+              for x in files:
+                  require(10000000<x['size']<240000000 and re.fullmatch('[0-9a-f]{64}',x['sha256']))
+              length=sum(x['size'] for x in files)
+              uri=urllib.parse.urlsplit(os.environ.pop('TEMPORARY_DOWNLOAD'))
+              require(uri.scheme=='https' and uri.query and not uri.fragment and uri.netloc==uri.hostname)
+              require(uri.hostname.endswith(('.blob.core.windows.net','.actions.githubusercontent.com')))
+              accepted={'windows-x64': 'dc4190124e3ba3ff447be9e061a30bb84988c8338eed270e270375ae6e534be8', 'windows-ia32': '8517c9bd0182d1a76db3c40f9cd410a75fc63897eb4b2608f6b4d56db36045d7', 'windows-arm64': '6e99319712eaff9136976d29e9934338bf5f76643b2cca0c4dc5374703250297', 'linux-x64': 'afd730a64e1aa491b9c5b1b0cc021a5825e34c30b8da4437ec7d9840f497c753', 'linux-arm64': 'b3f934930b547d0afcc5253fbf650a9f36faedb0111e97d223c6989ece70ff98'}
+              require(accepted[os.environ['GROUP']]==os.environ['ARCHIVE_SHA'])
+              stage='artifact retrieval'
+              conn=http.client.HTTPSConnection(uri.hostname,timeout=125)
+              conn.request('GET',uri.path+'?'+uri.query,headers={'Accept-Encoding':'identity'})
+              r=conn.getresponse()
+              require(r.status==200)
+              archive=Path(os.environ['RUNNER_TEMP'])/'packages.zip'
+              with archive.open('xb') as out:
+                  while chunk:=r.read(1024*1024):
+                      require(out.tell()+len(chunk)<=length+65536)
+                      out.write(chunk)
+              conn.close()
+              stage='archive integrity'
+              require(sha(archive)==os.environ['ARCHIVE_SHA'])
+              with zipfile.ZipFile(archive) as z:
+                  require(len(z.infolist())==len(files) and set(z.namelist())==names)
+                  for x in files:
+                      p=Path(x['name'])
+                      require(z.getinfo(p.name).file_size==x['size'])
+                      with z.open(p.name) as source, p.open('xb') as f: shutil.copyfileobj(source,f)
+                      require(p.stat().st_size==x['size'] and sha(p)==x['sha256'])
+                      with p.open('rb') as f: hdr=f.read(12)
+                      mark={'exe':b'MZ','deb':b'!<arch>\n','rpm':b'\xed\xab\xee\xdb','xz':b'\xfd7zXZ\0'}[p.suffix[1:]]
+                      require(hdr.startswith(mark))
+              print('PASS archive and accepted package checksums')
+          except Exception:
+              sys.exit('Transfer stopped at '+stage)
+      - name: Add checked packages without replacing any attachment
+        shell: python
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          import hashlib, json, os, subprocess, sys
+          from pathlib import Path
+          repo=os.environ['GITHUB_REPOSITORY']
+          endpoint='repos/'+repo+'/releases/'+os.environ['DRAFT']
+          def draft():
+              r=json.loads(subprocess.check_output(['gh','api',endpoint]))
+              if not (r['draft'] and not r['prerelease'] and r['target_commitish']=='main' and r['tag_name']=='0.6.8'
+                    and r['name']=='普尔查 0.6.8' and r['id']==int(os.environ['DRAFT'])): sys.exit('Draft changed')
+              return {a['name']:a for a in r['assets']}
+          files=json.loads(os.environ['FILES'])
+          for x in files:
+              p=Path(x['name'])
+              with p.open('rb') as f: digest=hashlib.file_digest(f,'sha256').hexdigest()
+              if digest!=x['sha256'] or p.stat().st_size!=x['size']: sys.exit('Changed payload')
+              if p.name not in draft():
+                  subprocess.run(['gh','release','upload','0.6.8',p.name,'--repo',repo],check=True)
+              a=draft()[p.name]
+              if a['state']!='uploaded' or a['digest']!='sha256:'+digest or a['size']!=x['size']: sys.exit('Asset mismatch')
+              print('PASS unpublished attachment',p.name,a['size'])

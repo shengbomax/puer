@@ -1,11 +1,11 @@
-name: 普尔查 0.6.7 · 验证 Mac 通用版（Intel 与 Apple 芯片）
+name: 普尔查 0.6.8 · 验证 Mac 通用版（Intel 与 Apple 芯片）
 on:
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   desktop:
-    if: github.repository == 'shengbomax/puer' && github.ref == 'refs/heads/main'
+    if: github.repository == 'shengbomax/puer' && github.repository_id == '1513509369' && github.ref == 'refs/heads/release/0.6.8' && github.actor == 'shengbomax' && github.triggering_actor == 'shengbomax'
     strategy:
       fail-fast: false
       matrix:
@@ -17,17 +17,19 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     env:
-      IMAGE: Puer-0.6.7-macOS-universal2.dmg
-      VERSION: '0.6.7'
-      SHA256: 7b74b77d7ce375d04258f5a455a34de1d5ac3fb3bc089e9dffc5f6aa268db7a4
+      IMAGE: Puer-0.6.8-macOS-universal2.dmg
+      VERSION: '0.6.8'
+      SHA256: bd88b11f4460fad6d10961a45f1e5c30929c0a19603d4861d8ff93f6fc38ed1b
       CPU: ${{ matrix.cpu }}
     steps:
-      - name: 从公开发布页下载并核对通用安装包
+      # GitHub 仅对有推送权限的身份开放未发布附件。只读固定文件，无仓库签出。
+      - name: 读取指定候选包，先核对摘要再挂载
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           [[ "$(uname -m)" == "$CPU" ]]
-          base="https://github.com/$GITHUB_REPOSITORY/releases/download/$VERSION"
-          curl --fail --silent --show-error --location --proto '=https' --retry 3 "$base/$IMAGE" -o "$IMAGE"
+          gh api -H 'Accept: application/octet-stream' "repos/$GITHUB_REPOSITORY/releases/assets/987929116" > "$IMAGE"
           echo "$SHA256  $IMAGE" | shasum -a 256 -c -
       - name: 只读挂载，核对应用名称、版本、签名和两种处理器架构
         run: |
@@ -40,11 +42,11 @@ jobs:
           trap 'hdiutil detach -quiet "$mount"' EXIT
           app="$mount/普尔查.app"
           codesign --verify --all-architectures --strict --deep "$app"
-          [[ "$(plutil -extract CFBundleVersion raw -o - "$app/Contents/Info.plist")" == 18 ]]
-          [[ "$(plutil -extract CFBundleIdentifier raw -o - "$app/Contents/Info.plist")" == top.shengbomax.puer.mac ]]
+          [[ "$(plutil -extract CFBundleVersion raw -o - "$app/Contents/Info.plist")" == 19 ]]
           [[ "$(plutil -extract CFBundleShortVersionString raw -o - "$app/Contents/Info.plist")" == "$VERSION" ]]
           [[ -z "$(find "$app" \( -iname '*admin*' -o -name '*.sql' -o -name '*.sqlite*' -o -name '.env*' \) -print)" ]]
           plist="$app/Contents/Info.plist"
+          [[ "$(plutil -extract CFBundleIdentifier raw -o - "$plist")" == "top.shengbomax.puer.mac" ]]
           [[ "$(plutil -extract CFBundleDisplayName raw -o - "$plist")" == "普尔查" ]]
           executable="$(plutil -extract CFBundleExecutable raw -o - "$plist")"
           [[ "$executable" == "普尔查" ]]
