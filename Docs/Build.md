@@ -1,4 +1,4 @@
-# 从源码构建普尔查 0.6.7
+# 从源码构建普尔查 0.6.8
 
 [返回下载入口](../README.md) · [验证范围](Validation.md) · [安装包清单](desktop.json)
 
@@ -52,15 +52,15 @@ node build-desktop.cjs x64
 从[官网](https://shengbomax.top/puer/)或[发布页](https://github.com/shengbomax/puer/releases)取得安装包和同版校验文件。在下载目录运行适用于系统的命令。将输出的 64 位摘要逐字与同名文件的校验值核对，不一致时停止安装。
 
 ```sh
-shasum -a 256 Puer-0.6.7-macOS-universal2.dmg
+shasum -a 256 Puer-0.6.8-macOS-universal2.dmg
 ```
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\Puer-0.6.7-Windows-x64.exe
+Get-FileHash -Algorithm SHA256 -LiteralPath .\Puer-0.6.8-Windows-x64.exe
 ```
 
 ```sh
-sha256sum Puer-0.6.7-Linux-x64.deb
+sha256sum Puer-0.6.8-Linux-x64.deb
 ```
 
 ARM64、x86、RPM 或便携版请改用实际文件名。Mac 使用本机临时签名，未经 Apple 公证。Windows 安装包未做代码签名。不要关闭系统防护。哈希可以检查文件是否与清单一致。

@@ -3,7 +3,7 @@ $arch = $env:PUER_ARCH
 if ($arch -notin @('x64','ia32','arm64')) { throw 'Unexpected target CPU' }
 $cpu = @{x64='x64';ia32='x86';arm64='arm64'}[$arch]
 $machine = @{x64=0x8664;ia32=0x14c;arm64=0xaa64}[$arch]
-$installer = Get-Item -LiteralPath "dist/Puer-0.6.7-Windows-$cpu.exe"
+$installer = Get-Item -LiteralPath "dist/Puer-0.6.8-Windows-$cpu.exe"
 $target = Join-Path $env:RUNNER_TEMP 'PuerInstall'
 if (Test-Path $target) { throw 'Test installation directory already exists' }
 function Invoke-DesktopCheck([string] $Executable, [string] $Parameters, [int] $Seconds, [string] $ExpectedImage = "") {
@@ -55,7 +55,7 @@ $programs = @(Get-ChildItem -LiteralPath $target -File -Filter '*.exe' | Where-O
 if ($programs.Count -ne 1) { throw 'Expected exactly one installed application' }
 $binary = $programs[0]
 if ($binary.Name -ne '普尔查.exe') { throw 'Expected the new application name' }
-if ($binary.VersionInfo.ProductVersion -notlike '0.6.7*' -or $binary.VersionInfo.ProductName -ne '普尔查') { throw 'Wrong Windows identity or version' }
+if ($binary.VersionInfo.ProductVersion -notlike '0.6.8*' -or $binary.VersionInfo.ProductName -ne '普尔查') { throw 'Wrong Windows identity or version' }
 if ($mode -in @('default','custom','fresh')) {
   if ($target -ne $default -and (Test-Path -LiteralPath (Join-Path $default '普尔查.exe'))) { throw 'Unexpected second installation' }
   $link = Join-Path ([Environment]::GetFolderPath('Programs')) '普尔查.lnk'
@@ -101,7 +101,7 @@ if ($mode -in @('default','fresh','custom')) {
   $processID = Invoke-DesktopCheck $binary.FullName '--verify-ui' 100
 }
 $proof = Read-Verification "Puer-verification-$processID.json"
-if ($proof.version -ne '0.6.7' -or $proof.arch -ne $arch -or $proof.platform -ne 'win32') { throw 'Wrong version or platform' }
+if ($proof.version -ne '0.6.8' -or $proof.arch -ne $arch -or $proof.platform -ne 'win32') { throw 'Wrong version or platform' }
 foreach ($name in @('public-markup','first-run','skip','keyword-only','multi-term','preview-intent','save-to-list','simulated-deepseek','report','update-intent','renderer-isolation','packaged-resources','five-default-sources','masked-preview','studio-isolation','project-save','selection-capture','report-anchors','project-reopen',
   'provider-icons','antigravity-login-guide','gemini-api-option','antigravity-recheck','simulated-antigravity','simulated-antigravity-report',
   'two-query-modes','phone-consent','ip-chain','private-report','private-revoke','privacy-local','privacy-mixed-row','privacy-dedup','privacy-file','privacy-revoke','privacy-project-isolation','scholar-offline',
@@ -111,7 +111,7 @@ foreach ($name in @('public-markup','first-run','skip','keyword-only','multi-ter
 }
 $accountPid = Invoke-DesktopCheck $binary.FullName '--verify-cloud-ui' 100
 $accountProof = Read-Verification "Puer-account-$accountPid.json"
-if ($accountProof.version -ne '0.6.7' -or $accountProof.arch -ne $arch -or $accountProof.platform -ne 'win32') { throw 'Account page version mismatch' }
+if ($accountProof.version -ne '0.6.8' -or $accountProof.arch -ne $arch -or $accountProof.platform -ne 'win32') { throw 'Account page version mismatch' }
 foreach ($name in @('cloud-start','isolated-account','no-local-code','register','bilingual-account','guest-capabilities','guest-ipc','bilingual-home','no-guest-project','dpapi-roundtrip')) {
   if ($name -notin $accountProof.checks) { throw "Missing test $name" }
   Write-Output "PASS installed $name"

@@ -87,8 +87,11 @@ def git_tool():
     for name in ('/usr/bin/git','/opt/homebrew/bin/git','/usr/local/bin/git'):
         if Path(name).is_file(): return name
     raise SystemExit('Git is required')
+# No tokens or caller-supplied Git settings are needed for local inspection.
+git_env={k:v for k,v in os.environ.items() if k.upper() in ('PATH','HOME','USERPROFILE','SYSTEMROOT','TEMP','TMP','TMPDIR','LANG','LC_ALL')}
+git_env.update(GIT_CONFIG_GLOBAL=os.devnull,GIT_CONFIG_NOSYSTEM='1',GIT_TERMINAL_PROMPT='0')
 if (root/'.git').exists():
-    tracked = subprocess.check_output([git_tool(),'ls-files','-z'],cwd=root).decode().split('\0')
+    tracked = subprocess.check_output([git_tool(),'ls-files','-z'],cwd=root,env=git_env,timeout=40).decode().split('\0')
     for name in filter(None,tracked):
         require(not re.search(r'(^|/)(?:admin|cloud/migrations|\.env[^/]*|node_modules|public\.json|xcuserdata|dist)(/|$)|\.(?:sql|db|sqlite|pem|p12|key|exe|dmg|deb|rpm)$', name, re.I), 'private or generated file '+name)
 print('PASS Puer',version,'·',len(files),'downloads ·',len(compiled),'Swift files · project, documentation and workflows')
@@ -137,7 +140,8 @@ require(re.fullmatch(r'[0-9]+[.][0-9]+[.][0-9]+',pin) and
         lock['']['dependencies']==driver['dependencies']=={'playwright-core':pin} and
         package['resolved']=='https://registry.npmjs.org/playwright-core/-/playwright-core-'+pin+'.tgz' and
         re.fullmatch(r'sha512-[A-Za-z0-9+/]{86}==',package['integrity']), 'pinned browser driver integrity')
-require(read('.github/workflows/verify-download.yml').count('npm ci --prefix $driver --no-audit --no-fund --ignore-scripts')==2,
+require(read('.github/workflows/verify-download.yml').count('run: ./tests/browser.ps1 -Stage Driver')==2 and
+        read('Windows/tests/browser.ps1').count('npm ci --prefix $driver --no-audit --no-fund --ignore-scripts')==1,
         'reproducible browser installation')
 require('[[ "$executable" == "普尔查" ]]' in mac_check,'Mac executable name')
 errors=runpy.run_path(str(root/'Tools/CheckBrand.py'))['audit'](root)
@@ -147,7 +151,7 @@ print('PASS release links, read-only workflows, platform matrix, correct guide a
 
 def verify_tag():
     def git(*args):
-        return subprocess.check_output([git_tool(),*args],cwd=root,stderr=subprocess.DEVNULL)
+        return subprocess.check_output([git_tool(),*args],cwd=root,env=git_env,timeout=40,stderr=subprocess.DEVNULL)
     try:
         ref='refs/tags/'+version
         head=git('rev-parse','HEAD').decode().strip()
@@ -169,13 +173,16 @@ def online(website, audit):
     from time import sleep
     class Redirect(HTTPRedirectHandler):
         def redirect_request(self, req, fp, code, msg, headers, newurl):
+            if any(ord(c)<33 or ord(c)==127 or c=='\\' for c in newurl):
+                raise ValueError('Invalid release redirect')
             u=urlsplit(newurl)
-            if u.scheme!='https' or u.netloc not in ('release-assets.githubusercontent.com','objects.githubusercontent.com','github-releases.githubusercontent.com'):
+            if u.fragment or u.scheme!='https' or u.netloc not in ('release-assets.githubusercontent.com','objects.githubusercontent.com','github-releases.githubusercontent.com'):
                 raise ValueError('Unexpected origin')
             return super().redirect_request(req,fp,code,msg,headers,newurl)
     opener=build_opener(Redirect)
     api='https://api.github.com/repos/'+repo
     def get(url, pdf=False):
+        require(all(32<ord(c)!=127 for c in url),'invalid URL character')
         target=urlsplit(url)
         require(target.scheme=='https' and target.netloc in {
             'api.github.com','github.com','shengbomax.top','puer.shengbomax.top'

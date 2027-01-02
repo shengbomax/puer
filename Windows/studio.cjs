@@ -34,7 +34,7 @@ function createStudio({parent,cloud,settings,preview,testing,notify,revisit,prof
       })
       if(sid!==personalID)throw Error('查询已取消。')
       return view
-    }catch(e){
+    }catch{
       if(sid===personalID)cancelPersonal(true)
       throw Error('未能保存云端查询备案，请重新确认并重试。')
     }finally{saving=false}
@@ -156,13 +156,13 @@ function createStudio({parent,cloud,settings,preview,testing,notify,revisit,prof
     }
     throw Error('不支持此项隐私操作。')
   }
-  const alert=()=>{
+  const notifyProjectState=()=>{
     const {projects,summary}=desktop('view')
     notify({type:'research',name:summary.id?summary.name:'',alerts:projects.reduce((sum,x)=>sum+(x.alerts||0),0)})
   }
   const schedule=async()=>{
     if(accounts&&!accounts.member)return
-    if(!testing&&!win)try{await monitor.tick();alert()}catch{notify({type:'projectError'})}
+    if(!testing&&!win)try{await monitor.tick();notifyProjectState()}catch{notify({type:'projectError'})}
   }
   const timer=setInterval(schedule,90000)
   timer.unref()
@@ -262,7 +262,7 @@ function createStudio({parent,cloud,settings,preview,testing,notify,revisit,prof
     wc.setWindowOpenHandler(()=>({action:'deny'}))
     for(const name of ['will-navigate','will-redirect','will-attach-webview'])wc.on(name,e=>e.preventDefault())
     studio.on('closed',()=>{
-      if(win===studio){win=null;cancelPersonal(true);cancelScholar();cancel();captured=null;alert()}
+      if(win===studio){win=null;cancelPersonal(true);cancelScholar();cancel();captured=null;notifyProjectState()}
     })
     try{await studio.loadFile(file)}
     catch{studio.destroy();throw Error('本机工作台加载失败，请重新安装。')}

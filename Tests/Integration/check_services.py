@@ -98,6 +98,11 @@ def main():
     if any(len(a)>8192 or any(c in a for c in ("\r","\n","\0")) for a in sys.argv[1:]):
         raise SystemExit("Invalid verification argument")
     probe = verified_probe(sys.argv[1:])
+    # Test processes should not inherit repository credentials or explicit cloud configuration.
+    keep = {"HOME","PATH","LANG","LC_ALL","TMPDIR","USER","LOGNAME","DEVELOPER_DIR","SDKROOT",
+            "HTTPS_PROXY","HTTP_PROXY","NO_PROXY","https_proxy","http_proxy","no_proxy","SSL_CERT_FILE"}
+    child_env = {k:v for k,v in os.environ.items() if k in keep}
+    child = {"env": child_env, "stdin": subprocess.DEVNULL}
     with tempfile.TemporaryDirectory(dir=build) as tmp:
         work = Path(tmp)
         # Reuse the same app sources, with just the GUI entry point replaced by the probe.
@@ -116,22 +121,24 @@ def main():
         info.update(CFBundleIdentifier="top.shengbomax.puer.mac.qa", CFBundleExecutable="QA",
                     CFBundleName="QA", CFBundleDisplayName="QA")
         (app / "Contents/Info.plist").write_bytes(plistlib.dumps(info))
-        subprocess.run(["/usr/bin/ditto","Resources",str(app / "Contents/Resources")],check=True)
-        subprocess.run(["/usr/bin/ditto","Tools/Artwork/Detective.png",str(app / "Contents/Resources/Detective.png")],check=True)
+        subprocess.run(["/usr/bin/ditto","Resources",str(app / "Contents/Resources")],check=True,timeout=240,**child)
+        subprocess.run(["/usr/bin/ditto","Tools/Artwork/Detective.png",str(app / "Contents/Resources/Detective.png")],check=True,timeout=240,**child)
         subprocess.run(["/usr/bin/swiftc","-swift-version","5","-module-cache-path",str(build / ("modules-"+hashlib.sha256(os.fsencode(root)).hexdigest()[:12])),
-                        "-target",os.uname().machine+"-apple-macos14.0","-parse-as-library",*sources,"-o",str(binary)],check=True)
-        subprocess.run(["/usr/bin/codesign","--force","--sign","-",str(app)],check=True)
+                        "-target",os.uname().machine+"-apple-macos14.0","-parse-as-library",*sources,"-o",str(binary)],check=True,timeout=240,**child)
+        subprocess.run(["/usr/bin/codesign","--force","--sign","-",str(app)],check=True,timeout=240,**child)
+        if binary.resolve()!=binary or not binary.is_file() or not os.access(binary,os.X_OK):
+            raise RuntimeError("Expected an isolated test executable")
         if probe is not None:
             operands, timeout = probe
-            subprocess.run([str(binary), *operands], check=True, timeout=timeout)
+            subprocess.run([str(binary), *operands], check=True, timeout=timeout, **child)
             return
-        subprocess.run([str(binary),"--welcome"],check=True,timeout=16)
+        subprocess.run([str(binary),"--welcome"],check=True,timeout=16,**child)
         with ThreadingHTTPServer(("127.0.0.1",0),Fixture) as server:
             thread = threading.Thread(target=server.serve_forever, daemon=True)
             thread.start()
             try:
-                env = dict(os.environ, PUER_TEST_PORT=str(server.server_port))
-                status = subprocess.call([str(binary)],env=env,timeout=80)
+                env = dict(child_env, PUER_TEST_PORT=str(server.server_port))
+                status = subprocess.call([str(binary)],env=env,timeout=80,stdin=subprocess.DEVNULL)
             finally:
                 server.shutdown()
                 thread.join()

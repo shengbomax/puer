@@ -1,11 +1,11 @@
 'use strict'
 ;(()=>{
 const api=window.desk
-const $=id=>document.getElementById(id)
+const byId=id=>document.getElementById(id)
 const all=query=>Array.from(document.querySelectorAll(query))
-const value=id=>$(id).value.trim()
-const show=(id,flag=true)=>{$(id).hidden=!flag}
-const text=(id,v)=>{$(id).textContent=v}
+const value=id=>byId(id).value.trim()
+const show=(id,flag=true)=>{byId(id).hidden=!flag}
+const text=(id,v)=>{byId(id).textContent=v}
 const make=(tag,label,style)=>{
   const element=document.createElement(tag)
   if(label!=null)element.textContent=label
@@ -17,41 +17,41 @@ const button=(label,action,style)=>{
   el.type='button';el.onclick=run(action)
   return el
 }
-const click=(id,action)=>{$(id).onclick=run(action)}
-const submit=(id,action)=>{$(id).onsubmit=run(async ev=>{ev.preventDefault();await action()})}
+const click=(id,action)=>{byId(id).onclick=run(action)}
+const submit=(id,action)=>{byId(id).onsubmit=run(async ev=>{ev.preventDefault();await action()})}
 const run=fn=>async(...args)=>{try{await fn(...args)}catch(err){notice(err.message || '操作失败，请重试。')}}
 let timer,pulse,busy=false,started=0,info,brand,chosen='',connections=[]
 let entries=[],local=[],states=[],queries=[],checked=new Set(),filter='',profiles=false,includeExcluded=false,selectedID=''
 let taskType='general',owner='',planNumber=0,progressive=false,reviewID=''
 let collection={rows:[],dirty:false},report=null,initial=true
 const measurement=()=>{
-  const r=$('preview').getBoundingClientRect()
+  const r=byId('preview').getBoundingClientRect()
   return {x:r.left,y:r.top,width:r.width,height:r.height}
 }
 const modalOpen=()=>!!document.querySelector('dialog[open]:not(.docked)')
-const resize=()=>{if(selectedID)api.bounds(modalOpen()||$('results').hidden?{}:measurement()).catch(()=>{})}
+const resize=()=>{if(selectedID)api.bounds(modalOpen()||byId('results').hidden?{}:measurement()).catch(()=>{})}
 function notice(note) {
   clearTimeout(timer)
   const top=all('dialog[open]').at(-1)||document.body
-  top.append($('message'))
+  top.append(byId('message'))
   text('message',note);show('message')
   timer=setTimeout(()=>show('message',false),4600)
 }
 function modal(id) {
-  if($(id).open)return
+  if(byId(id).open)return
   show('message',false)
   if(selectedID)api.bounds({}).catch(()=>{})
-  $(id).showModal()
+  byId(id).showModal()
 }
 for(const box of all('dialog')) {
   box.addEventListener('close',()=>{
-    if(box.contains($('message'))){show('message',false);document.body.append($('message'))}
+    if(box.contains(byId('message'))){show('message',false);document.body.append(byId('message'))}
     requestAnimationFrame(resize)
   })
 }
 for(const control of all('[data-close]'))control.onclick=()=>control.closest('dialog').close()
 function progress(number,caption,estimate=false) {
-  $('progress').value=number
+  byId('progress').value=number
   text('percent',(estimate?'预计 ':'')+number+'%')
   if(caption)text('progressNote',caption)
 }
@@ -66,40 +66,40 @@ async function withProgress(stage,action,caption='正在等待云端服务') {
     await new Promise(r=>setTimeout(r,180))
     return answer
   } finally {
-    clearInterval(pulse);busy=false;$('busy').close();$('busy').classList.remove('docked')
+    clearInterval(pulse);busy=false;byId('busy').close();byId('busy').classList.remove('docked')
   }
 }
 click('stop',()=>api.cancel())
-$('busy').oncancel=ev=>{ev.preventDefault();api.cancel()}
-const words=()=>[value('keyword'),...($('moreWords').hidden?[]:[value('word2'),value('word3')])]
+byId('busy').oncancel=ev=>{ev.preventDefault();api.cancel()}
+const words=()=>[value('keyword'),...(byId('moreWords').hidden?[]:[value('word2'),value('word3')])]
 const current=()=>connections.find(ai=>ai.id===chosen)
 function begin(){
-  const point=!$('results').hidden
+  const point=!byId('results').hidden
   document.body.classList.toggle('reading',point)
-  show('options',!point);$('expand').setAttribute('aria-expanded','false')
+  show('options',!point);byId('expand').setAttribute('aria-expanded','false')
   document.querySelector('main').scrollTop=0
 }
 function hideViewer(){
-  selectedID='';$('extract').disabled=true;$('article').disabled=true;$('external').disabled=true;text('previewURL','网页预览')
-  $('previewHint').querySelector('h2').textContent='从左侧选择一条结果'
+  selectedID='';byId('extract').disabled=true;byId('article').disabled=true;byId('external').disabled=true;text('previewURL','网页预览')
+  byId('previewHint').querySelector('h2').textContent='从左侧选择一条结果'
   api.hide().catch(()=>{})
 }
 function collapse(id,control,forced){
-  const visible=forced===undefined?$(id).hidden:forced
-  show(id,visible);$(control).setAttribute('aria-expanded',String(visible));resize()
+  const visible=forced===undefined?byId(id).hidden:forced
+  show(id,visible);byId(control).setAttribute('aria-expanded',String(visible));resize()
 }
-function resetSuggestion(){show('suggestion',false);show('sendNote',false);$('qualifier').value=''}
+function resetSuggestion(){show('suggestion',false);show('sendNote',false);byId('qualifier').value=''}
 click('clearSuggestion',resetSuggestion)
-click('related',()=>{collapse('moreWords','related');resetSuggestion();if(!$('moreWords').hidden)$('word2').focus()})
+click('related',()=>{collapse('moreWords','related');resetSuggestion();if(!byId('moreWords').hidden)byId('word2').focus()})
 click('expand',()=>collapse('options','expand'))
 click('toggleClues',()=>collapse('clues','toggleClues'))
-for(const id of ['keyword','word2','word3','direction'])$(id).oninput=resetSuggestion
-$('direction').onkeydown=ev=>{
-  if(ev.key==='Enter'&&!ev.shiftKey&&!ev.isComposing) {ev.preventDefault();$('searchForm').requestSubmit()}
+for(const id of ['keyword','word2','word3','direction'])byId(id).oninput=resetSuggestion
+byId('direction').onkeydown=ev=>{
+  if(ev.key==='Enter'&&!ev.shiftKey&&!ev.isComposing) {ev.preventDefault();byId('searchForm').requestSubmit()}
 }
 click('home',()=>{
   hideViewer();show('results',false);begin()
-  $('keyword').focus();$('keyword').select()
+  byId('keyword').focus();byId('keyword').select()
 })
 click('back',async()=>present(await api.history('back'),true))
 click('forward',async()=>present(await api.history('forward'),true))
@@ -110,11 +110,11 @@ click('refine',async()=>{
   if(!value('direction'))throw Error('请先写下要查的方向。')
   const qualifier=await withProgress('提炼检索词',()=>api.suggest({words:words(),direction:value('direction')}))
   if(!qualifier)return
-  $('qualifier').value=qualifier;show('suggestion');show('sendNote');$('qualifier').focus()
+  byId('qualifier').value=qualifier;show('suggestion');show('sendNote');byId('qualifier').focus()
 })
 function queryInput(){
   return {words:words(),task:taskType,scope:owner,direction:value('direction'),qualifier:value('qualifier'),
-    exact:$('exact').checked,engines:all('#engines input:checked').map(el=>el.value),
+    exact:byId('exact').checked,engines:all('#engines input:checked').map(el=>el.value),
     clues:{place:value('place'),organization:value('organization'),exclude:value('exclude')}}
 }
 click('interfaceLanguage',async()=>{
@@ -123,7 +123,7 @@ click('interfaceLanguage',async()=>{
 })
 click('account',()=>api.account())
 click('studio',()=>api.studio(''))
-click('keywordMode',()=>$('keyword').focus())
+click('keywordMode',()=>byId('keyword').focus())
 click('identity',()=>api.studio('identity'))
 click('scholar',()=>api.studio('scholar'))
 click('projects',()=>api.studio('manage'))
@@ -138,7 +138,7 @@ function planInput(){
 }
 async function updatePlan(){
   const n=++planNumber,inputs=planInput()
-  $('applyPlan').disabled=true
+  byId('applyPlan').disabled=true
   try{
     const list=await api.plan(inputs)
     if(n!==planNumber)return
@@ -147,14 +147,14 @@ async function updatePlan(){
       text('plan-'+id,item?item.words.join('　·　'):'不发送')
     }
     text('planNote',(inputs.engines.includes('google')?'Google 在应用右侧打开官方结果页。':'')+'只按上表发送。已连接的个人服务也会查询原关键词。')
-    $('applyPlan').disabled=!list.length
+    byId('applyPlan').disabled=!list.length
   }catch(err){if(n===planNumber)text('planNote',err.message)}
 }
 click('plan',async()=>{
-  $('subject').value=taskType;$('scope').value=owner
+  byId('subject').value=taskType;byId('scope').value=owner
   const terms=words()
-  for(const [i,id] of ['term1','term2','term3'].entries())$(id).value=terms[i]||''
-  const list=$('planSources');list.replaceChildren()
+  for(const [i,id] of ['term1','term2','term3'].entries())byId(id).value=terms[i]||''
+  const list=byId('planSources');list.replaceChildren()
   for(const el of all('#engines input')){
     const label=make('label'),check=el.cloneNode(true)
     check.checked=el.checked
@@ -163,15 +163,15 @@ click('plan',async()=>{
   }
   modal('planDialog');await updatePlan()
 })
-$('planDialog').oninput=updatePlan
+byId('planDialog').oninput=updatePlan
 click('applyPlan',()=>{
   const input=planInput()
   if(words().filter(Boolean).join()!==input.words.join())resetSuggestion()
-  for(const [i,id] of ['keyword','word2','word3'].entries())$(id).value=input.words[i]||''
+  for(const [i,id] of ['keyword','word2','word3'].entries())byId(id).value=input.words[i]||''
   collapse('moreWords','related',input.words.length>1)
   for(const el of all('#engines input'))el.checked=input.engines.includes(el.value)
-  taskType=input.task;owner=input.scope;text('taskName',$('subject').selectedOptions[0].textContent)
-  $('planDialog').close();$('searchForm').requestSubmit()
+  taskType=input.task;owner=input.scope;text('taskName',byId('subject').selectedOptions[0].textContent)
+  byId('planDialog').close();byId('searchForm').requestSubmit()
 })
 submit('searchForm',async()=>{
   const options=queryInput()
@@ -188,9 +188,9 @@ function present(data,history=false,preserve=false) {
   show('results');begin()
   entries=data.rows;local=data.privateRows;states=data.status;queries=data.words
   if(preserve)checked=new Set([...checked].filter(id=>entries.some(item=>item.id===id)))
-  $('back').disabled=!data.back;$('forward').disabled=!data.forward
+  byId('back').disabled=!data.back;byId('forward').disabled=!data.forward
   if(history){
-    for(const [i,id] of ['keyword','word2','word3'].entries())$(id).value=queries[i]||''
+    for(const [i,id] of ['keyword','word2','word3'].entries())byId(id).value=queries[i]||''
     collapse('moreWords','related',queries.length>1)
     resetSuggestion()
   }
@@ -202,16 +202,16 @@ function visible(){
   return entries.filter(item=>(!filter||item.words.includes(filter))&&(!profiles||!!item.profile)&&(includeExcluded||!item.excluded))
 }
 function drawRows() {
-  const hits=$('hits')
+  const hits=byId('hits')
   const showing=visible()
   hits.replaceChildren()
   const choices=queries.length>1?['',...queries]:['']
-  $('filters').replaceChildren(...choices.map(term=>{
+  byId('filters').replaceChildren(...choices.map(term=>{
     const count=entries.filter(r=>(!term||r.words.includes(term)) && (includeExcluded||!r.excluded) && (!profiles||r.profile)).length
     return button((term.length>14?term.slice(0,13)+'…':term||'全部')+' '+count,()=>{filter=term;drawRows()},term===filter?'selected':'')
   }))
-  $('profiles').classList.toggle('selected',profiles)
-  $('all').classList.toggle('selected',includeExcluded)
+  byId('profiles').classList.toggle('selected',profiles)
+  byId('all').classList.toggle('selected',includeExcluded)
   text('all',includeExcluded?'隐藏排除项':'显示全部')
   const failed=states.filter(s=>!s.ok).length
   text('sourceInfo',failed?'来源异常 '+failed:'来源状态')
@@ -245,16 +245,16 @@ function drawRows() {
 }
 function updateActions() {
   const n=checked.size
-  $('collect').disabled=!n
-  $('analysis').disabled=!(n?entries.filter(r=>checked.has(r.id)):visible()).some(r=>!r.direct&&!r.browserOnly)
-  $('collect').lastChild.textContent=n?'加入清单 '+n:'加入清单'
-  $('analysis').title='分析勾选项，未勾选时分析可见的公开结果'
+  byId('collect').disabled=!n
+  byId('analysis').disabled=!(n?entries.filter(r=>checked.has(r.id)):visible()).some(r=>!r.direct&&!r.browserOnly)
+  byId('collect').lastChild.textContent=n?'加入清单 '+n:'加入清单'
+  byId('analysis').title='分析勾选项，未勾选时分析可见的公开结果'
 }
 click('profiles',()=>{profiles=!profiles;drawRows()})
 click('all',()=>{includeExcluded=!includeExcluded;drawRows()})
-click('connectionDetails',()=>{$('statusDialog').close();return api.studio('connections')})
+click('connectionDetails',()=>{byId('statusDialog').close();return api.studio('connections')})
 click('sourceInfo',()=>{
-  $('statuses').replaceChildren(...states.map(s=>make('p',s.source+' · '+s.word+'　'+s.message,s.ok?'':'gold')))
+  byId('statuses').replaceChildren(...states.map(s=>make('p',s.source+' · '+s.word+'　'+s.message,s.ok?'':'gold')))
   if(!states.length)text('statuses','当前直接预览网址，未请求搜索服务。')
   show('retry',states.some(o=>!o.private&&!o.extra&&!o.ok&&o.retryable===true))
   show('supplement',states.some(o=>['bing','duck','baidu','so'].includes(o.engine)))
@@ -262,7 +262,7 @@ click('sourceInfo',()=>{
   modal('statusDialog')
 })
 async function supplement(mode,repository=false) {
-  $('statusDialog').close()
+  byId('statusDialog').close()
   const choices=new Set(checked)
   const data=await withProgress('补充检索',()=>api.retry({mode,repository}),'保留已选资料')
   if(!data)return
@@ -275,13 +275,13 @@ click('repositorySearch',()=>supplement('extra',true))
 async function preview(row) {
   selectedID=row.id
   for(const el of all('.hit'))el.classList.toggle('active',el.dataset.id===row.id)
-  $('article').disabled=$('extract').disabled=!!row.direct||!row.engines.length
-  $('external').disabled=false;text('previewURL',row.url)
-  $('previewHint').querySelector('h2').textContent='正在打开原网页…'
+  byId('article').disabled=byId('extract').disabled=!!row.direct||!row.engines.length
+  byId('external').disabled=false;text('previewURL',row.url)
+  byId('previewHint').querySelector('h2').textContent='正在打开原网页…'
   await api.preview({id:row.id,rect:measurement()})
 }
 click('external',()=>api.openPage(selectedID))
-new ResizeObserver(resize).observe($('preview'))
+new ResizeObserver(resize).observe(byId('preview'))
 window.addEventListener('resize',resize)
 
 const services=[
@@ -293,11 +293,11 @@ const services=[
   ['custom','其他服务','兼容 Chat Completions','只填写自己信任的 HTTPS 服务。密钥和请求将发往你填写的地址，请先核对域名。']
 ]
 function aiHub(){
-  if(!$('aiDialog').open)modal('aiDialog')
+  if(!byId('aiDialog').open)modal('aiDialog')
   show('choice');show('setup',false);show('connected',false)
   text('welcome',initial?'欢迎使用普尔查':'接入云端 AI')
   text('skip',initial&&!connections.length?'暂不接入，直接搜索':'完成')
-  $('aiForm').reset();$('apiKey').value='';drawConnections()
+  byId('aiForm').reset();byId('apiKey').value='';drawConnections()
 }
 function setup(key) {
   brand=key
@@ -305,19 +305,19 @@ function setup(key) {
   show('geminiModes',brand==='gemini'&&info.hasCLI)
   show('baseRow',brand==='custom');show('workspaceRow',brand==='qwen')
   show('harnessOption',brand==='deepseek'&&info.harness)
-  $('harness').checked=brand==='deepseek'&&info.harness
-  $('model').value=brand==='deepseek'?'deepseek-flash':''
+  byId('harness').checked=brand==='deepseek'&&info.harness
+  byId('model').value=brand==='deepseek'?'deepseek-flash':''
   credentials(brand==='gemini'&&info.hasCLI)
 }
 let statusRequest=0
-const usesAntigravity=()=>brand==='gemini'&&$('antigravityMode').getAttribute('aria-pressed')==='true'
+const usesAntigravity=()=>brand==='gemini'&&byId('antigravityMode').getAttribute('aria-pressed')==='true'
 async function detectAntigravity(){
   const request=++statusRequest
   const status=label=>text('antigravityStatus',label)
   status('正在检测 Antigravity CLI…')
   text('serviceHelp','安装后在 PowerShell 运行 agy login，按提示登录 Google 账号，再点「重新检测」。')
-  $('recheckAntigravity').disabled=true
-  $('verifyAI').disabled=true
+  byId('recheckAntigravity').disabled=true
+  byId('verifyAI').disabled=true
   try{
     const check=await api.antigravityStatus()
     if(request!==statusRequest)return
@@ -327,50 +327,50 @@ async function detectAntigravity(){
     else{
       status('已登录 Antigravity CLI')
       text('serviceHelp','可直接点击「验证并连接」，无需输入 API 密钥。')
-      $('verifyAI').disabled=false
+      byId('verifyAI').disabled=false
     }
   }catch{
     if(request===statusRequest)status('检测失败，请重试或改用 Gemini API')
   }finally{
-    if(request===statusRequest)$('recheckAntigravity').disabled=false
+    if(request===statusRequest)byId('recheckAntigravity').disabled=false
   }
 }
 function credentials(cli=false) {
   ++statusRequest
-  const use=$('harness').checked
+  const use=byId('harness').checked
   const service=services.find(s=>s[0]===brand)
-  $('serviceTitle').replaceChildren(window.serviceMark(cli?'antigravity':brand),service[1])
-  $('antigravityMode').setAttribute('aria-pressed',String(cli))
-  $('geminiAPIMode').setAttribute('aria-pressed',String(!cli))
+  byId('serviceTitle').replaceChildren(window.serviceMark(cli?'antigravity':brand),service[1])
+  byId('antigravityMode').setAttribute('aria-pressed',String(cli))
+  byId('geminiAPIMode').setAttribute('aria-pressed',String(!cli))
   show('antigravityCheck',cli);show('antigravityNote',cli)
-  $('verifyAI').disabled=false
-  $('apiKey').value=''
+  byId('verifyAI').disabled=false
+  byId('apiKey').value=''
   show('credentials',!use&&!cli)
   show('portal',brand!=='custom')
   if(cli){
-    $('portal').lastChild.textContent='官方安装与登录说明'
+    byId('portal').lastChild.textContent='官方安装与登录说明'
     return detectAntigravity()
   }
   text('serviceHelp',use?'打开 DeepSeek Harness，按官方提示授权并选中云端模型。再回来验证，只读调用无需终端。若当前工具不可用，请取消上方勾选并使用 API。':service[3])
-  $('portal').lastChild.textContent=use?'打开 DeepSeek Harness':'打开官方控制台'
+  byId('portal').lastChild.textContent=use?'打开 DeepSeek Harness':'打开官方控制台'
 }
-$('harness').onchange=()=>credentials()
+byId('harness').onchange=()=>credentials()
 click('antigravityMode',()=>{if(!usesAntigravity())return credentials(true)})
 click('geminiAPIMode',()=>{if(usesAntigravity())return credentials()})
 click('recheckAntigravity',detectAntigravity)
-click('portal',()=>$('harness').checked?api.openHarness():api.portal(usesAntigravity()?'antigravity':brand))
+click('portal',()=>byId('harness').checked?api.openHarness():api.portal(usesAntigravity()?'antigravity':brand))
 click('connect',aiHub);click('pickAgain',aiHub);click('addAI',aiHub)
-click('skip',()=>$('aiDialog').close());click('doneAI',()=>$('aiDialog').close())
-$('aiDialog').addEventListener('close',()=>{
-  $('apiKey').value=''
+click('skip',()=>byId('aiDialog').close());click('doneAI',()=>byId('aiDialog').close())
+byId('aiDialog').addEventListener('close',()=>{
+  byId('apiKey').value=''
   if(initial){initial=false;api.agree().catch(()=>{})}
-  $('keyword').focus()
+  byId('keyword').focus()
 })
 submit('aiForm',async()=>{
-  if($('verifyAI').disabled)return
-  const input=usesAntigravity()?{brand:'antigravity'}:$('harness').checked?{brand:'harness'}:
+  if(byId('verifyAI').disabled)return
+  const input=usesAntigravity()?{brand:'antigravity'}:byId('harness').checked?{brand:'harness'}:
     {brand,model:value('model'),key:value('apiKey'),base:value('base'),workspace:value('workspace'),region:value('region')}
-  $('apiKey').value=''
+  byId('apiKey').value=''
   const next=await withProgress('验证 '+services.find(s=>s[0]===brand)[1],()=>api.verify(input),'正在核对服务回复')
   chosen=next.id;connections=next.list
   show('setup',false);show('connected')
@@ -378,24 +378,24 @@ submit('aiForm',async()=>{
   drawConnections()
 })
 function drawConnections() {
-  const list=$('activeAI')
+  const list=byId('activeAI')
   list.replaceChildren(new Option('本次不用 AI',''))
   for(const ai of connections)list.add(new Option(ai.label+(ai.automatic?' · 自动':''),ai.id))
   list.value=chosen;show('activeAI',connections.length>0)
-  $('auto').checked=!!current()?.automatic
-  $('connectedList').replaceChildren()
+  byId('auto').checked=!!current()?.automatic
+  byId('connectedList').replaceChildren()
   for(const ai of connections){
     const row=make('div',null,'row')
     row.append(make('span',ai.label),button(chosen===ai.id?'已选中':'使用',async()=>{if(chosen!==ai.id)await choose(ai.id)}))
     if(chosen===ai.id)row.append(button(ai.automatic?'关闭自动分析':'启用自动分析',()=>authorize(!ai.automatic)))
     row.append(button('断开',async()=>{connections=await api.disconnect(ai.id);if(chosen===ai.id)chosen='';drawConnections()}))
-    $('connectedList').append(row)
+    byId('connectedList').append(row)
   }
 }
 async function choose(id){connections=await api.select(id);chosen=id;drawConnections()}
 async function authorize(allow){connections=await api.automatic(allow);drawConnections()}
-$('activeAI').onchange=run(()=>choose(value('activeAI')))
-$('auto').onchange=run(()=>authorize($('auto').checked))
+byId('activeAI').onchange=run(()=>choose(value('activeAI')))
+byId('auto').onchange=run(()=>authorize(byId('auto').checked))
 async function analyze(automatic) {
   if(!current())return aiHub()
   const ids=checked.size?[...checked]:visible().map(row=>row.id)
@@ -409,9 +409,9 @@ function showReport(){
   if(!report)return
   text('provider',report.provider+'　'+new Date(report.created).toLocaleString('zh-CN'))
   text('reportBody',report.body)
-  $('references').replaceChildren(make('h3','公开来源'))
-  if(report.warning)$('references').prepend(make('p',report.warning,'gold'))
-  for(const item of report.items)$('references').append(make('p','['+item.number+'] '+item.title+'　'+item.source+'\n'+item.url))
+  byId('references').replaceChildren(make('h3','公开来源'))
+  if(report.warning)byId('references').prepend(make('p',report.warning,'gold'))
+  for(const item of report.items)byId('references').append(make('p','['+item.number+'] '+item.title+'　'+item.source+'\n'+item.url))
   modal('reportDialog')
 }
 click('analysis',()=>analyze(false));click('previousReport',showReport)
@@ -421,12 +421,12 @@ function updateLibrary(data){
   if(!data)return
   collection=data
   text('count',(data.rows.length?String(data.rows.length):'')+(data.dirty?' *':''))
-  if($('listDialog').open)drawLibrary()
+  if(byId('listDialog').open)drawLibrary()
 }
 function drawLibrary(){
   const filter=value('filterList').toLowerCase()
   const filtered=collection.rows.filter(r=>[r.title,r.url,r.review].join(' ').toLowerCase().includes(filter))
-  const box=$('records')
+  const box=byId('records')
   box.replaceChildren()
   if(!filtered.length)box.append(make('p',filter?'没有匹配项。':'在结果中勾选条目，再点「加入清单」。'))
   for(const row of filtered.slice(0,500)){
@@ -439,14 +439,14 @@ function drawLibrary(){
     box.append(el)
   }
   if(filtered.length>500)box.append(make('p','这里只显示前 500 条，请缩小筛选范围。导出包含所有记录。'))
-  $('saveList').disabled=!collection.rows.length
+  byId('saveList').disabled=!collection.rows.length
 }
 click('collect',async()=>{
   const before=collection.rows.length
   updateLibrary(await api.library({add:[...checked]}));notice('已加入 '+(collection.rows.length-before)+' 条，重复项已合并。')
 })
 click('list',async()=>{updateLibrary(await api.library());drawLibrary();modal('listDialog')})
-$('filterList').oninput=drawLibrary
+byId('filterList').oninput=drawLibrary
 click('saveList',async()=>{updateLibrary(await api.save());if(!collection.dirty)notice('已保存全部记录。')})
 click('import',async()=>{
   const data=await api.importList()
@@ -456,7 +456,7 @@ click('paste',()=>modal('pasteDialog'))
 click('pasteAdd',async()=>{
   if(!value('links'))throw Error('请提供至少一条 HTTPS 链接。')
   const data=await api.importList({text:value('links')})
-  updateLibrary(data);$('links').value='';$('pasteDialog').close();drawLibrary();modal('listDialog')
+  updateLibrary(data);byId('links').value='';byId('pasteDialog').close();drawLibrary();modal('listDialog')
 })
 
 const extras=[['khoj','Khoj · 个人知识库'],['monica','Monica · 通讯录'],['presidio','Presidio · 公开摘要脱敏']]
@@ -477,14 +477,14 @@ function buildServices(){
       const language=make('select');language.id='language'
       language.add(new Option('英语','en'));language.add(new Option('中文','zh'));block.append(language)
     }
-    $('services').append(block)
+    byId('services').append(block)
   }
 }
 submit('config',async()=>{
   const input={alex:value('alexKey')}
-  for(const [key] of extras) input[key]={enabled:$(key+'On').checked,origin:value(key+'Host'),token:value(key+'Key'),vault:value('vault'),language:value('language')}
+  for(const [key] of extras) input[key]={enabled:byId(key+'On').checked,origin:value(key+'Host'),token:value(key+'Key'),vault:value('vault'),language:value('language')}
   const flags=await api.configure(input)
-  $('prefs').close()
+  byId('prefs').close()
   text('homeNote',flags.hasPrivate?'已启用私人来源 · 只有公开结果用于 AI 报告':'Sherlock 优先匹配主页　·　回车搜索所选来源')
   notice(flags.redacting?'已启用 Presidio，脱敏失败时分析会停止。':'已应用检索设置。')
 })
@@ -501,31 +501,31 @@ async function update(){
 }
 click('quickUpdate',update);click('update',update);click('releases',()=>api.releases())
 click('install',async()=>{
-  $('install').disabled=true;show('downloadProgress');$('downloadProgress').value=0
+  byId('install').disabled=true;show('downloadProgress');byId('downloadProgress').value=0
   text('updateStatus','正在下载安装包…')
   try{
     if(!await api.install())text('updateStatus','已取消安装，当前版本保持不变。')
     else if(info.linux)text('updateStatus','已核验并保存。请关闭普尔查后，用系统安装器或解压工具完成更新。')
   }
   catch(err){text('updateStatus',err.message)}
-  finally{$('install').disabled=false;show('downloadProgress',false)}
+  finally{byId('install').disabled=false;show('downloadProgress',false)}
 })
-click('closeUpdate',()=>$('updateDialog').close())
-$('updateDialog').addEventListener('close',()=>api.cancel().catch(()=>{}))
+click('closeUpdate',()=>byId('updateDialog').close())
+byId('updateDialog').addEventListener('close',()=>api.cancel().catch(()=>{}))
 async function approveMaterial(consent){
   if(!reviewID)return
   const id=reviewID;reviewID=''
-  $('reviewDialog').close();$('reviewMaterial').replaceChildren()
+  byId('reviewDialog').close();byId('reviewMaterial').replaceChildren()
   await api.approveReport({id,consent})
 }
 click('cancelReport',()=>approveMaterial(false))
 click('confirmReport',()=>approveMaterial(true))
-$('reviewDialog').oncancel=ev=>{ev.preventDefault();run(()=>approveMaterial(false))()}
+byId('reviewDialog').oncancel=ev=>{ev.preventDefault();run(()=>approveMaterial(false))()}
 api.listen(event=>{
   if(event.type==='review'){
     reviewID=event.id
     text('reviewService',event.label+'　·　'+event.material.length+' 条公开摘要')
-    $('reviewMaterial').replaceChildren(...event.material.map(row=>{
+    byId('reviewMaterial').replaceChildren(...event.material.map(row=>{
       const item=make('section')
       item.append(make('b','['+row.number+'] '+row.title),make('small','　'+row.source),make('p',row.snippet))
       return item
@@ -540,11 +540,11 @@ api.listen(event=>{
       if(!progressive){
         progressive=true
         hideViewer();checked.clear();filter='';profiles=false;includeExcluded=false
-        if($('results').hidden){show('results');begin()}
+        if(byId('results').hidden){show('results');begin()}
       }
       entries=event.rows;states=event.status;queries=event.words;local=[];drawRows()
-      if($('busy').open&&!$('busy').classList.contains('docked')){
-        $('busy').close();$('busy').classList.add('docked');$('busy').show()
+      if(byId('busy').open&&!byId('busy').classList.contains('docked')){
+        byId('busy').close();byId('busy').classList.add('docked');byId('busy').show()
       }
     }
     clearInterval(pulse);progress(Math.round(96*event.done/event.total),event.source+' 已响应　'+event.done+' / '+event.total)
@@ -560,15 +560,15 @@ api.listen(event=>{
     text('homeNote',event.name?'当前项目　'+event.name:'从零散线索中，找到值得相信的出处。')
   } else if(event.type==='projectError')notice('无法读取本机项目，请检查文件。')
   else if(event.type==='download'){
-    $('downloadProgress').value=event.percent
+    byId('downloadProgress').value=event.percent
     text('updateStatus',event.percent>=100?'正在校验 SHA-256…':'已下载 '+event.percent+'%')
   } else if(event.type==='loaded' && event.id===selectedID) text('previewURL',event.url)
-  else if(event.type==='unavailable'&&event.id===selectedID)$('previewHint').querySelector('h2').textContent='网页加载失败，可在浏览器中打开'
+  else if(event.type==='unavailable'&&event.id===selectedID)byId('previewHint').querySelector('h2').textContent='网页加载失败，可在浏览器中打开'
   else if(event.type==='key' && !modalOpen()){
-    if(event.key==='u')$(info?.localPreview?'account':'quickUpdate').click()
-    if(event.key==='l'){$('keyword').focus();$('keyword').select()}
-    if(event.key===','&&!info?.guest)$('connect').click()
-    if(event.key==='s'&&collection.rows.length)$('saveList').click()
+    if(event.key==='u')byId(info?.localPreview?'account':'quickUpdate').click()
+    if(event.key==='l'){byId('keyword').focus();byId('keyword').select()}
+    if(event.key===','&&!info?.guest)byId('connect').click()
+    if(event.key==='s'&&collection.rows.length)byId('saveList').click()
   }
 })
 async function start(){
@@ -578,8 +578,8 @@ async function start(){
     if(info.guest){
       document.body.classList.add('guest')
       document.title='普尔查 · 访客'
-      $('keyword').placeholder='输入关键词或公开用户名'
-      $('keyword').setAttribute('aria-label','输入关键词或公开用户名')
+      byId('keyword').placeholder='输入关键词或公开用户名'
+      byId('keyword').setAttribute('aria-label','输入关键词或公开用户名')
       text('homeNote','访客可检索公开关键词。登录后可使用个人隐私查询和研究项目。')
     }
   }
@@ -594,17 +594,17 @@ async function start(){
   for(const id of [...info.defaultSources,'github','google']){
     const name=info.names[id]
     const label=make('label',name),check=make('input');check.type='checkbox';check.value=id;check.checked=info.defaultSources.includes(id)
-    label.prepend(check);$('engines').append(label)
+    label.prepend(check);byId('engines').append(label)
   }
   for(const [key,title,detail] of services){
     const el=button('',()=>setup(key));el.dataset.brand=key
     el.append(window.serviceMark(key),make('strong',title),make('small',key==='gemini'&&!info.hasCLI?'Gemini API':detail))
-    $('brands').append(el)
+    byId('brands').append(el)
   }
   buildServices()
   initial=info.first
   if(initial)aiHub()
-  else $('keyword').focus()
+  else byId('keyword').focus()
 }
 run(start)()
 })()

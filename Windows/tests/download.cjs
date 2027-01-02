@@ -10,10 +10,10 @@ const {packageName}=require('../platform.cjs')
 const product='https://puer.shengbomax.top/'
 const home='https://shengbomax.top/puer/'
 const origin=new URL(home).origin
-const release=releases+'/download/0.6.7/'
+const release=releases+'/download/0.6.8/'
 const packages=[
-  {platform:'mac',name:'Puer-0.6.7-macOS-universal2.dmg',hash:process.env.MAC_SHA256?.toLowerCase()},
-  {platform:'windows',name:'Puer-0.6.7-Windows-x64.exe',hash:process.env.WINDOWS_SHA256?.toLowerCase()}
+  {platform:'mac',name:'Puer-0.6.8-macOS-universal2.dmg',hash:process.env.MAC_SHA256?.toLowerCase()},
+  {platform:'windows',name:'Puer-0.6.8-Windows-x64.exe',hash:process.env.WINDOWS_SHA256?.toLowerCase()}
 ]
 const source=['website','release','direct','desktop'].find(mode=>mode===process.env.DOWNLOAD_SOURCE)
 let stage='configuration'
@@ -47,14 +47,14 @@ function windowsBlockHashes(filename,item){
   }
 }
 async function releaseFiles(root){
-  stage='release Puer-0.6.7-SHA256SUMS.txt'
-  const manifest=await getRelease('Puer-0.6.7-SHA256SUMS.txt')
+  stage='release Puer-0.6.8-SHA256SUMS.txt'
+  const manifest=await getRelease('Puer-0.6.8-SHA256SUMS.txt')
   const lines=(await manifest.text()).trim().split(/\r?\n/).map(line=>line.trim().split(/\s+\*?/))
   for(const item of packages){
     const rows=lines.filter(row=>row[1]===item.name)
     check(rows.length===1&&rows[0].length===2&&rows[0][0].toLowerCase()===item.hash,'Digest manifest differs from verified build')
   }
-  console.log('PASS anonymous public Puer-0.6.7-SHA256SUMS.txt matches both build hashes')
+  console.log('PASS anonymous public Puer-0.6.8-SHA256SUMS.txt matches both build hashes')
   for(const item of packages){
     stage='public release '+item.platform
     const response=await getRelease(item.name)
@@ -79,7 +79,7 @@ async function checkWindowsUpdate(root,windows){
   const signal=AbortSignal.timeout(600000)
   // A synthetic lower version exercises the signed-off package choice without any installed client.
   const update=await latest('0.0.0',signal,send)
-  check(update.available&&update.version==='0.6.7'&&update.size===windows.size&&update.hash===windows.hash,
+  check(update.available&&update.version==='0.6.8'&&update.size===windows.size&&update.hash===windows.hash,
     'Published upgrade does not match the verified Windows build')
   const catalog=require('../../Docs/desktop.json')
   for(const [key,asset] of Object.entries(catalog.packages)){
@@ -89,11 +89,11 @@ async function checkWindowsUpdate(root,windows){
     const offer=await latest('0.0.0',signal,send,target)
     check(offer.available&&offer.name===asset.name&&offer.size===asset.size&&offer.hash===asset.sha256,'Wrong update: '+key)
   }
-  const current=await latest('0.6.7',signal,send)
-  check(current.version==='0.6.7'&&!current.available,'Installed version would repeat the upgrade')
+  const current=await latest('0.6.8',signal,send)
+  check(current.version==='0.6.8'&&!current.available,'Installed version would repeat the upgrade')
   const result=await download(update,root,signal,()=>{})
   check(await verifyFile(result.file,windows),'Updater download differs from the Puer installer')
-  console.log('PASS Puer 0.6.7 has the selected desktop assets and no repeat prompt')
+  console.log('PASS Puer 0.6.8 has the selected desktop assets and no repeat prompt')
 }
 function classify(raw,item){
   const url=new URL(raw)
@@ -158,7 +158,7 @@ async function clickDownload(browser,root,item,guide){
     const landing=await page.goto(product,{waitUntil:'load',timeout:90000})
     check(landing?.status()===200&&page.url()===product&&!blocked,'Independent homepage unavailable')
     const intro=await page.locator('body').innerText()
-    check(intro.includes('普尔查')&&intro.includes('0.6.7')&&!/雾[灯]查|归[一]查|wu[d]engcha/i.test(intro),
+    check(intro.includes('普尔查')&&intro.includes('0.6.8')&&!/雾[灯]查|归[一]查|wu[d]engcha/i.test(intro),
       'Unexpected product branding on independent homepage')
     await page.locator('a.primary[href="#get"]').click()
     await page.waitForURL(product+'#get')
@@ -174,7 +174,7 @@ async function clickDownload(browser,root,item,guide){
     check(response?.status()===200&&page.url()===home+route&&!blocked,'Page unavailable or unexpected redirect')
     const buttons=page.locator('a[data-package]')
     const visible=await page.locator('body').innerText()
-    check(visible.includes('普尔查') && visible.includes('0.6.7') && !/雾[灯]查|wu[d]engcha/i.test(visible),'Stale product branding or version')
+    check(visible.includes('普尔查') && visible.includes('0.6.8') && !/雾[灯]查|wu[d]engcha/i.test(visible),'Stale product branding or version')
     check(await buttons.count()===(guide?({mac:1,windows:3,linux:6})[item.platform]:10),'Missing or duplicate download controls')
     const link=page.locator('a[data-package="'+key+'"]')
     if(!await link.isVisible()){
@@ -225,7 +225,7 @@ async function main(){
   if(source==='desktop'){
     const group=process.env.PUER_GROUP
     const {version,packages:catalog}=require('../../Docs/desktop.json')
-    check(version==='0.6.7' && ['windows','linux-x64','linux-arm64'].includes(group),'Unexpected desktop target')
+    check(version==='0.6.8' && ['windows','linux-x64','linux-arm64'].includes(group),'Unexpected desktop target')
     const root=fs.mkdtempSync(path.join(process.env.RUNNER_TEMP,'puer-client-'))
     const tested=Object.keys(catalog).filter(key=>key.startsWith(group+'-'))
     check(tested.length===(group==='windows'?2:3),'Incomplete desktop group')

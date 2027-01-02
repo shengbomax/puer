@@ -11,7 +11,7 @@ const ResearchLiterature=(()=>{
   function details(paper,added){
     const risky=flags(paper)
     return `<div class="stack">
-      <div class="between wrap"><span class="gold">${e(origin(paper))}</span><small>第 ${paper.number} 条</small></div>
+      <div class="between wrap"><span class="gold">${e(origin(paper))}</span><small>第 ${e(paper.number)} 条</small></div>
       <h2 translate="no">${e(paper.title)}</h2>
       ${risky?`<div class="schAlert"><strong>${e(risky)}</strong>${paper.warnings.map(w=>'<p>'+e(w)+'</p>').join('')}
         ${paper.conflicts.length?'<p>请对照下方来源核实'+e(paper.conflicts.join('、'))+'。</p>':''}</div>`:''}
@@ -19,7 +19,7 @@ const ResearchLiterature=(()=>{
         <p>${e(authors(paper,8))}</p><p class="caption">${e(info(paper))}</p>
         <p class="caption">${paper.doi?'DOI　'+e(paper.doi):'未收录 DOI，仅按 OpenAlex 编号辨识'}</p>
         <div class="row wrap caption">${paper.oa===true?'<span class="good">开放获取</span>':paper.oa===false?'未标为开放获取':'开放状态未知'}
-        <span>${paper.citedBy==null?'暂无被引数据':sourceNames[paper.citedByEngine]+' 被引 '+paper.citedBy+' 次'}</span></div>
+        <span>${paper.citedBy==null?'暂无被引数据':sourceNames[paper.citedByEngine]+' 被引 '+e(paper.citedBy)+' 次'}</span></div>
       </div>
       <div class="actions">
         <button class="primary" id="scholarOpen">${icon('open')}${paper.url.startsWith('https://doi.org/')?'打开 DOI 原站':'打开 OpenAlex'}</button>
@@ -31,7 +31,7 @@ const ResearchLiterature=(()=>{
       </div>
       <div class="stack tight">
         <h3>逐源核对</h3>
-        ${paper.records.map(r=>`<details class="schSource" ${risky?'open':''}><summary>${sourceNames[r.engine]}　·　${r.year||'年份未知'}　·　${r.citedBy==null?'被引未知':'被引 '+r.citedBy+' 次'}</summary>
+        ${paper.records.map(r=>`<details class="schSource" ${risky?'open':''}><summary>${sourceNames[r.engine]}　·　${e(r.year||'年份未知')}　·　${r.citedBy==null?'被引未知':'被引 '+e(r.citedBy)+' 次'}</summary>
           <p translate="no">${e(r.title)}</p><p>${e(authors(r,100))}</p>
           <p>${e([r.venue,r.rawType,r.volume&&'卷 '+r.volume,r.issue&&'期 '+r.issue,r.pages].filter(Boolean).join(' · '))}</p>
           <p>${e(r.url)}</p><p>${r.retracted?'有撤稿标记':r.retracted===false?'该索引未标记撤稿':'未提供明确撤稿状态'}</p></details>`).join('')}
@@ -130,8 +130,8 @@ const ResearchLiterature=(()=>{
       catch(err){q('Error').textContent=err.message}
       q('Count').textContent='显示 '+list.length+' / '+data.papers.length+' 篇'
       const container=q('List')
-      PuerMarkup.render(container,list.map(row=>`<button class="item" data-paper="${row.number}">
-        <small class="between"><span>${e(origin(row))}</span><span>${row.year||'年份未知'}</span></small>
+      PuerMarkup.render(container,list.map(row=>`<button class="item" data-paper="${e(row.number)}">
+        <small class="between"><span>${e(origin(row))}</span><span>${e(row.year||'年份未知')}</span></small>
         <strong translate="no">${e(row.title)}</strong><span class="caption">${e(authors(row))}</span>
         <small>${e([row.type,row.venue].filter(Boolean).join(' · '))}</small>
         ${flags(row)?'<span class="warn">'+e(flags(row))+'</span>':''}</button>`).join(''))

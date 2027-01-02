@@ -5,7 +5,7 @@ const path=require('node:path')
 const os=require('node:os')
 const {pathToFileURL}=require('node:url')
 const {spawn}=require('node:child_process')
-const {clean,terms,normalizedQuery,publicUrl,combine,forgetPhoneMatches,names,toCSV,result,revisitResult,defaultSources,canonical}=require('./core.cjs')
+const {clean,terms,normalizedQuery,publicUrl,combine,forgetPhoneMatches,names,toCSV,result,revisitResult,defaultSources}=require('./core.cjs')
 const {configure,search,requestFor}=require('./network.cjs')
 const {portals,harnessPath,antigravity,Connections,verification}=require('./analysis.cjs')
 const {Library,importList,readImport}=require('./library.cjs')
@@ -64,7 +64,7 @@ let cloud=new Connections(testing ? async(_cfg,prompt)=>{
   return '检索结果可供核对 [1]'
 } : undefined)
 const firstVisit=path.join(app.getPath('userData'),'welcome-v1')
-let main,preview,current=null,selected='',job=null,config={},offer=null,lastReport=null,forceClose=false
+let main,preview,selected='',job=null,config={},offer=null,lastReport=null,forceClose=false
 let review=null
 let rows=[],past=[],future=[],pageData=null,studio,previewState=null,lastQuery=null,supplementCount=0
 const notify=value=>{if(main&&!main.isDestroyed())main.webContents.send('desk:notice',value)}
@@ -829,7 +829,7 @@ else {
         main.destroy()
         library=new Library();cloud=new Connections()
         rows=[];past=[];future=[];pageData=null;lastQuery=null;supplementCount=0
-        job=null;current=null;selected='';config={};offer=null;lastReport=null;review=null
+        job=null;selected='';config={};offer=null;lastReport=null;review=null
         await session.fromPartition('puer-web').clearStorageData()
       }
     })

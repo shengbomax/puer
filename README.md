@@ -1,19 +1,19 @@
-# 普尔查 0.6.7
+# 普尔查 0.6.8
 
 从零散线索中，找到值得相信的出处。
 
 普尔查是一款 AI 辅助的公开信息检索与分析工作台。检索网页、GitHub 项目和学术文献，打开原文核对引用，再导出带来源的 Word 报告。AI 服务按需接入。
 
-[官网与功能介绍](https://puer.shengbomax.top/)　·　[下载与安装教程](https://shengbomax.top/puer/)　·　[GitHub 发布页](https://github.com/shengbomax/puer/releases/tag/0.6.7)　·　[SHA-256](https://github.com/shengbomax/puer/releases/download/0.6.7/Puer-0.6.7-SHA256SUMS.txt)
+[官网与功能介绍](https://puer.shengbomax.top/)　·　[下载与安装教程](https://shengbomax.top/puer/)　·　[GitHub 发布页](https://github.com/shengbomax/puer/releases/tag/0.6.8)　·　[SHA-256](https://github.com/shengbomax/puer/releases/download/0.6.8/Puer-0.6.8-SHA256SUMS.txt)
 
 | 电脑与系统 | 安装包 | 帮助 |
 | --- | --- | --- |
-| Mac，Apple 芯片或 Intel，macOS 14 及以上 | [通用 DMG](https://github.com/shengbomax/puer/releases/download/0.6.7/Puer-0.6.7-macOS-universal2.dmg) | [Mac 安装教程](https://shengbomax.top/puer/mac/) |
-| Windows 10 / 11，Intel 或 AMD 64 位 | [x64 EXE](https://github.com/shengbomax/puer/releases/download/0.6.7/Puer-0.6.7-Windows-x64.exe) | [查看系统类型](https://shengbomax.top/puer/windows/) |
-| Windows on Arm，64 位 | [ARM64 EXE](https://github.com/shengbomax/puer/releases/download/0.6.7/Puer-0.6.7-Windows-arm64.exe) | [Windows 安装教程](https://shengbomax.top/puer/windows/) |
-| 32 位 Windows 10，x86 版 | [x86 EXE](https://github.com/shengbomax/puer/releases/download/0.6.7/Puer-0.6.7-Windows-x86.exe) | [兼容限制](Docs/Build.md) |
-| Linux x86_64 | [DEB](https://github.com/shengbomax/puer/releases/download/0.6.7/Puer-0.6.7-Linux-x64.deb) · [RPM](https://github.com/shengbomax/puer/releases/download/0.6.7/Puer-0.6.7-Linux-x64.rpm) · [tar.xz](https://github.com/shengbomax/puer/releases/download/0.6.7/Puer-0.6.7-Linux-x64.tar.xz) | [Linux 安装教程](https://shengbomax.top/puer/linux/) |
-| Linux aarch64 | [DEB](https://github.com/shengbomax/puer/releases/download/0.6.7/Puer-0.6.7-Linux-arm64.deb) · [RPM](https://github.com/shengbomax/puer/releases/download/0.6.7/Puer-0.6.7-Linux-arm64.rpm) · [tar.xz](https://github.com/shengbomax/puer/releases/download/0.6.7/Puer-0.6.7-Linux-arm64.tar.xz) | [Linux 安装教程](https://shengbomax.top/puer/linux/) |
+| Mac，Apple 芯片或 Intel，macOS 14 及以上 | [通用 DMG](https://github.com/shengbomax/puer/releases/download/0.6.8/Puer-0.6.8-macOS-universal2.dmg) | [Mac 安装教程](https://shengbomax.top/puer/mac/) |
+| Windows 10 / 11，Intel 或 AMD 64 位 | [x64 EXE](https://github.com/shengbomax/puer/releases/download/0.6.8/Puer-0.6.8-Windows-x64.exe) | [查看系统类型](https://shengbomax.top/puer/windows/) |
+| Windows on Arm，64 位 | [ARM64 EXE](https://github.com/shengbomax/puer/releases/download/0.6.8/Puer-0.6.8-Windows-arm64.exe) | [Windows 安装教程](https://shengbomax.top/puer/windows/) |
+| 32 位 Windows 10，x86 版 | [x86 EXE](https://github.com/shengbomax/puer/releases/download/0.6.8/Puer-0.6.8-Windows-x86.exe) | [兼容限制](Docs/Build.md) |
+| Linux x86_64 | [DEB](https://github.com/shengbomax/puer/releases/download/0.6.8/Puer-0.6.8-Linux-x64.deb) · [RPM](https://github.com/shengbomax/puer/releases/download/0.6.8/Puer-0.6.8-Linux-x64.rpm) · [tar.xz](https://github.com/shengbomax/puer/releases/download/0.6.8/Puer-0.6.8-Linux-x64.tar.xz) | [Linux 安装教程](https://shengbomax.top/puer/linux/) |
+| Linux aarch64 | [DEB](https://github.com/shengbomax/puer/releases/download/0.6.8/Puer-0.6.8-Linux-arm64.deb) · [RPM](https://github.com/shengbomax/puer/releases/download/0.6.8/Puer-0.6.8-Linux-arm64.rpm) · [tar.xz](https://github.com/shengbomax/puer/releases/download/0.6.8/Puer-0.6.8-Linux-arm64.tar.xz) | [Linux 安装教程](https://shengbomax.top/puer/linux/) |
 
 下载无需登录。浏览器下载中断时，请保持[官网下载页](https://shengbomax.top/puer/)打开，按提示继续。安装前请按文件名核对 SHA-256。
 
@@ -21,16 +21,16 @@
 
 仓库展示桌面用户端、测试和构建说明。账号后台与运维服务独立部署。开发构建默认使用离线账号示例，可直接体验访客检索。正式客户端可使用邮箱登录。
 
-## 安装 0.6.7 前请先看这里
+## 更新和安装
 
-本版使用新的应用标识、登录凭据存储和本机项目目录。请保存手头的工作，备份重要项目并退出正在使用的应用，再从上表下载对应安装包。无需卸载已有应用或删除数据。
+0.6.8 修复了研究项目导入时的修订号校验。导入前会检查每条复核记录和报告引用能否对应到实际版本。记录不完整时，导入会停止，原项目保留。请从原始项目重新导出，避免手动修改归档中的编号。
 
-- **账号**　已有账号可重新登录，无需重新注册。首次启动需重新设置语言和 AI 连接。
-- **项目**　本版不会自动读取或迁移此前的项目、设置、订阅和本机登录状态。原数据保留在原位置。原项目请使用对应版本打开。
-- **Mac**　Intel 与 Apple 芯片共用一份通用版镜像。把「普尔查」拖到「应用程序」，选择替换前请先保留需要的应用副本。
-- **Windows 和 Linux**　系统可能将本版识别为独立应用。Windows 请按 CPU 下载安装包，Linux 请选择适合发行版的格式。
+- **已在使用普尔查**　从上一正式版更新会沿用应用标识、本机项目目录和登录凭据存储。建议先保存手头的工作并备份重要项目，再用「检查更新」或上表的安装包更新。会话已过期时请重新登录。
+- **首次安装或更换电脑**　已有账号可直接登录。项目和 AI 设置保存在本机。独立旧版保留的数据不会自动导入。
+- **Mac**　Intel 与 Apple 芯片共用通用版镜像。手动安装时，把「普尔查」拖到「应用程序」。替换前请保留需要的副本。
+- **Windows 和 Linux**　按电脑架构选择安装包。Linux 还需选择适合发行版的格式。
 
-今后的更新由 [普尔查主仓库](https://github.com/shengbomax/puer) 分发。0.6.7 提供 10 个安装包和一份校验清单。详见[验证范围与限制](Docs/Validation.md)。
+今后的更新由 [普尔查主仓库](https://github.com/shengbomax/puer) 分发。0.6.8 提供 10 个安装包和一份校验清单。详见[验证范围与限制](Docs/Validation.md)。
 
 ## 登录与访客
 
